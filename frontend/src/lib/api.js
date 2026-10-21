@@ -763,23 +763,45 @@ export const api = {
     const sb = supabase();
     if (!sb) return [];
     try {
-      const [{ data, error }, { data: ov } = {}] = await Promise.all([
+      const [{ data, error }, { data: ov } = {}, { data: dn } = {}] = await Promise.all([
         sb.from("planned_workouts")
           .select("id,date,name,source,data,push_status")
           .eq("source", "treinus")
           .order("date", { ascending: true }),
         sb.from("planned_overrides").select("id,new_date"),
+        sb.from("planned_done").select("id,done"),
       ]);
       if (error) return [];
       const overrides = {};
       for (const o of ov || []) overrides[o.id] = o.new_date;
-      return (data || []).map((p) =>
-        overrides[p.id]
-          ? { ...p, date: overrides[p.id], rescheduled_from: p.date }
-          : p,
-      );
+      const doneOv = {};
+      for (const d of dn || []) doneOv[d.id] = d.done;
+      return (data || []).map((p) => ({
+        ...p,
+        date: overrides[p.id] || p.date,
+        rescheduled_from: overrides[p.id] ? p.date : null,
+        done_override: p.id in doneOv ? doneOv[p.id] : null,
+      }));
     } catch (e) {
       return [];
+    }
+  },
+
+  /* marcar manualmente um treino planeado como feito/não feito
+     (a auto-detecção por atividade no dia é no frontend) */
+  async setPlannedDone(id, done) {
+    const sb = supabase();
+    if (!sb) return false;
+    try {
+      if (done === null) {
+        await sb.from("planned_done").delete().eq("id", id);
+      } else {
+        const { error } = await sb.from("planned_done").upsert({ id, done });
+        if (error) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
     }
   },
 
@@ -870,12 +892,14 @@ export const api = {
   },
 
   /* Push de guia para o relógio: cria pedido na fila; o worker no Mac
-     processa (LaunchAgent a cada 5 min) e marca push_status='watch'. */
-  async pushGuideToWatch(date) {
+     processa (LaunchAgent a cada 5 min) e marca push_status='watch'.
+     payload.id faz o worker buscar por id (suporta remarcações). */
+  async pushGuideToWatch(date, id) {
     const sb = supabase();
     if (!sb) return false;
     try {
-      const { error } = await sb.from("guide_push_queue").insert({ date });
+      const payload = id ? { id, date } : null;
+      const { error } = await sb.from("guide_push_queue").insert({ date, payload });
       return !error;
     } catch (e) {
       return false;

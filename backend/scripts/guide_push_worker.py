@@ -127,6 +127,13 @@ def process_queue() -> int:
                 # payload sobrepõe campos do row (remarcação: date nova)
                 for k, v in payload.items():
                     row[k] = v
+                # remarcação: trocar o sufixo de data antigo do nome
+                if payload.get("move_from"):
+                    import re as _re
+                    row["name"] = _re.sub(
+                        r"\s+(seg|ter|qua|qui|sex|sáb|dom)\s+\d{1,2}/\d{1,2}$",
+                        "", row["name"],
+                    ).strip()
                 guide = build_guide(row)
                 if not guide:
                     raise RuntimeError("detail sem segmentos")

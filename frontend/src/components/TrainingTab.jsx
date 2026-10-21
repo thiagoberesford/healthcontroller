@@ -418,12 +418,17 @@ export default function TrainingTab({ refreshKey }) {
   const [viewMode, setViewMode] = useState("lista"); // lista | calendario | relatorio
   const [showRoutes, setShowRoutes] = useState(false);
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
+  const [doneDates, setDoneDates] = useState(() => new Set());
 
   useEffect(() => {
     api.listPersonalRecords().then(setPrs);
     api.listPlannedWorkouts().then(setPlanned);
     api.listShoes().then(setShoes);
     api.listShoeAssignments().then(setAssignments);
+    // datas com atividade (auto-detecção de "treino feito" no plano)
+    api
+      .listGarminActivities(addDays(dateKey(new Date()), -10))
+      .then((acts) => setDoneDates(new Set(acts.map((a) => String(a.start).slice(0, 10)))));
   }, [refreshKey]);
 
   /* corridas novas sem ténis atribuído -> popup de confirmação */
@@ -716,6 +721,7 @@ export default function TrainingTab({ refreshKey }) {
                 openGuide={openGuide}
                 setOpenGuide={setOpenGuide}
                 onReschedule={() => api.listPlannedWorkouts().then(setPlanned)}
+                doneDates={doneDates}
               />
               <GymCard refreshKey={refreshKey} />
             </div>
@@ -938,17 +944,33 @@ export default function TrainingTab({ refreshKey }) {
 }
 
 /* Treinos planeados vindos do Treinus (API direta) — briefing do treinador. */
-function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule }) {
+function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates }) {
   const today = dateKey(new Date());
-  const upcoming = planned.filter((p) => p.date >= today);
+  const BACKLOG_DAYS = 10; // treinos passados ainda geríveis (remarcar/push)
+  const cutoff = addDays(today, -BACKLOG_DAYS);
+  const doneOf = (p) =>
+    p.done_override !== null && p.done_override !== undefined
+      ? p.done_override // manual
+      : p.data?.done === true || p.data?.done === "true" // Treinus
+        ? true
+        : doneDates?.has(p.date) || false; // atividade no dia
+  const all = planned.filter((p) => p.date >= cutoff).map((p) => ({ ...p, done: doneOf(p) }));
+  const late = all.filter((p) => p.date < today && !p.done);
+  const upcoming = all.filter((p) => p.date >= today);
   const [pushing, setPushing] = useState({});
   const [resched, setResched] = useState(null); // {p, date}
-  if (!upcoming.length) return null;
+  if (!all.length) return null;
 
-  const push = async (pdate) => {
-    setPushing((s) => ({ ...s, [pdate]: "queued" }));
-    const ok = await api.pushGuideToWatch(pdate);
-    setPushing((s) => ({ ...s, [pdate]: ok ? "queued" : "error" }));
+  const push = async (p) => {
+    setPushing((s) => ({ ...s, [p.id]: "queued" }));
+    const ok = await api.pushGuideToWatch(p.date, p.id);
+    setPushing((s) => ({ ...s, [p.id]: ok ? "queued" : "error" }));
+  };
+
+  const toggleDone = async (p) => {
+    const newDone = !p.done;
+    const ok = await api.setPlannedDone(p.id, p.done_override === null || p.done_override === undefined ? newDone : null);
+    if (ok && onReschedule) onReschedule();
   };
 
   const applyResched = async () => {
@@ -962,7 +984,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule }) {
   };
 
   const pushBadge = (p) => {
-    const st = p.push_status || pushing[p.date];
+    const st = p.push_status || pushing[p.id];
     if (st === "watch")
       return (
         <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: "#04141a" }}>
@@ -985,7 +1007,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule }) {
       <button
         onClick={(e) => {
           e.stopPropagation();
-          push(p.date);
+          push(p);
         }}
         className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors"
         style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
@@ -1002,11 +1024,19 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule }) {
         Plano · Treinus
       </h3>
       <div style={{ borderTop: `1px solid ${C.border}` }}>
-        {upcoming.map((p) => {
+        {late.length > 0 && (
+          <p className="px-1 py-1.5 text-[10px] font-semibold uppercase" style={{ color: C.orange }}>
+            em atraso — não feitos ({late.length})
+          </p>
+        )}
+        {[...late, ...upcoming].map((p) => {
           const open = openGuide === p.id;
           const briefing = p.data?.briefing;
           return (
-            <div key={p.id} style={{ borderBottom: `1px solid ${C.border}` }}>
+            <div
+              key={p.id}
+              style={{ borderBottom: `1px solid ${C.border}`, opacity: p.done ? 0.55 : 1 }}
+            >
               <button
                 onClick={() => setOpenGuide(open ? null : p.id)}
                 className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
@@ -1023,9 +1053,14 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule }) {
                     </span>
                   )}
                 </span>
-                {p.data?.done && (
-                  <span className="ml-2 text-xs" style={{ color: C.green }}>
-                    feito
+                {p.done && (
+                  <span className="ml-2 text-xs font-semibold" style={{ color: C.green }}>
+                    feito{p.done_override ? " ✓" : ""}
+                  </span>
+                )}
+                {!p.done && p.date < today && (
+                  <span className="ml-2 text-xs font-semibold" style={{ color: C.orange }}>
+                    não feito
                   </span>
                 )}
                 <span className="flex shrink-0 items-center gap-2">
@@ -1033,7 +1068,22 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule }) {
                     {p.data?.time_max ? `~${p.data.time_max}` : ""}
                   </span>
                   {pushBadge(p)}
-                  {!p.data?.done && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleDone(p);
+                    }}
+                    className="rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                    style={{
+                      background: p.done ? "rgba(74,222,128,.15)" : C.card,
+                      color: p.done ? C.green : C.muted,
+                      border: `1px solid ${p.done ? C.green : C.border}`,
+                    }}
+                    title="Marcar manualmente como feito / não feito (a deteção automática usa as atividades do dia)"
+                  >
+                    ✓
+                  </button>
+                  {!p.done && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

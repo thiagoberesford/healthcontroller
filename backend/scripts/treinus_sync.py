@@ -88,7 +88,7 @@ def login() -> str:
     return teams[0].get("Token") or ""
 
 
-def fetch_planned(token: str, days_back: int = 3, days_ahead: int = 14) -> list[dict]:
+def fetch_planned(token: str, days_back: int = 10, days_ahead: int = 14) -> list[dict]:
     """GET app/exercises/{yyyy-MM-dd} por dia -> ExercisesPlan."""
     planned: list[dict] = []
     today = datetime.now().date()
@@ -143,9 +143,12 @@ def sync(dry_run: bool = False) -> int:
     rows = [m for p in planned if (m := map_row(p))]
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            # apagar planeados do Treinus que já não existem na API
+            # apagar planeados FUTUROS que já não existem na API (plano
+            # cancelado); os passados ficam como histórico — o utilizador
+            # pode querer remarcá-los ou geri-los ainda
             cur.execute(
-                "delete from public.planned_workouts where source = 'treinus' and not (id = any(%s))",
+                "delete from public.planned_workouts where source = 'treinus' "
+                "and date >= current_date and not (id = any(%s))",
                 ([r["id"] for r in rows],),
             )
             cur.executemany(
