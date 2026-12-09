@@ -54,6 +54,11 @@ def latest_weight(conn) -> float:
 # launchd corre com PATH mínimo: resolver o binário absoluto
 SUUNTOOL_BIN = shutil.which("suuntool") or "/opt/homebrew/bin/suuntool"
 
+# Salvaguarda: o LaunchAgent corre a cada 30 min; sem isto, uma password
+# errada/no bloco martelava o endpoint de login ~48x/dia.
+LOGIN_BACKOFF_FILE = Path.home() / ".config/suuntool/login_backoff"
+LOGIN_BACKOFF_HOURS = 6
+
 
 def suuntool(*args: str) -> str:
     cmd = [SUUNTOOL_BIN, *args]
@@ -66,15 +71,27 @@ def suuntool(*args: str) -> str:
 def ensure_login() -> None:
     who = subprocess.run([SUUNTOOL_BIN, "whoami"], capture_output=True, text=True)
     if who.returncode != 0 or '"username"' not in who.stdout:
+        if LOGIN_BACKOFF_FILE.exists():
+            age_h = (datetime.now().timestamp() - LOGIN_BACKOFF_FILE.stat().st_mtime) / 3600
+            if age_h < LOGIN_BACKOFF_HOURS:
+                raise SystemExit(
+                    f"login Suunto em espera: falhou há {age_h:.1f}h, recua "
+                    f"{LOGIN_BACKOFF_HOURS}h para não martelar a API"
+                )
         if not SUUNTO_EMAIL or not SUUNTO_PASSWORD:
             raise RuntimeError("Sem sessão suuntool e sem SUUNTO_EMAIL/SUUNTO_PASSWORD no .env")
-        subprocess.run(
-            [SUUNTOOL_BIN, "login", "--email", SUUNTO_EMAIL, "--password-stdin"],
-            input=SUUNTO_PASSWORD,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+        try:
+            subprocess.run(
+                [SUUNTOOL_BIN, "login", "--email", SUUNTO_EMAIL, "--password-stdin"],
+                input=SUUNTO_PASSWORD,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except subprocess.CalledProcessError:
+            LOGIN_BACKOFF_FILE.touch()
+            raise
+        LOGIN_BACKOFF_FILE.unlink(missing_ok=True)
 
 
 def ndjson(out: str) -> list[dict]:
@@ -214,6 +231,9 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
             hr = round(hr * 60)
         if hr:
             row["resting_hr"] = round(hr)
+        # HRV noturna vem no feed sleep (avgHrv, ms), não no recovery
+        if data.get("avgHrv"):
+            row["hrv"] = data.get("avgHrv")
     for nd, nh in nap_hours.items():
         nrow = by_day.setdefault(nd, {"date": nd, "source": "suunto"})
         nrow["sleep_hours"] = round((nrow.get("sleep_hours") or 0) + nh, 1)
