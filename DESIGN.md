@@ -747,3 +747,12 @@ prop `style`).
   dentro de `flex-1` com altura auto não resolve (gráfico sai vazio) — usa-se
   altura fixa explícita (250). Eixo Y com `domain` dinâmico + `tickCount={5}` e sem
   `allowDataOverflow` para os ticks ficarem ordenados dentro do domínio.
+
+## 25. Fix v11 (2026-12-25) — rail nunca excede a altura da semana
+
+A rail do calendário (`em atraso` + `próximo treino`) tinha `1fr` puro: se o
+conteúdo fosse maior que o card da semana, a linha da grelha crescia e a semana
+ficava com espaço vazio. Agora a rail tem `overflow-hidden` e
+`gridTemplateRows: auto minmax(0,1fr) (auto)` — a altura da linha é sempre a do
+card da semana; o painel "próximo treino" (`min-h-0`) encolhe e a lista faz clip
+(`overflow-hidden`), mostrando até 6 treinos sem nunca exceder a box.
