@@ -196,23 +196,9 @@ export default function App() {
       <TrackBackground />
 
       <div className="mx-auto max-w-[1180px] px-4 pb-24 pt-4 sm:px-8 sm:pt-6">
-        {/* ---- barra superior: marca + botão de definições ---- */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold"
-              style={{ background: C.orange, color: C.accentInk }}
-            >
-              HC
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-[14px] font-semibold leading-tight" style={{ color: C.text }}>
-                Health Controller
-              </p>
-              <p className="micro mt-0.5 truncate">painel pessoal</p>
-            </div>
-          </div>
-          <div className="relative">
+        {/* ---- barra superior: pills + botão de definições no fim da linha ---- */}
+        <div className="mt-4 flex items-center gap-2">
+          <div className="relative order-2 shrink-0">
             <IconButton onClick={() => setSettingsOpen((v) => !v)} title="Definições" active={settingsOpen}>
               {ic(
                 <>
@@ -224,10 +210,9 @@ export default function App() {
             </IconButton>
             {settingsMenu}
           </div>
-        </div>
 
-        {/* ---- tabs como pills, acima do título ---- */}
-        <nav className="mt-4 flex gap-1.5 overflow-x-auto pb-1" aria-label="Secções">
+          {/* ---- tabs como pills, acima do título ---- */}
+          <nav className="order-1 flex flex-1 gap-1.5 overflow-x-auto pb-1" aria-label="Secções">
           {TABS.map((t) => {
             const on = tab === t.id;
             return (
@@ -249,7 +234,8 @@ export default function App() {
               </button>
             );
           })}
-        </nav>
+          </nav>
+        </div>
 
         <header className="mb-5 mt-4">
           <h1 className="truncate text-[22px] font-semibold leading-tight sm:text-[26px]" style={{ color: C.text }}>

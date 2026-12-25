@@ -228,6 +228,7 @@ export function Tile({
   children,
   className = "",
   bodyClass = "px-3 pb-2 pt-2.5",
+  style,
 }) {
   const Tag = onClick ? "button" : "div";
   return (
@@ -235,6 +236,7 @@ export function Tile({
       onClick={onClick}
       aria-label={ariaLabel}
       title={onClick ? ariaLabel : undefined}
+      style={style}
       className={`tile group flex flex-col text-left ${
         onClick ? "hover:bg-[var(--glass-strong)]" : ""
       } ${className}`}

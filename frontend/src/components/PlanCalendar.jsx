@@ -22,12 +22,15 @@ const mondayOf = (iso) => {
 
 const solid = (token) => `var(${token})`;
 
+/* nome sem o sufixo "sáb 12/12" — \w não apanha acentos, daí [a-zà-ú]{3} */
+const cleanName = (n) => n?.replace(/\s+(?:[a-zà-ú]{3}\s+)?\d{2}\/\d{2}$/i, "") || "";
+
 /* pílula de sessão — preenchida quando feita, contorno quando atrasada */
 function SessionPill({ workout, done, late }) {
   const meta = planTypeMeta(workout);
   const color = late ? C.orangeInk : solid(meta.ink);
   const bg = late ? C.orangeSoft : solid(meta.soft);
-  const label = workout.name?.replace(/\s+\w{3}\s+\d{2}\/\d{2}$/, "") || PLAN_TYPES[planType(workout)].label;
+  const label = cleanName(workout.name) || PLAN_TYPES[planType(workout)].label;
   const mins = workout.data?.time_min;
   return (
     <div
@@ -41,7 +44,7 @@ function SessionPill({ workout, done, late }) {
       }}
       title={`${workout.name}${mins ? ` · ${mins} min` : ""}${done ? " · feito" : late ? " · em atraso" : ""}`}
     >
-      <span className="truncate text-[11px] font-semibold">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{label}</span>
       {done && (
         <svg
           width="10"
@@ -303,8 +306,8 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
               <ul className="mt-1.5 space-y-1">
                 {model.late.slice(0, 4).map((p) => (
                   <li key={p.id} className="flex items-baseline justify-between gap-1">
-                    <span className="truncate text-[11px]" style={{ color: C.text }}>
-                      {p.name?.replace(/\s+\w{3}\s+\d{2}\/\d{2}$/, "")}
+                    <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
+                      {cleanName(p.name)}
                     </span>
                     <span className="shrink-0 text-[10px]" style={{ color: C.muted }}>
                       {dayMonth(p.date)}
@@ -321,7 +324,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             ) : (
               <div className="mt-1">
                 <p className="text-[12px]" style={{ color: C.text }}>
-                  {upcoming[0].name?.replace(/\s+\w{3}\s+\d{2}\/\d{2}$/, "")}
+                  {cleanName(upcoming[0].name)}
                 </p>
                 <p className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
                   {dayMonth(upcoming[0].date)}
@@ -336,7 +339,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             <RailPanel title="sugestão do sync">
               <p className="mt-1 text-[11px]" style={{ color: C.text }}>
                 {suggestionName
-                  ? `${suggestionName.replace(/\s+\w{3}\s+\d{2}\/\d{2}$/, "")} → fácil`
+                  ? `${cleanName(suggestionName)} → fácil`
                   : "trocar por um treino fácil"}
               </p>
               <p className="mt-0.5 text-[10px]" style={{ color: C.muted }}>

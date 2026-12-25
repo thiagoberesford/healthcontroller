@@ -318,6 +318,18 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
     },
   ];
 
+  /* domínio Y do gráfico de forma: ajustado aos dados (com padding de 18%)
+     para as linhas ocuparem o espaço vertical todo em vez de ficarem
+     achatadas numa faixa estreita */
+  const formVals = tload.flatMap((r) => [r.ctl, r.atl, r.tsb]).filter((v) => v != null);
+  const formDomain = (() => {
+    if (!formVals.length) return [0, 10];
+    const lo = Math.min(...formVals, 0);
+    const hi = Math.max(...formVals, 0);
+    const pad = (hi - lo) * 0.18 || 1;
+    return [Math.floor((lo - pad) * 10) / 10, Math.ceil((hi + pad) * 10) / 10];
+  })();
+
   return (
     <div className="space-y-5">
       {daily === null ? (
@@ -334,7 +346,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           {/* ---- linha herói: anel de prontidão + sono + plano de hoje ---- */}
           <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {/* prontidão: anel grande com glow verde/âmbar/vermelho por estado */}
-            <Card tilt className="p-4">
+            <Card tilt className="anim-rise p-4" style={{ animationDelay: "0ms" }}>
               <div className="flex items-start justify-between gap-2">
                 <Micro>prontidão · {fmtDate(last.date)}</Micro>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -390,7 +402,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </Card>
 
             {/* sono: anel da última noite + estágios */}
-            <Card tilt className="p-4">
+            <Card tilt className="anim-rise p-4" style={{ animationDelay: "70ms" }}>
               <SectionHead
                 title="Sono · última noite"
                 aside={
@@ -442,7 +454,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </Card>
 
             {/* hoje: treino planeado + progresso do plano (barra de vidro) */}
-            <Card className="flex flex-col p-4">
+            <Card className="anim-rise flex flex-col p-4" style={{ animationDelay: "140ms" }}>
               <SectionHead title="Hoje" aside={<Micro>{fmtDate(last.date)}</Micro>} />
               <div className="mt-1">
                 <Micro>plano de hoje</Micro>
@@ -500,7 +512,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
 
           {/* ---- faixa de métricas: numeral grande + sparkline em gradiente ---- */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-            {kpis.map((k) => (
+            {kpis.map((k, i) => (
               <Tile
                 key={k.label}
                 label={k.label}
@@ -512,6 +524,8 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 color={k.color}
                 onClick={k.onClick}
                 ariaLabel={k.ariaLabel}
+                className="anim-rise"
+                style={{ animationDelay: `${120 + i * 55}ms` }}
               />
             ))}
           </div>
@@ -547,14 +561,14 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 }
               />
               {tload.length > 2 ? (
-                <ResponsiveContainer width="100%" height={200}>
-                  <AreaChart data={tload.slice(-14).map((r) => ({ ...r, label: dayMonth(r.date) }))}>
-                    <AreaGradient id="gCtl" color={C.green} from={0.2} to={0} />
-                    <AreaGradient id="gAtl" color={C.red} from={0.2} to={0} />
-                    <AreaGradient id="gTsb" color={C.blue} from={0.3} to={0} />
+                <ResponsiveContainer width="100%" height={232}>
+                  <AreaChart data={tload.slice(-14).map((r) => ({ ...r, label: dayMonth(r.date) }))} margin={{ top: 6, right: 2, bottom: 0, left: 0 }}>
+                    <AreaGradient id="gCtl" color={C.green} from={0.3} to={0} />
+                    <AreaGradient id="gAtl" color={C.red} from={0.28} to={0} />
+                    <AreaGradient id="gTsb" color={C.blue} from={0.4} to={0} />
                     <CartesianGrid stroke={C.gridLine} vertical={false} />
                     <XAxis dataKey="label" {...axisProps} interval={tickInterval(tload.length)} minTickGap={28} />
-                    <YAxis {...axisProps} width={26} />
+                    <YAxis {...axisProps} width={30} domain={formDomain} allowDataOverflow />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       labelFormatter={(_, p) => p?.[0]?.payload?.date || _}
@@ -867,7 +881,7 @@ function CheckinCard({ refreshKey }) {
   return (
     <Card className="p-4">
       <SectionHead
-        title="Check-in"
+        title="Check-in diário"
         aside={
           <Micro>
             {dayMonth(today)}
@@ -875,6 +889,9 @@ function CheckinCard({ refreshKey }) {
           </Micro>
         }
       />
+      <p className="-mt-1.5 mb-2 text-[11px]" style={{ color: C.muted }}>
+        disposição de hoje, de 1 (péssima) a 5 (ótima) — histórico dos últimos 7 dias abaixo
+      </p>
       <div className="mt-2 flex gap-1.5" role="group" aria-label="Disposição de hoje (1 a 5)">
         {[1, 2, 3, 4, 5].map((m) => {
           const on = todayRow?.mood === m;

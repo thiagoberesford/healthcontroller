@@ -26,19 +26,23 @@ const lanePath = (inset) => {
 
 /* corredor: silhueta Material "directions_run", centrada no ponto da
    animação e sempre direita (sem rotate="auto" — nas curvas o boneco
-   tombava e parecia estranho). O bob dá a sensação de corrida. */
+   tombava e parecia estranho). Inclina 8º para a frente (lean de corrida)
+   e o bob dá o ressalto do passo. Os "ghosts" atrás (mesma trajetória com
+   begin negativo) fazem o rasto de movimento. */
 const RUN_PATH =
   "M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z";
 
 function Runner({ color }) {
   return (
     <g className="runner-bob">
-      <g transform="scale(2.4) translate(-12 -12)">
-        <path
-          d={RUN_PATH}
-          fill={color}
-          style={{ filter: "drop-shadow(0 0 7px var(--glow-orange))" }}
-        />
+      <g transform="scale(1.5) translate(-12 -12)">
+        <g transform="rotate(-8 12 12)">
+          <path
+            d={RUN_PATH}
+            fill={color}
+            style={{ filter: "drop-shadow(0 0 6px var(--glow-orange))" }}
+          />
+        </g>
       </g>
     </g>
   );
@@ -61,7 +65,7 @@ export default function TrackBackground() {
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      style={{ opacity: 0.9 }}
+      style={{ opacity: 0.6 }}
     >
       <svg
         viewBox="0 0 1440 900"
@@ -82,31 +86,37 @@ export default function TrackBackground() {
         ))}
         {/* avatar a correr a pista toda — na reta inferior faz flip horizontal
             (keyTimes 0.5→0.669 = reta de baixo) para não andar "de costas"; nos
-            pontos de flip a velocidade é horizontal, por isso não se nota */}
-        <g>
-          {!reduced && (
-            <animateMotion dur="22s" repeatCount="indefinite" path={runPath} />
-          )}
-          <g>
-            {!reduced && (
-              <animateTransform
-                attributeName="transform"
-                type="scale"
-                values="1 1; 1 1; -1 1; -1 1; 1 1"
-                keyTimes="0; 0.4999; 0.5; 0.6686; 0.6687"
-                dur="22s"
-                repeatCount="indefinite"
-              />
-            )}
-            {reduced ? (
-              <g transform={`translate(${TRACK.x + TRACK.r}, ${TRACK.y})`}>
-                <Runner color={C.orange} />
-              </g>
-            ) : (
-              <Runner color={C.orange} />
-            )}
+            pontos de flip a velocidade é horizontal, por isso não se nota.
+            begin negativo = rasto de movimento (motion trail) */}
+        {reduced ? (
+          <g transform={`translate(${TRACK.x + TRACK.r}, ${TRACK.y})`}>
+            <Runner color={C.orange} />
           </g>
-        </g>
+        ) : (
+          <>
+            {[
+              { begin: "-0.9s", opacity: 0.06 },
+              { begin: "-0.45s", opacity: 0.14 },
+              { begin: "0s", opacity: 1 },
+            ].map((ghost) => (
+              <g key={ghost.begin} opacity={ghost.opacity}>
+                <animateMotion dur="22s" begin={ghost.begin} repeatCount="indefinite" path={runPath} />
+                <g>
+                  <animateTransform
+                    attributeName="transform"
+                    type="scale"
+                    values="1 1; 1 1; -1 1; -1 1; 1 1"
+                    keyTimes="0; 0.4999; 0.5; 0.6686; 0.6687"
+                    dur="22s"
+                    begin={ghost.begin}
+                    repeatCount="indefinite"
+                  />
+                  <Runner color={C.orange} />
+                </g>
+              </g>
+            ))}
+          </>
+        )}
       </svg>
       {/* véu para o conteúdo assentar bem por cima do vidro */}
       <div

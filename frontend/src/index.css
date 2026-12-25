@@ -68,9 +68,9 @@
   --grid-line: rgba(148, 163, 184, .1);
   --track: rgba(255, 255, 255, .06);
   /* pista de corrida do fundo: enchimento e linhas dos corredores */
-  --track-bg: rgba(251, 146, 60, .08);
-  --track-line: rgba(251, 146, 60, .4);
-  --track-line-soft: rgba(251, 146, 60, .22);
+  --track-bg: rgba(251, 146, 60, .045);
+  --track-line: rgba(251, 146, 60, .22);
+  --track-line-soft: rgba(251, 146, 60, .12);
 
   /* camada de vidro: translúcido sobre o fundo azul com halos, blur 14px,
      hairline clara, radius grande, sombra suave */
@@ -150,9 +150,9 @@
   --overlay: rgba(20, 28, 40, .35);
   --grid-line: rgba(15, 23, 42, .08);
   --track: rgba(15, 23, 42, .06);
-  --track-bg: rgba(234, 88, 12, .05);
-  --track-line: rgba(234, 88, 12, .22);
-  --track-line-soft: rgba(234, 88, 12, .1);
+  --track-bg: rgba(234, 88, 12, .03);
+  --track-line: rgba(234, 88, 12, .12);
+  --track-line-soft: rgba(234, 88, 12, .06);
 
   /* vidro no claro: branco leitoso com hairline escura e sombra suave */
   --glass: rgba(255, 255, 255, .78);
