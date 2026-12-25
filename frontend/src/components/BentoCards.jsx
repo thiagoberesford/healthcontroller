@@ -107,12 +107,12 @@ export function RaceCountdownCard({ refreshKey }) {
   if (target === undefined) {
     return (
       <Card className="p-4">
-        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
+        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
       </Card>
     );
   }
 
-  const inputStyle = { background: C.card2, border: `1px solid ${C.border}`, color: C.text };
+  const inputStyle = { background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text };
 
   if (!target || editing) {
     return (
@@ -160,7 +160,7 @@ export function RaceCountdownCard({ refreshKey }) {
                 <button
                   onClick={() => setEditing(false)}
                   className="rounded-lg px-3 py-1.5 text-xs font-semibold"
-                  style={{ background: C.card2, color: C.muted }}
+                  style={{ background: C.glassStrong, color: C.muted, border: `1px solid ${C.hair}` }}
                 >
                   cancelar
                 </button>
@@ -195,7 +195,7 @@ export function RaceCountdownCard({ refreshKey }) {
               setForm({ name: target.name, date: target.race_date, km: String(target.distance_km) });
             }}
             className="rounded-lg px-2.5 py-1 text-xs font-semibold"
-            style={{ background: C.card2, color: C.muted }}
+            style={{ background: C.glassStrong, color: C.muted, border: `1px solid ${C.hair}` }}
           >
             alterar
           </button>
@@ -207,7 +207,12 @@ export function RaceCountdownCard({ refreshKey }) {
       <div className="flex flex-wrap items-baseline gap-x-1.5">
         <span
           className="numeral"
-          style={{ fontSize: 30, lineHeight: 1, color: days != null && days <= 14 ? C.orange : C.text }}
+          style={{
+            fontSize: 30,
+            lineHeight: 1,
+            color: days != null && days <= 14 ? C.orange : C.pink,
+            filter: `drop-shadow(0 0 12px ${days != null && days <= 14 ? C.glowOrange : C.glowPink})`,
+          }}
         >
           {Math.max(0, days)}
         </span>
@@ -233,7 +238,11 @@ export function RaceCountdownCard({ refreshKey }) {
               <p className="text-xs" style={{ color: C.muted }}>{r.label}</p>
               <p
                 className={isTarget ? "text-base font-bold" : "text-base"}
-                style={{ color: isTarget ? C.teal : C.text, fontVariantNumeric: "tabular-nums" }}
+                style={{
+                  color: isTarget ? C.cyan : C.text,
+                  fontVariantNumeric: "tabular-nums",
+                  filter: isTarget ? `drop-shadow(0 0 8px ${C.glowCyan})` : undefined,
+                }}
               >
                 {fmtRecord(v)}
               </p>
@@ -254,22 +263,35 @@ function RaceTimeline({ days, workouts }) {
   return (
     <div className="mt-4">
       <div className="relative h-5">
-        <div className="absolute inset-x-0 top-2 h-px" style={{ background: C.border }} />
+        {/* trilho de vidro */}
+        <div
+          className="absolute inset-x-0 top-1.5 h-1.5 rounded-full"
+          style={{ background: C.track }}
+        />
         {workouts.map((p) => {
           const offset = Math.round((new Date(`${p.date}T12:00:00`) - today) / 86400000);
           const left = Math.min(98, Math.max(0, (offset / span) * 100));
           return (
             <span
               key={p.id}
-              className="absolute top-1 h-2 w-2 rounded-full"
-              style={{ left: `${left}%`, background: C.teal }}
+              className="absolute top-0.5 h-3 w-3 rounded-full"
+              style={{
+                left: `${left}%`,
+                background: C.teal,
+                boxShadow: `0 0 8px ${C.glowTeal}`,
+              }}
               title={`${p.name} · ${fmtDate(p.date)}`}
             />
           );
         })}
         <span
           className="absolute top-0 h-4 w-4 rounded-full"
-          style={{ right: 0, background: C.orange, transform: "translateX(50%)" }}
+          style={{
+            right: 0,
+            background: C.pink,
+            transform: "translateX(50%)",
+            boxShadow: `0 0 10px ${C.glowPink}`,
+          }}
           title="dia da prova"
         />
       </div>
@@ -328,7 +350,7 @@ export function WeeklyLoadCard({ refreshKey }) {
   if (acts === null) {
     return (
       <Card className="p-4">
-        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
+        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
       </Card>
     );
   }
@@ -342,7 +364,15 @@ export function WeeklyLoadCard({ refreshKey }) {
         Carga dos últimos 7 dias
       </CardTitle>
       <div className="flex flex-wrap items-baseline gap-x-1.5">
-        <span className="numeral" style={{ fontSize: 30, lineHeight: 1 }}>
+        <span
+          className="numeral"
+          style={{
+            fontSize: 30,
+            lineHeight: 1,
+            color: C.pink,
+            filter: `drop-shadow(0 0 12px ${C.glowPink})`,
+          }}
+        >
           {num(Math.round(weekTss || total))}
         </span>
         <span className="text-[12px]" style={{ color: C.muted }}>
@@ -353,7 +383,7 @@ export function WeeklyLoadCard({ refreshKey }) {
       <div className="mt-3">
         <ResponsiveContainer width="100%" height={150}>
           <BarChart data={rows} barCategoryGap="28%">
-            <CartesianGrid stroke={C.border} strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke={C.gridLine} vertical={false} />
             <XAxis dataKey="label" {...axisProps} />
             <YAxis {...axisProps} width={28} />
             <Tooltip
@@ -361,14 +391,14 @@ export function WeeklyLoadCard({ refreshKey }) {
               formatter={(v, name) => [`${Math.round(v)} TSS`, TYPE_LABEL[name] || name]}
               labelFormatter={(_, p) => (p?.[0]?.payload?.date ? fmtDate(p[0].payload.date) : _)}
             />
-            <ReferenceLine y={0} stroke={C.border} />
+            <ReferenceLine y={0} stroke={C.gridLine} />
             {types.map((t) => (
               <Bar
                 key={t}
                 dataKey={t}
                 stackId="load"
                 fill={TYPE_COLOR[t] || C.muted}
-                radius={[2, 2, 0, 0]}
+                radius={[3, 3, 0, 0]}
                 name={t}
               />
             ))}
@@ -401,13 +431,21 @@ function ThumbMap({ polyline }) {
     const tiles = mapTiles();
     L.tileLayer(tiles.base, { maxZoom: 16 }).addTo(map);
     L.tileLayer(tiles.reference, { maxZoom: 16 }).addTo(map);
-    const line = L.polyline(polyline, { color: C.teal, weight: 2.5, opacity: 0.95 }).addTo(map);
+    // halo largo sob a linha vívida (efeito glow do percurso, sem filtros)
+    L.polyline(polyline, { color: C.cyan, weight: 7, opacity: 0.18, interactive: false }).addTo(map);
+    const line = L.polyline(polyline, { color: C.cyan, weight: 2.5, opacity: 0.95 }).addTo(map);
     L.circleMarker(polyline[0], { radius: 4, color: C.green, fillColor: C.green, fillOpacity: 1 }).addTo(map);
     map.fitBounds(line.getBounds(), { padding: [10, 10] });
     return () => map.remove();
   }, [polyline]);
 
-  return <div ref={ref} style={{ height: 150, borderRadius: 10 }} aria-label="Mapa do último treino" />;
+  return (
+    <div
+      ref={ref}
+      style={{ height: 150, borderRadius: "var(--radius-sm)", border: `1px solid ${C.hair}` }}
+      aria-label="Mapa do último treino"
+    />
+  );
 }
 
 export function MapThumbCard({ refreshKey }) {
@@ -436,7 +474,7 @@ export function MapThumbCard({ refreshKey }) {
   if (entry === undefined) {
     return (
       <Card className="p-4">
-        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
+        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
       </Card>
     );
   }
@@ -467,7 +505,7 @@ export function MapThumbCard({ refreshKey }) {
 /* ---- carga por zona corporal (estimativa a partir do tipo de treino) ---- */
 
 const zoneFill = (v) =>
-  v <= 0.08 ? C.card2 : v < 0.4 ? C.green : v < 0.75 ? C.orange : C.red;
+  v <= 0.08 ? C.track : v < 0.4 ? C.green : v < 0.75 ? C.orange : C.red;
 
 function Silhouette({ zones }) {
   const Region = ({ zone, children }) => {
@@ -477,7 +515,7 @@ function Silhouette({ zones }) {
         <title>{`${ZONE_LABEL[zone]}: ${Math.round(v * 100)}%`}</title>
         {React.cloneElement(children, {
           fill: zoneFill(v),
-          stroke: C.border,
+          stroke: C.hair,
           strokeWidth: 0.6,
         })}
       </g>
@@ -492,7 +530,7 @@ function Silhouette({ zones }) {
       aria-label="Silhueta com a carga estimada por zona corporal"
     >
       {/* frente */}
-      <circle cx="30" cy="14" r="7" fill={C.card2} />
+      <circle cx="30" cy="14" r="7" fill={C.track} />
       <Region zone="ombros">
         <rect x="17" y="25" width="26" height="8" rx="3" />
       </Region>
@@ -522,7 +560,7 @@ function Silhouette({ zones }) {
       </Region>
 
       {/* costas */}
-      <circle cx="90" cy="14" r="7" fill={C.card2} />
+      <circle cx="90" cy="14" r="7" fill={C.track} />
       <Region zone="ombros">
         <rect x="77" y="25" width="26" height="8" rx="3" />
       </Region>
@@ -585,7 +623,7 @@ export function BodyLoadCard({ refreshKey }) {
   if (state === null) {
     return (
       <Card className="p-4">
-        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
+        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
       </Card>
     );
   }
@@ -626,7 +664,7 @@ export function BodyLoadCard({ refreshKey }) {
               <span className="w-20 shrink-0 text-xs" style={{ color: C.muted }}>
                 {ZONE_LABEL[z]}
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: C.card2 }}>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: C.track }}>
                 <div
                   className="h-full rounded-full"
                   style={{ width: `${Math.max(4, v * 100)}%`, background: zoneFill(v) }}
