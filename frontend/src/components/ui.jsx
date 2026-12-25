@@ -2,14 +2,11 @@ import React from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { C, fmtTime } from "../theme.js";
 
-/* Superfície base. Sem sombra: a hierarquia vem da border hairline e do
-   espaçamento (regra adoptada do Hallmark — nada de cartões-em-cartões). */
+/* Superfície base de vidro: translúcida + blur + hairline + sombra suave
+   (classe .tile em index.css; hover levanta 2px). */
 export function Card({ children, style, className = "" }) {
   return (
-    <div
-      className={`tile ${className}`}
-      style={{ boxShadow: "var(--shadow-card)", ...style }}
-    >
+    <div className={`tile ${className}`} style={style}>
       {children}
     </div>
   );
@@ -31,6 +28,9 @@ export function Chip({ tone = "neutral", children }) {
     warn: [C.orangeSoft, C.orange],
     bad: [C.redSoft, C.red],
     accent: [C.tealSoft, C.teal],
+    cyan: [C.cyanSoft, C.cyan],
+    sky: [C.skySoft, C.sky],
+    pink: [C.pinkSoft, C.pink],
     neutral: [C.card2, C.muted],
   };
   const [bg, fg] = map[tone] || map.neutral;
@@ -44,8 +44,9 @@ export function Chip({ tone = "neutral", children }) {
   );
 }
 
-/* Barra de progresso fina: um "well" e um preenchimento, sem borda. */
-export function ProgressTrack({ pct, color = C.teal, height = 4, label }) {
+/* Barra de progresso fina: poço "track" + preenchimento que anima por
+   scaleX (nunca width — regra Hallmark), com glow suave da cor. */
+export function ProgressTrack({ pct, color = C.teal, height = 4, label, glow }) {
   const p = Math.min(100, Math.max(0, pct || 0));
   return (
     <div
@@ -56,14 +57,87 @@ export function ProgressTrack({ pct, color = C.teal, height = 4, label }) {
       aria-hidden={label ? undefined : "true"}
     >
       <div
-        className="h-full rounded-full"
-        style={{ width: `${p}%`, background: color, transition: "width .4s ease" }}
+        className="h-full w-full rounded-full"
+        style={{
+          background: color,
+          transform: `scaleX(${p / 100})`,
+          transformOrigin: "left",
+          transition: "transform .45s ease",
+          filter: glow ? `drop-shadow(0 0 6px ${glow})` : undefined,
+        }}
       />
     </div>
   );
 }
 
-/* Sparkline decorativa (o valor já está escrito no tile). */
+/* <defs> reutilizável: gradiente vertical translúcido para fills de Area.
+   Cores sempre tokens (C.*) — o id tem de ser único por gráfico. */
+export function AreaGradient({ id, color, from = 0.3, to = 0 }) {
+  return (
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={color} stopOpacity={from} />
+        <stop offset="100%" stopColor={color} stopOpacity={to} />
+      </linearGradient>
+    </defs>
+  );
+}
+
+/* Anel de progresso com glow (herói do ecrã, ex.: prontidão "84" do reel).
+   O arco anima por stroke-dashoffset (transform/opacity não se aplicam a
+   SVG — a regra de reduced-motion global cobre a transição na mesma). */
+export function Ring({
+  size = 140,
+  stroke = 10,
+  value = 0,
+  color = C.teal,
+  glow,
+  label,
+  children,
+}) {
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const p = Math.min(100, Math.max(0, value ?? 0));
+  return (
+    <div
+      style={{ position: "relative", width: size, height: size, flexShrink: 0 }}
+      role="img"
+      aria-label={label ? `${label}: ${Math.round(p)} de 100` : undefined}
+    >
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={C.track}
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - p / 100)}
+          style={{
+            filter: glow ? `drop-shadow(0 0 12px ${glow})` : undefined,
+            transition: "stroke-dashoffset .6s ease, stroke .3s ease",
+          }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* Sparkline decorativa (o valor já está escrito no tile): linha fina vívida
+   sobre preenchimento em gradiente translúcido (look do reel). */
 export function Sparkline({ series, color = C.teal, height = 30, fill = true }) {
   const gid = `sp${String(React.useId()).replace(/:/g, "")}`;
   const data = (series || []).map((v) => ({ v }));
@@ -72,17 +146,12 @@ export function Sparkline({ series, color = C.teal, height = 30, fill = true }) 
     <div aria-hidden="true">
       <ResponsiveContainer width="100%" height={height}>
         <AreaChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.16} />
-              <stop offset="100%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
+          <AreaGradient id={gid} color={color} from={0.32} to={0} />
           <Area
             type="monotone"
             dataKey="v"
             stroke={color}
-            strokeWidth={1.25}
+            strokeWidth={1.5}
             fill={fill ? `url(#${gid})` : "none"}
             dot={false}
             isAnimationActive={false}
@@ -103,6 +172,8 @@ export function Tile({
   chip,
   series,
   color = C.teal,
+  glow,
+  valueSize = 28,
   onClick,
   ariaLabel,
   children,
@@ -116,7 +187,7 @@ export function Tile({
       aria-label={ariaLabel}
       title={onClick ? ariaLabel : undefined}
       className={`tile group flex flex-col text-left ${
-        onClick ? "transition-colors hover:bg-[var(--glass-strong)]" : ""
+        onClick ? "hover:bg-[var(--glass-strong)]" : ""
       } ${className}`}
     >
       <div className={`flex flex-1 flex-col ${bodyClass}`}>
@@ -126,7 +197,14 @@ export function Tile({
         </div>
         {value !== undefined && (
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="numeral" style={{ fontSize: 28, lineHeight: 1 }}>
+            <span
+              className="numeral"
+              style={{
+                fontSize: valueSize,
+                lineHeight: 1,
+                filter: glow ? `drop-shadow(0 0 10px ${glow})` : undefined,
+              }}
+            >
               {value}
             </span>
             {unit && (
@@ -280,9 +358,12 @@ export function Modal({ onClose, labelledBy, children }) {
         onClick={(e) => e.stopPropagation()}
         className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto w-full max-w-4xl p-5 outline-none sm:p-6"
         style={{
-          background: C.card,
-          border: `1px solid ${C.border}`,
+          background: C.pop,
+          border: `1px solid ${C.glassBorder}`,
           borderRadius: "var(--radius-card)",
+          backdropFilter: "var(--glass-blur)",
+          WebkitBackdropFilter: "var(--glass-blur)",
+          boxShadow: "var(--shadow-lift)",
         }}
       >
         <div
