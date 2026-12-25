@@ -541,8 +541,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           </div>
 
           {/* ---- forma (14d, áreas em gradiente) + coluna forma/hidratação ---- */}
-          <div className="grid gap-2.5 lg:grid-cols-3">
-            <Card className="flex flex-col p-4 lg:col-span-2">
+          <Card className="flex flex-col p-4">
               <SectionHead
                 title="Forma (CTL · ATL · TSB, 14d)"
                 aside={
@@ -561,15 +560,14 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 }
               />
               {tload.length > 2 ? (
-                <div className="min-h-[232px] flex-1">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height={250}>
                   <AreaChart data={tload.slice(-14).map((r) => ({ ...r, label: dayMonth(r.date) }))} margin={{ top: 6, right: 2, bottom: 0, left: 0 }}>
                     <AreaGradient id="gCtl" color={C.green} from={0.3} to={0} />
                     <AreaGradient id="gAtl" color={C.red} from={0.28} to={0} />
                     <AreaGradient id="gTsb" color={C.blue} from={0.4} to={0} />
                     <CartesianGrid stroke={C.gridLine} vertical={false} />
                     <XAxis dataKey="label" {...axisProps} interval={tickInterval(tload.length)} minTickGap={28} />
-                    <YAxis {...axisProps} width={30} domain={formDomain} allowDataOverflow />
+                    <YAxis {...axisProps} width={30} domain={formDomain} tickCount={5} />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       labelFormatter={(_, p) => p?.[0]?.payload?.date || _}
@@ -580,23 +578,15 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                     <Area type="monotone" dataKey="tsb" stroke={C.blue} strokeWidth={1.6} fill="url(#gTsb)" dot={false} name="TSB" isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
-                </div>
               ) : (
                 <p className="py-6 text-xs" style={{ color: C.muted }}>Sem série de carga suficiente.</p>
               )}
-              {/* o vazio debaixo do gráfico passa a ser útil: hidratação + check-in */}
-              <div
-                className="mt-auto grid gap-2.5 border-t pt-3 sm:grid-cols-2"
-                style={{ borderColor: C.hair }}
-              >
-                <HydrationCard bare refreshKey={refreshKey} />
-                <CheckinCard bare refreshKey={refreshKey} />
-              </div>
-            </Card>
+          </Card>
 
-            <div className="grid content-start gap-2.5">
-              {/* forma: CTL/ATL/TSB + meta mensal */}
-              <Card tilt className="p-4">
+          {/* ---- forma (números) + hidratação + check-in, sem sobras de altura ---- */}
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {/* forma: CTL/ATL/TSB + meta mensal */}
+            <Card tilt className="p-4">
                 <Micro>forma</Micro>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {[
@@ -653,8 +643,10 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                     </button>
                   </div>
                 </div>
-              </Card>
-            </div>
+            </Card>
+
+            <HydrationCard refreshKey={refreshKey} />
+            <CheckinCard refreshKey={refreshKey} />
           </div>
 
           {/* ---- preditor + atividades recentes ---- */}

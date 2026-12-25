@@ -66,9 +66,9 @@ function SessionPill({ workout, done, late }) {
 }
 
 /* painel lateral: "well" translúcido, sem segunda moldura */
-function RailPanel({ title, aside, children }) {
+function RailPanel({ title, aside, children, className = "" }) {
   return (
-    <div className="well p-2.5">
+    <div className={`well p-2.5 ${className}`}>
       <div className="flex items-baseline justify-between gap-2">
         <Micro>{title}</Micro>
         {aside}
@@ -297,8 +297,11 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
           </div>
         </div>
 
-        {/* ---- rail: atrasos, sugestão, próximo (mesmo gap da grelha) ---- */}
-        <div className="grid content-start gap-2.5">
+        {/* ---- rail: atrasos, próximo, sugestão — estica até à altura da semana ---- */}
+        <div
+          className="grid gap-2.5"
+          style={{ gridTemplateRows: suggestion ? "auto 1fr auto" : "auto 1fr" }}
+        >
           <RailPanel
             title="em atraso"
             aside={<span className="numeral" style={{ fontSize: 16 }}>{model.late.length}</span>}
@@ -307,7 +310,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>nada em atraso</p>
             ) : (
               <ul className="mt-1.5 space-y-1">
-                {model.late.slice(0, 4).map((p) => (
+                {model.late.slice(0, 6).map((p) => (
                   <li key={p.id} className="flex items-baseline justify-between gap-1">
                     <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
                       {cleanName(p.name)}
@@ -321,20 +324,23 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             )}
           </RailPanel>
 
-          <RailPanel title="próximo treino">
+          <RailPanel title="próximo treino" className="flex h-full flex-col">
             {upcoming.length === 0 ? (
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>sem treinos futuros</p>
             ) : (
-              <div className="mt-1">
-                <p className="text-[12px]" style={{ color: C.text }}>
-                  {cleanName(upcoming[0].name)}
-                </p>
-                <p className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
-                  {dayMonth(upcoming[0].date)}
-                  {upcoming[0].data?.time_min ? ` · ${upcoming[0].data.time_min} min` : ""}
-                  {upcoming[0].data?.distance ? ` · ${upcoming[0].data.distance} ${upcoming[0].data.distance_unit || "km"}` : ""}
-                </p>
-              </div>
+              <ul className="mt-1.5 flex-1 space-y-1 overflow-hidden">
+                {upcoming.slice(0, 6).map((p) => (
+                  <li key={p.id} className="flex items-baseline justify-between gap-1">
+                    <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
+                      {cleanName(p.name)}
+                    </span>
+                    <span className="shrink-0 text-[10px]" style={{ color: C.muted }}>
+                      {dayMonth(p.date)}
+                      {p.data?.time_min ? ` · ${p.data.time_min} min` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </RailPanel>
 

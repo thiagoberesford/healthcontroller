@@ -306,9 +306,8 @@ body {
     display: flex;
     align-items: center;
     gap: .5rem;
-    background: var(--bg);
     margin: 0 -1rem;
-    padding: .5rem 1rem .9rem;
+    padding: .5rem 1rem;
   }
   @media (min-width: 640px) {
     .topbar {

@@ -198,7 +198,7 @@ export default function App() {
       <div className="mx-auto max-w-[1180px] px-4 pb-24 pt-4 sm:px-8 sm:pt-6">
         {/* ---- barra superior: pills + botão de definições no fim da linha ---- */}
         <div className="topbar">
-          <div className="relative order-2 flex h-[34px] shrink-0 items-center">
+          <div className="relative order-2 flex h-[34px] shrink-0 items-center rounded-md" style={{ background: "var(--bg)" }}>
             <IconButton onClick={() => setSettingsOpen((v) => !v)} title="Definições" active={settingsOpen}>
               {ic(
                 <>
@@ -222,7 +222,9 @@ export default function App() {
                 aria-current={on ? "page" : undefined}
                 className="flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] transition-all"
                 style={{
-                  background: on ? C.glassStrong : "transparent",
+                  background: on
+                      ? "linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg)"
+                      : "var(--bg)", /* fundo = cor da página: a linha da pista para no botão */
                   color: on ? C.text : C.muted,
                   fontWeight: on ? 650 : 500,
                   border: `1px solid ${on ? C.glassBorder : C.hair}`,
