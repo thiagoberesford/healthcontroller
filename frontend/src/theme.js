@@ -18,6 +18,13 @@ export const C = {
   get green() { return cssVar("--green"); },
   get purple() { return cssVar("--purple"); },
   get red() { return cssVar("--red"); },
+  /* texto por cima de um preenchimento de acento (teal, green, …) */
+  get accentInk() { return cssVar("--accent-ink"); },
+  /* fundos suaves das etiquetas de estado */
+  get tealSoft() { return cssVar("--teal-soft"); },
+  get greenSoft() { return cssVar("--green-soft"); },
+  get orangeSoft() { return cssVar("--orange-soft"); },
+  get redSoft() { return cssVar("--red-soft"); },
 };
 
 export const axisProps = {

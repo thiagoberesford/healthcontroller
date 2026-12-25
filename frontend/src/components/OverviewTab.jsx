@@ -17,6 +17,12 @@ import { C, axisProps, tooltipStyle, fmtTime, tickInterval } from "../theme.js";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
 import MetricDetail from "./MetricDetail.jsx";
+import {
+  PlanProgressCard,
+  RaceCountdownCard,
+  WeeklyLoadCard,
+  MapThumbCard,
+} from "./BentoCards.jsx";
 
 /* métricas detalháveis: key = coluna em daily */
 const fmtSleep = (h) => {
@@ -277,6 +283,14 @@ export default function OverviewTab({ meals, refreshKey }) {
           </div>
         </div>
       </Card>
+
+      {/* bento "um ecrã": plano, prova alvo, carga semanal e último percurso */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <PlanProgressCard refreshKey={refreshKey} />
+        <RaceCountdownCard refreshKey={refreshKey} />
+        <WeeklyLoadCard refreshKey={refreshKey} />
+        <MapThumbCard refreshKey={refreshKey} />
+      </div>
 
       <Card className="p-6">
         <p className="mb-4 text-right text-[11px]" style={{ color: C.muted }}>

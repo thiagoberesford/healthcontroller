@@ -16,6 +16,16 @@
   --green: #4ade80;
   --purple: #a78bfa;
   --red: #f87171;
+  /* tinta por cima de um preenchimento de acento (nunca #04141a à mão) */
+  --accent-ink: #04141a;
+  /* tints semânticos: fundo suave das etiquetas de estado */
+  --teal-soft: rgba(0, 180, 179, .14);
+  --green-soft: rgba(74, 222, 128, .15);
+  --orange-soft: rgba(255, 93, 31, .15);
+  --red-soft: rgba(248, 113, 113, .15);
+  --focus: #7cc7ff;
+  --radius-card: 12px;
+  --radius-pill: 999px;
 }
 
 :root.light {
@@ -31,6 +41,12 @@
   --green: #15803d;
   --purple: #7c3aed;
   --red: #dc2626;
+  --accent-ink: #04141a;
+  --teal-soft: rgba(0, 148, 147, .12);
+  --green-soft: rgba(21, 128, 61, .12);
+  --orange-soft: rgba(224, 78, 18, .12);
+  --red-soft: rgba(220, 38, 38, .12);
+  --focus: #0b63c5;
 }
 
 body {
@@ -38,4 +54,23 @@ body {
   color: var(--text);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* foco sempre visível e imediato (sem fade-in) */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* respeitar a preferência do sistema por menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

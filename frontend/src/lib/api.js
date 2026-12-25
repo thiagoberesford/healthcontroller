@@ -739,6 +739,58 @@ export const api = {
     }
   },
 
+  /* Prova-alvo (countdown na Visão geral): uma linha, id fixo 'target'. */
+  async getRaceTarget() {
+    const sb = supabase();
+    if (!sb) return null;
+    try {
+      const { data, error } = await sb
+        .from("race_targets")
+        .select("id,name,race_date,distance_km")
+        .eq("id", "target")
+        .maybeSingle();
+      if (error) return null;
+      return data || null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async setRaceTarget({ name, raceDate, distanceKm }) {
+    const sb = supabase();
+    if (!sb || !name?.trim() || !raceDate) return null;
+    try {
+      const { data, error } = await sb
+        .from("race_targets")
+        .upsert(
+          {
+            id: "target",
+            name: name.trim(),
+            race_date: raceDate,
+            distance_km: distanceKm,
+          },
+          { onConflict: "id" },
+        )
+        .select()
+        .single();
+      if (error) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async clearRaceTarget() {
+    const sb = supabase();
+    if (!sb) return false;
+    try {
+      const { error } = await sb.from("race_targets").delete().eq("id", "target");
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  },
+
   /* C2: polylines em chunks (mapa de percursos) */
   async listPolylines(keys) {
     const sb = supabase();
