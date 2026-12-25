@@ -898,8 +898,9 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   (tracked de propósito — é pública e o CI do Pages precisa dela no build);
   documentada em `.env.example`. O **secret nunca vai para o repo**: vai só para
   Supabase → Authentication → Attack Protection → "Captcha secret".
-- CSP do `index.html` alargado: `script-src` + `https://js.hcaptcha.com`,
-  `connect-src` + `https://hcaptcha.com https://api.hcaptcha.com`,
-  `frame-src https://newassets.hcaptcha.com`.
+- CSP do `index.html` alargado: `script-src` + `https://js.hcaptcha.com`;
+  `img-src`/`connect-src`/`frame-src` + `https://hcaptcha.com https://*.hcaptcha.com`
+  (o wildcard é necessário: o api.js carrega logo/i18n de `*.w.hcaptcha.com` e
+  `newassets.hcaptcha.com` — sem isto o widget renderiza mas fica em branco).
 - Verificado em produção: deploy Pages success, bundle novo 200 com a sitekey
   inlined e CSP novo no HTML servido.
