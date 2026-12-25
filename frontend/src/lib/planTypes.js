@@ -6,12 +6,12 @@
    confiança, e cai em "outro" quando não reconhece nada. */
 
 export const PLAN_TYPES = {
-  corrida: { label: "Corrida", soft: "--teal-soft", solid: "--teal" },
-  bike: { label: "Bike", soft: "--blue-soft", solid: "--blue" },
-  forca: { label: "Força", soft: "--orange-soft", solid: "--orange" },
-  natacao: { label: "Natação", soft: "--purple-soft", solid: "--purple" },
-  plyo: { label: "Plyo / core", soft: "--green-soft", solid: "--green" },
-  outro: { label: "Outro", soft: "--card2", solid: "--muted" },
+  corrida: { label: "Corrida", soft: "--teal-soft", solid: "--teal", ink: "--teal-ink" },
+  bike: { label: "Bike", soft: "--blue-soft", solid: "--blue", ink: "--blue-ink" },
+  forca: { label: "Força", soft: "--orange-soft", solid: "--orange", ink: "--orange-ink" },
+  natacao: { label: "Natação", soft: "--purple-soft", solid: "--purple", ink: "--purple-ink" },
+  plyo: { label: "Plyo / core", soft: "--green-soft", solid: "--green", ink: "--green-ink" },
+  outro: { label: "Outro", soft: "--card2", solid: "--muted", ink: "--muted" },
 };
 
 const RULES = [

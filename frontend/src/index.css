@@ -49,6 +49,18 @@
   --glow-pink: rgba(244, 114, 182, .55);
   --glow-red: rgba(248, 113, 113, .55);
 
+  /* tinta de acento sobre fundos tingidos (chips, pílulas): no escuro é o
+     próprio acento vívido; no claro é um tom 800 para contraste >=4.5:1 */
+  --cyan-ink: #22d3ee;
+  --teal-ink: #2dd4bf;
+  --sky-ink: #38bdf8;
+  --blue-ink: #3b82f6;
+  --green-ink: #4ade80;
+  --orange-ink: #fb923c;
+  --purple-ink: #a78bfa;
+  --pink-ink: #f472b6;
+  --red-ink: #f87171;
+
   --focus: #7dd3fc;
   --overlay: rgba(4, 8, 18, .7);
   /* linha de grelha dos gráficos e poço das barras de progresso */
@@ -57,21 +69,21 @@
 
   /* camada de vidro: translúcido sobre o fundo azul com halos, blur 14px,
      hairline clara, radius grande, sombra suave */
-  --glass: rgba(255, 255, 255, .05);
-  --glass-strong: rgba(255, 255, 255, .085);
-  --glass-border: rgba(255, 255, 255, .11);
-  --glass-hair: rgba(255, 255, 255, .08);
+  --glass: rgba(255, 255, 255, .065);
+  --glass-strong: rgba(255, 255, 255, .1);
+  --glass-border: rgba(255, 255, 255, .125);
+  --glass-hair: rgba(255, 255, 255, .09);
   --glass-blur: saturate(150%) blur(14px);
   --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, .55),
-    inset 0 1px 0 rgba(255, 255, 255, .06);
+    inset 0 1px 0 rgba(255, 255, 255, .07);
   --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
-    inset 0 1px 0 rgba(255, 255, 255, .09);
+    inset 0 1px 0 rgba(255, 255, 255, .1);
   /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
-  --pop: rgba(10, 16, 30, .82);
+  --pop: rgba(10, 16, 30, .85);
   /* halos do fundo (usados uma vez, no layer fixo do body) */
-  --glow-a: rgba(34, 211, 238, .14);
-  --glow-b: rgba(59, 130, 246, .13);
-  --glow-c: rgba(244, 114, 182, .07);
+  --glow-a: rgba(34, 211, 238, .17);
+  --glow-b: rgba(59, 130, 246, .15);
+  --glow-c: rgba(244, 114, 182, .09);
 
   --radius-card: 18px;
   --radius-sm: 10px;
@@ -118,16 +130,27 @@
   --glow-pink: rgba(219, 39, 119, .42);
   --glow-red: rgba(220, 38, 38, .42);
 
+  /* tinta de acento sobre tingidos no claro: tons 800 (contraste >=4.5:1) */
+  --cyan-ink: #0e7490;
+  --teal-ink: #0f766e;
+  --sky-ink: #075985;
+  --blue-ink: #1d4ed8;
+  --green-ink: #166534;
+  --orange-ink: #9a3412;
+  --purple-ink: #6b21a8;
+  --pink-ink: #be185d;
+  --red-ink: #991b1b;
+
   --focus: #0b63c5;
   --overlay: rgba(20, 28, 40, .35);
   --grid-line: rgba(15, 23, 42, .08);
   --track: rgba(15, 23, 42, .06);
 
   /* vidro no claro: branco leitoso com hairline escura e sombra suave */
-  --glass: rgba(255, 255, 255, .72);
-  --glass-strong: rgba(15, 23, 42, .05);
-  --glass-border: rgba(15, 23, 42, .1);
-  --glass-hair: rgba(15, 23, 42, .08);
+  --glass: rgba(255, 255, 255, .78);
+  --glass-strong: rgba(15, 23, 42, .06);
+  --glass-border: rgba(15, 23, 42, .12);
+  --glass-hair: rgba(15, 23, 42, .09);
   --glass-blur: saturate(130%) blur(14px);
   --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, .18),
     inset 0 1px 0 rgba(255, 255, 255, .7);

@@ -558,6 +558,12 @@ funcionar e coerente; o escuro é a referência.
   `--glass-border` + `--shadow-lift`.
 - **Shell em vidro**: sidebar e bottom bar translúcidas com blur; conta e
   dropdown em `--glass-strong`/`--pop`.
+- **Tinta sobre tingidos**: texto de chip/pílula usa `--*-ink` (no escuro é o
+  próprio acento vívido; no claro é o tom 800, contraste ≥4.5:1). O acento
+  `--*` puro (`solid`) fica só para preenchimentos, bolinhas e linhas.
+- **Tiles compactos**: a sparkline segue o conteúdo (sem `flex-1` no corpo) —
+  nada de espaço morto entre o hint e o gráfico; o cartão estica na grelha,
+  o conteúdo fica no topo.
 - **Movimento**: hover lift -2px nos `.tile` (220ms), arco do `Ring` 600ms,
   barras `scaleX` 450ms — tudo `transform`/`opacity`/`stroke-dashoffset`, tudo
   desliga com `prefers-reduced-motion`.

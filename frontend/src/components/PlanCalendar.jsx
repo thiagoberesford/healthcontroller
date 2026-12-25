@@ -25,7 +25,7 @@ const solid = (token) => `var(${token})`;
 /* pílula de sessão — preenchida quando feita, contorno quando atrasada */
 function SessionPill({ workout, done, late }) {
   const meta = planTypeMeta(workout);
-  const color = late ? C.orange : solid(meta.solid);
+  const color = late ? C.orangeInk : solid(meta.ink);
   const bg = late ? C.orangeSoft : solid(meta.soft);
   const label = workout.name?.replace(/\s+\w{3}\s+\d{2}\/\d{2}$/, "") || PLAN_TYPES[planType(workout)].label;
   const mins = workout.data?.time_min;
@@ -285,7 +285,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
               </span>
             ))}
             <span className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
-              <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.orange }} />
+              <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.orangeInk }} />
               em atraso
             </span>
           </div>
@@ -370,7 +370,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                   </span>
                   <span className="text-[10px]" style={{ color: C.muted }}>{date.slice(8, 10)}</span>
                 </div>
-                <p className="mt-1 truncate text-[11px] font-semibold" style={{ color: meta ? solid(meta.solid) : C.muted }}>
+                <p className="mt-1 truncate text-[11px] font-semibold" style={{ color: meta ? solid(meta.ink) : C.muted }}>
                   {first ? PLAN_TYPES[planType(first)].label : "—"}
                 </p>
                 <div className="mt-1 h-[3px] rounded-full" style={{ background: meta ? solid(meta.soft) : C.hair }} />

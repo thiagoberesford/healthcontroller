@@ -440,7 +440,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </Card>
 
             {/* hoje: treino planeado + progresso do plano (barra de vidro) */}
-            <Card className="p-4">
+            <Card className="flex flex-col p-4">
               <SectionHead title="Hoje" aside={<Micro>{fmtDate(last.date)}</Micro>} />
               <div className="mt-1">
                 <Micro>plano de hoje</Micro>
@@ -469,7 +469,8 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   <p className="mt-1 text-[12px]" style={{ color: C.muted }}>sem treino planeado</p>
                 )}
               </div>
-              <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
+              <div className="mt-auto pt-3">
+                <div className="border-t pt-2.5" style={{ borderColor: C.hair }}>
                 <div className="flex items-baseline justify-between gap-2">
                   <Micro>plano</Micro>
                   <span className="text-[12px]" style={{ color: C.muted }}>
@@ -486,10 +487,11 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   />
                 </div>
                 {planLate > 0 && (
-                  <p className="mt-1 text-[11px]" style={{ color: C.orange }}>
+                  <p className="mt-1 text-[11px]" style={{ color: C.orangeInk }}>
                     {planLate} {planLate === 1 ? "sessão em atraso" : "sessões em atraso"}
                   </p>
                 )}
+                </div>
               </div>
             </Card>
           </div>

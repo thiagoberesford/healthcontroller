@@ -33,6 +33,16 @@ export const C = {
   get blueSoft() { return cssVar("--blue-soft"); },
   get purpleSoft() { return cssVar("--purple-soft"); },
   get pinkSoft() { return cssVar("--pink-soft"); },
+  /* tinta de acento sobre fundos tingidos (chips/pílulas) — par por acento */
+  get cyanInk() { return cssVar("--cyan-ink"); },
+  get tealInk() { return cssVar("--teal-ink"); },
+  get skyInk() { return cssVar("--sky-ink"); },
+  get blueInk() { return cssVar("--blue-ink"); },
+  get greenInk() { return cssVar("--green-ink"); },
+  get orangeInk() { return cssVar("--orange-ink"); },
+  get purpleInk() { return cssVar("--purple-ink"); },
+  get pinkInk() { return cssVar("--pink-ink"); },
+  get redInk() { return cssVar("--red-ink"); },
   /* glow (drop-shadow) de anéis e numerais herói — par por acento */
   get glowCyan() { return cssVar("--glow-cyan"); },
   get glowTeal() { return cssVar("--glow-teal"); },

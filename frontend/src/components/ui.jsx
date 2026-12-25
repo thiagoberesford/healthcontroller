@@ -24,13 +24,13 @@ export function Micro({ children, className = "", style }) {
 /* chip de estado: a única forma de cor "cheia" permitida em texto */
 export function Chip({ tone = "neutral", children }) {
   const map = {
-    ok: [C.greenSoft, C.green],
-    warn: [C.orangeSoft, C.orange],
-    bad: [C.redSoft, C.red],
-    accent: [C.tealSoft, C.teal],
-    cyan: [C.cyanSoft, C.cyan],
-    sky: [C.skySoft, C.sky],
-    pink: [C.pinkSoft, C.pink],
+    ok: [C.greenSoft, C.greenInk],
+    warn: [C.orangeSoft, C.orangeInk],
+    bad: [C.redSoft, C.redInk],
+    accent: [C.tealSoft, C.tealInk],
+    cyan: [C.cyanSoft, C.cyanInk],
+    sky: [C.skySoft, C.skyInk],
+    pink: [C.pinkSoft, C.pinkInk],
     neutral: [C.card2, C.muted],
   };
   const [bg, fg] = map[tone] || map.neutral;
@@ -190,7 +190,7 @@ export function Tile({
         onClick ? "hover:bg-[var(--glass-strong)]" : ""
       } ${className}`}
     >
-      <div className={`flex flex-1 flex-col ${bodyClass}`}>
+      <div className={`flex flex-col ${bodyClass}`}>
         <div className="flex items-start justify-between gap-2">
           <Micro className="truncate">{label}</Micro>
           {chip}
