@@ -11,7 +11,14 @@ ActivityDetail.jsx funcionar sem alterações:
 
 Amostras SML (Data.Samples):
   HR em Hz (x60 -> bpm); Latitude/Longitude em RADIANOS (x180/pi);
-  Cadence em Hz (x120 -> spm); Distance em metros; Altitude em metros.
+  Cadence em Hz (x120 -> spm; x60 em bicicleta); Distance em metros;
+  Altitude em metros; Speed em m/s; Power em W.
+
+Séries extra (além de polyline/hr/splits/dist_series), ~1 ponto a cada 2 s:
+  speed, power, cadence, elevation, hrv, spo2 — só quando o relógio/sensor
+  as grava (treino indoor não tem GPS nem potência). Nomes de atributo
+  confirmados contra o SML real (workouts sml <key>); a leitura é tolerante
+  a variantes (SpO2/SPO2/BloodOxygen) porque o SML não é documentado.
 
 Uso:
   .venv/bin/python scripts/suunto_details.py [--dry-run] [--key <workoutKey>]
@@ -39,6 +46,18 @@ load_dotenv()
 DB_URL = os.getenv("SUPABASE_DB_URL", "")
 SUUNTOOL_BIN = shutil.which("suuntool") or "/opt/homebrew/bin/suuntool"
 
+# atributos de amostra -> séries no jsonb do detalhe (nomes já normalizados
+# para minúsculas; candidatos em ordem de preferência)
+SERIES_ATTRS: dict[str, tuple[str, ...]] = {
+    "speed": ("speed",),
+    "power": ("power",),
+    "cadence": ("cadence",),
+    "elevation": ("altitude",),
+    "hrv": ("hrv",),
+    "spo2": ("spo2", "bloodoxygen", "oxygensaturation"),
+}
+SERIES_STEP_S = 2          # resolução das séries (igual ao dist_series)
+
 
 def _t(iso: str) -> float:
     """ISO8601 -> epoch s."""
@@ -59,12 +78,22 @@ def fetch_sml(key: str) -> dict:
         os.unlink(tmp)
 
 
-def parse_sml(doc: dict) -> dict:
+def _attrs(sample: dict) -> dict:
+    """Atributos numéricos da amostra com chaves em minúsculas."""
+    a = (sample.get("Attributes") or {}).get("suunto/sml", {}).get("Sample") or {}
+    return {str(k).lower(): v for k, v in a.items() if isinstance(v, (int, float))}
+
+
+def parse_sml(doc: dict, activity_type: str | None = None) -> dict:
     samples = doc.get("Data", {}).get("Samples") or []
     t0 = None
     hr: list[list[int]] = []          # [t_s, bpm]
     poly: list[list[float]] = []      # [lat, lon] graus
     dist: list[tuple[float, float, float, float]] = []  # (t, m, alt_m, cad_hz)
+    series: dict[str, list] = {k: [] for k in SERIES_ATTRS}
+    last_emit: dict[str, float] = {}
+    # cadência: Hz -> spm (2 passos por ciclo em corrida; 1 em bicicleta)
+    cad_factor = 60 if (activity_type or "").endswith("cycling") else 120
 
     for s in samples:
         iso = s.get("TimeISO8601")
@@ -74,14 +103,26 @@ def parse_sml(doc: dict) -> dict:
         if t0 is None:
             t0 = t
         rel = t - t0
-        a = (s.get("Attributes") or {}).get("suunto/sml", {}).get("Sample") or {}
-        if a.get("HR"):
-            hr.append([round(rel), round(a["HR"] * 60)])
-        lat, lon = a.get("Latitude"), a.get("Longitude")
+        a = _attrs(s)
+        if a.get("hr"):
+            hr.append([round(rel), round(a["hr"] * 60)])
+        lat, lon = a.get("latitude"), a.get("longitude")
         if lat is not None and lon is not None:
             poly.append([round(math.degrees(lat), 5), round(math.degrees(lon), 5)])
-        if a.get("Distance") is not None:
-            dist.append((rel, a["Distance"], a.get("Altitude") or 0.0, a.get("Cadence")))
+        if a.get("distance") is not None:
+            dist.append((rel, a["distance"], a.get("altitude") or 0.0, a.get("cadence")))
+
+        for key, names in SERIES_ATTRS.items():
+            v = next((a[n] for n in names if a.get(n) is not None), None)
+            if v is None:
+                continue
+            if key == "cadence":
+                v = v * cad_factor if v < 5 else v
+            elif key == "spo2" and v <= 1.5:  # algumas fontes dão fração 0..1
+                v = v * 100
+            if last_emit.get(key) is None or rel - last_emit[key] >= SERIES_STEP_S:
+                series[key].append([round(rel, 1), round(v, 2)])
+                last_emit[key] = rel
 
     # polyline <=400 pts
     if len(poly) > 400:
@@ -126,13 +167,36 @@ def parse_sml(doc: dict) -> dict:
             partial = round(total_m - lap_start_d)
             splits.append(_lap(partial, hr, lap_start_t, dist[-1][0], lap_alt_gain, lap_cad))
 
-    return {
+    out = {
         "polyline": poly,
         "hr": hr,
         "splits": splits,
         "gear": [],
         "dist_series": dist_series,
     }
+    # só séries com amostras: treino indoor não tem GPS/potência e o frontend
+    # mostra o gráfico apenas quando a chave existe
+    out.update({k: v for k, v in series.items() if v})
+    return out
+
+
+def sml_hr_range(doc: dict) -> tuple[int | None, int | None]:
+    """FC mín/máx do treino a partir do Summary do SML (HR em Hz).
+
+    A lista de treinos só traz a FC máxima (workoutMaxHR); a mínima não vem
+    em lado nenhum, e é aqui que a conseguimos. Idempotente: só preenche
+    NULLs em activities (nunca toca em linhas garmin).
+    """
+    mins: list[int] = []
+    maxs: list[int] = []
+    for s in (doc.get("Summary") or {}).get("Samples") or []:
+        windows = (s.get("Attributes") or {}).get("suunto/sml", {}).get("Windows") or []
+        for w in windows:
+            for hr in w.get("HR") or []:
+                for raw, acc in ((hr.get("Min"), mins), (hr.get("Max"), maxs)):
+                    if raw:
+                        acc.append(round(raw * 60) if raw < 5 else round(raw))
+    return (min(mins) if mins else None, max(maxs) if maxs else None)
 
 
 def _lap(lap_m: int, hr, t0, t1, alt_gain, cad_hz):
@@ -164,14 +228,26 @@ def missing_keys(conn) -> list[tuple[str, str]]:
 
 
 def sync_details(conn, keys: list[str], dry_run: bool = False) -> int:
+    types: dict[str, str] = {}
+    if keys:
+        with conn.cursor() as cur:
+            cur.execute(
+                "select source_key, type from public.activities "
+                "where source = 'suunto' and source_key = any(%s)",
+                (list(keys),),
+            )
+            types = dict(cur.fetchall())
     done = 0
     for key in keys:
         try:
-            data = parse_sml(fetch_sml(key))
+            doc = fetch_sml(key)
+            data = parse_sml(doc, types.get(key))
             total = sum(s["duration"] for s in data["splits"])
+            extra = [k for k in ("speed", "power", "cadence", "elevation", "hrv", "spo2") if k in data]
             print(f"  {key}: {len(data['polyline'])} pts GPS, "
                   f"{len(data['hr'])} HR, {len(data['splits'])} laps"
-                  + (f" ({total:.0f}s)" if total else ""))
+                  + (f" ({total:.0f}s)" if total else "")
+                  + (f", séries: {', '.join(extra)}" if extra else ""))
             if not dry_run:
                 with conn.cursor() as cur:
                     cur.execute(
@@ -182,6 +258,19 @@ def sync_details(conn, keys: list[str], dry_run: bool = False) -> int:
                         """,
                         (key, json.dumps(data)),
                     )
+                    # FC mín/máx do treino: a lista de treinos não traz a
+                    # mínima — vem do Summary do SML; só preenche NULLs
+                    hr_min, hr_max = sml_hr_range(doc)
+                    if hr_min or hr_max:
+                        cur.execute(
+                            """
+                            update public.activities
+                            set min_hr = coalesce(min_hr, %s),
+                                max_hr = coalesce(max_hr, %s)
+                            where source = 'suunto' and source_key = %s
+                            """,
+                            (hr_min, hr_max, key),
+                        )
                 conn.commit()
             done += 1
         except Exception as ex:

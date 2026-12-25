@@ -5,13 +5,15 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { C, tooltipStyle, isLight } from "../theme.js";
+import { C, axisProps, tickInterval, tooltipStyle, isLight } from "../theme.js";
 import { api } from "../lib/api.js";
 import {
   TYPE_LABEL,
@@ -61,6 +63,30 @@ function MapCard({ polyline }) {
       style={{ height: 300, borderRadius: 12, border: `1px solid ${C.border}` }}
     />
   );
+}
+
+/* Painel de uma série do treino (elevação, ritmo, cadência, …).
+   Sem dados, o painel não é renderizado — treino indoor não tem GPS/potência. */
+function SeriesPanel({ title, note, children }) {
+  return (
+    <div className="rounded-xl p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+      <h3 className="mb-1 px-1 text-xs font-semibold" style={{ color: C.text }}>{title}</h3>
+      {note && (
+        <p className="mb-1 px-1 text-[10px]" style={{ color: C.muted }}>{note}</p>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/* [[t_s, valor], …] -> [{min, value}] com ~400 pontos (Recharts não precisa
+   de mais e 2 s de resolução dá milhares de amostras por treino). */
+function toMinuteSeries(series, max = 400) {
+  if (!series?.length) return [];
+  const step = Math.max(1, Math.ceil(series.length / max));
+  return series
+    .filter((_, i) => i % step === 0)
+    .map(([t, v]) => ({ min: +(Number(t) / 60).toFixed(1), value: Number(v) }));
 }
 
 export default function ActivityDetail({ activity, onClose }) {
@@ -163,6 +189,11 @@ export default function ActivityDetail({ activity, onClose }) {
   const hrSeries = detail && detail !== "none" ? detail.hr || [] : [];
   const distSeries = detail && detail !== "none" ? detail.dist_series || [] : [];
   const speedSeries = detail && detail !== "none" ? detail.speed || [] : [];
+  const elevSeries = detail && detail !== "none" ? detail.elevation || [] : [];
+  const cadSeries = detail && detail !== "none" ? detail.cadence || [] : [];
+  const powerSeries = detail && detail !== "none" ? detail.power || [] : [];
+  const spo2Series = detail && detail !== "none" ? detail.spo2 || [] : [];
+  const hrvSeries = detail && detail !== "none" ? detail.hrv || [] : [];
 
 
   /* distância cumulativa (t, m) — da série de distância (Suunto) ou
@@ -372,6 +403,17 @@ export default function ActivityDetail({ activity, onClose }) {
   const hrAvg = hrChart.length
     ? Math.round(hrChart.reduce((s, p) => s + p.bpm, 0) / hrChart.length)
     : null;
+
+  /* séries do SML (2 s): elevação, cadência, potência, SpO2, HRV, ritmo */
+  const elevChart = useMemo(() => toMinuteSeries(elevSeries), [elevSeries]);
+  const cadChart = useMemo(() => toMinuteSeries(cadSeries), [cadSeries]);
+  const powerChart = useMemo(() => toMinuteSeries(powerSeries), [powerSeries]);
+  const spo2Chart = useMemo(() => toMinuteSeries(spo2Series), [spo2Series]);
+  const hrvChart = useMemo(() => toMinuteSeries(hrvSeries), [hrvSeries]);
+  const paceSeries = useMemo(() => paceChart.filter((p) => p.pace), [paceChart]);
+  const hasExtraSeries =
+    elevChart.length > 1 || paceSeries.length > 1 || cadChart.length > 1 ||
+    powerChart.length > 1 || spo2Chart.length > 1 || hrvChart.length > 1;
 
   const zones = useMemo(() => {
     if (hrSeries.length < 2) return [];
@@ -692,6 +734,104 @@ export default function ActivityDetail({ activity, onClose }) {
                     })}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {/* séries do SML: cada gráfico só aparece se a série existir */}
+            {hasExtraSeries && (
+              <div className="grid gap-5 sm:grid-cols-2">
+                {paceSeries.length > 1 && (
+                  <SeriesPanel title="Ritmo no tempo" note="minuto a minuto, a partir da distância">
+                    <ResponsiveContainer width="100%" height={180}>
+                      <AreaChart data={paceSeries}>
+                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(paceSeries.length)} />
+                        <YAxis
+                          {...axisProps}
+                          reversed
+                          domain={["dataMin - 15", "dataMax + 15"]}
+                          tickFormatter={(s) => fmtPace(1000 / s)}
+                        />
+                        <Tooltip
+                          contentStyle={tooltipStyle}
+                          formatter={(v) => [`${fmtPace(1000 / v)} /km`, "Ritmo"]}
+                          labelFormatter={(v) => `${v} min`}
+                        />
+                        <Area type="monotone" dataKey="pace" stroke={C.orange} strokeWidth={2} fill={C.orange} fillOpacity={0.12} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </SeriesPanel>
+                )}
+
+                {elevChart.length > 1 && (
+                  <SeriesPanel title="Perfil de elevação" note="altitude ao longo do treino">
+                    <ResponsiveContainer width="100%" height={180}>
+                      <AreaChart data={elevChart}>
+                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(elevChart.length)} />
+                        <YAxis {...axisProps} domain={["dataMin - 10", "dataMax + 10"]} tickFormatter={(v) => Math.round(v)} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} m`, "Altitude"]} labelFormatter={(v) => `${v} min`} />
+                        <Area type="monotone" dataKey="value" stroke={C.blue} strokeWidth={2} fill={C.blue} fillOpacity={0.12} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </SeriesPanel>
+                )}
+
+                {cadChart.length > 1 && (
+                  <SeriesPanel title="Cadência" note="passos por minuto">
+                    <ResponsiveContainer width="100%" height={180}>
+                      <AreaChart data={cadChart}>
+                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(cadChart.length)} />
+                        <YAxis {...axisProps} domain={["dataMin - 5", "dataMax + 5"]} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} spm`, "Cadência"]} labelFormatter={(v) => `${v} min`} />
+                        <Area type="monotone" dataKey="value" stroke={C.teal} strokeWidth={2} fill={C.teal} fillOpacity={0.12} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </SeriesPanel>
+                )}
+
+                {powerChart.length > 1 && (
+                  <SeriesPanel title="Potência" note={a.avg_power ? `média ${Math.round(a.avg_power)} W` : "watts"}>
+                    <ResponsiveContainer width="100%" height={180}>
+                      <AreaChart data={powerChart}>
+                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(powerChart.length)} />
+                        <YAxis {...axisProps} domain={[0, "dataMax + 20"]} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} W`, "Potência"]} labelFormatter={(v) => `${v} min`} />
+                        <Area type="monotone" dataKey="value" stroke={C.orange} strokeWidth={2} fill={C.orange} fillOpacity={0.12} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </SeriesPanel>
+                )}
+
+                {spo2Chart.length > 1 && (
+                  <SeriesPanel title="SpO₂" note="saturação de oxigénio (%)">
+                    <ResponsiveContainer width="100%" height={180}>
+                      <LineChart data={spo2Chart}>
+                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(spo2Chart.length)} />
+                        <YAxis {...axisProps} domain={[85, 100]} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} %`, "SpO₂"]} labelFormatter={(v) => `${v} min`} />
+                        <Line type="monotone" dataKey="value" stroke={C.green} strokeWidth={2} dot={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </SeriesPanel>
+                )}
+
+                {hrvChart.length > 1 && (
+                  <SeriesPanel title="HRV" note="variabilidade da FC (ms)">
+                    <ResponsiveContainer width="100%" height={180}>
+                      <LineChart data={hrvChart}>
+                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(hrvChart.length)} />
+                        <YAxis {...axisProps} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} ms`, "HRV"]} labelFormatter={(v) => `${v} min`} />
+                        <Line type="monotone" dataKey="value" stroke={C.purple} strokeWidth={2} dot={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </SeriesPanel>
+                )}
               </div>
             )}
 
