@@ -81,7 +81,7 @@ export default function ShoeAssignModal({ runs, shoes, onClose, onDone }) {
             onClick={save}
             disabled={busy}
             className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-40"
-            style={{ background: C.teal, color: "#04141a" }}
+            style={{ background: C.teal, color: C.accentInk }}
           >
             {busy ? "a guardar…" : "Confirmar"}
           </button>

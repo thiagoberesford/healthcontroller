@@ -77,7 +77,10 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
 
   const today = dateKey(new Date());
   const stats = useMemo(() => {
-    const all = planned || [];
+    // janela do plano: 30 dias para trás (o histórico antigo do Treinus fica
+    // na tabela e falsearia "sessões em atraso" e o rácio)
+    const since = addDays(today, -30);
+    const all = (planned || []).filter((p) => p.date >= since);
     const done = all.filter((p) => plannedIsDone(p, doneDates));
     const late = all.filter((p) => p.date < today && !plannedIsDone(p, doneDates));
     const nextFrom = addDays(today, 1);
@@ -204,13 +207,17 @@ export function RaceCountdownCard({ refreshKey }) {
     ? Math.round((new Date(`${target.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000)
     : null;
 
+  const kmValue = parseFloat(String(form.km).replace(",", "."));
+  const kmValid = Number.isFinite(kmValue) && kmValue > 0;
+  const canSave = !!form.name.trim() && !!form.date && kmValid;
+
   const save = async () => {
-    if (!form.name.trim() || !form.date || !form.km) return;
+    if (!canSave) return;
     setBusy(true);
     const row = await api.setRaceTarget({
       name: form.name,
       raceDate: form.date,
-      distanceKm: parseFloat(String(form.km).replace(",", ".")),
+      distanceKm: kmValue,
     });
     setBusy(false);
     if (row) {
@@ -239,7 +246,7 @@ export function RaceCountdownCard({ refreshKey }) {
   if (!target || editing) {
     return (
       <Card className="p-5">
-        <CardTitle>Prova alvo</CardTitle>
+        <CardTitle>Prova-alvo</CardTitle>
         {!target && (
           <p className="mb-3 text-xs" style={{ color: C.muted }}>
             Define a prova para ver a contagem decrescente, o plano até lá e as previsões.
@@ -271,7 +278,7 @@ export function RaceCountdownCard({ refreshKey }) {
           <div className="flex gap-2">
             <button
               onClick={save}
-              disabled={busy || !form.name.trim() || !form.date || !form.km}
+              disabled={busy || !canSave}
               className="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-55"
               style={{ background: C.teal, color: C.accentInk }}
             >
@@ -323,7 +330,7 @@ export function RaceCountdownCard({ refreshKey }) {
           </button>
         }
       >
-        Prova alvo
+        Prova-alvo
       </CardTitle>
 
       <p className="text-sm" style={{ color: C.muted }}>
@@ -331,7 +338,7 @@ export function RaceCountdownCard({ refreshKey }) {
           className="text-3xl font-bold"
           style={{ color: days != null && days <= 14 ? C.orange : C.text, fontVariantNumeric: "tabular-nums" }}
         >
-          {days}
+          {Math.max(0, days)}
         </span>{" "}
         {days === 1 ? "dia para" : "dias para"} <b style={{ color: C.text }}>{target.name}</b>
       </p>
@@ -558,7 +565,16 @@ export function MapThumbCard({ refreshKey }) {
       </Card>
     );
   }
-  if (!entry) return null;
+  if (!entry) {
+    return (
+      <Card className="p-5">
+        <CardTitle>Último percurso</CardTitle>
+        <p className="text-xs" style={{ color: C.muted }}>
+          Sem treino com GPS nos últimos 45 dias.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card className="overflow-hidden p-5">

@@ -75,7 +75,7 @@ export default function CoachChat() {
           style={{
             background: "#00b4b3",
             border: "3px solid #ffffff40",
-            color: "#04141a",
+            color: C.accentInk,
           }}
           title="Treinador"
           aria-label="Abrir o treinador"
@@ -121,7 +121,7 @@ export default function CoachChat() {
                   className="inline-block max-w-[92%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm"
                   style={
                     m.role === "user"
-                      ? { background: C.teal, color: "#04141a", textAlign: "left" }
+                      ? { background: C.teal, color: C.accentInk, textAlign: "left" }
                       : { background: C.card2, color: C.text, border: `1px solid ${C.border}` }
                   }
                 >
@@ -157,7 +157,7 @@ export default function CoachChat() {
               onClick={ask}
               disabled={busy || !input.trim()}
               className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-40"
-              style={{ background: C.teal, color: "#04141a" }}
+              style={{ background: C.teal, color: C.accentInk }}
             >
               {busy ? "…" : "Enviar"}
             </button>

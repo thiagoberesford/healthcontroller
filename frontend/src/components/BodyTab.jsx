@@ -105,7 +105,7 @@ export default function BodyTab({ onSaved, refreshKey }) {
           <input className="rounded-lg px-3 py-2 text-sm outline-none" style={inputStyle} placeholder="Peso (kg)" value={weight} onChange={(e) => setWeight(e.target.value)} />
           <input className="rounded-lg px-3 py-2 text-sm outline-none" style={inputStyle} placeholder="Músculo (kg) — opc." value={muscle} onChange={(e) => setMuscle(e.target.value)} />
           <input className="rounded-lg px-3 py-2 text-sm outline-none" style={inputStyle} placeholder="Gordura (%) — opc." value={fat} onChange={(e) => setFat(e.target.value)} />
-          <button type="submit" className="rounded-lg px-3 py-2 text-sm font-semibold" style={{ background: C.teal, color: "#04141a" }}>
+          <button type="submit" className="rounded-lg px-3 py-2 text-sm font-semibold" style={{ background: C.teal, color: C.accentInk }}>
             Adicionar
           </button>
         </form>

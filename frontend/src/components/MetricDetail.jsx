@@ -32,7 +32,7 @@ const CMP = {
   weight: { key: "weight", label: "Peso", color: C.orange, unit: "kg", decimals: true },
   load7: { key: "load7", label: "Carga semanal", color: C.blue, unit: "TSS" },
   balance: { key: "balance", label: "Balanço calórico", color: C.green, unit: "kcal" },
-  sleep_score: { key: "sleep_score", label: "Score de sono", color: C.blue, unit: "/100" },
+  sleep_score: { key: "sleep_score", label: "Pontuação do sono", color: C.blue, unit: "/100" },
   spo2: { key: "spo2_avg", label: "SpO₂", color: C.green, unit: "%", decimals: true },
   body_resources: { key: "body_resources", label: "Recursos corporais", color: C.teal, unit: "/100" },
   steps: { key: "steps", label: "Passos", color: C.blue, unit: "" },
@@ -41,7 +41,7 @@ const CMP = {
 const PRESETS = [
   { id: "hrv_load", label: "HRV vs. carga", a: "hrv", b: "load7" },
   { id: "bal_weight", label: "Balanço vs. peso", a: "balance", b: "weight" },
-  { id: "sleep_score", label: "Sono vs. score", a: "sleep_hours", b: "sleep_score" },
+  { id: "sleep_score", label: "Sono vs. pontuação", a: "sleep", b: "sleep_score" },
 ];
 
 /* carrega uma série por chave (data -> valor) */
@@ -193,7 +193,7 @@ export default function MetricDetail({ metric, onClose }) {
                   className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                   style={{
                     background: p.id === periodId ? C.teal : C.card2,
-                    color: p.id === periodId ? "#04141a" : C.muted,
+                    color: p.id === periodId ? C.accentInk : C.muted,
                     border: `1px solid ${p.id === periodId ? C.teal : C.border}`,
                   }}
                 >

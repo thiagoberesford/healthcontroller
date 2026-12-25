@@ -260,7 +260,8 @@ de 2026-10 (mexer neles é um trabalho à parte, ficheiro a ficheiro):
 
 - `TrainingTab.jsx`, `NutritionTab.jsx`, `ShoesTab.jsx`, `BodyTab.jsx`,
   `CoachChat.jsx`, `LoginScreen.jsx`: `text-[10px]`, `uppercase tracking-wide`
-  em cabeçalhos de tabela, `#04141a`/`rgba(…)` literais em botões e badges.
+  em cabeçalhos de tabela e `rgba(…)` literais em badges. (`#04141a` já foi
+  substituído por `C.accentInk` em todos os componentes.)
 - Inputs com `text-xs` (12px) fora dos formulários novos — em iOS provocam zoom
   ao focar. Corrigir para `text-base sm:text-xs` à medida que cada formulário
   for tocado.
@@ -291,6 +292,17 @@ encontrado. Corrigidos:
 
 Ficou em aberto (P2/P3, documentado em [Drift](#13-drift-conhecido-por-migrar)):
 os ficheiros não tocados nesta passagem.
+
+**Revisão independente (pós-commit):** um revisor de contexto fresco leu o
+diff e encontrou 7 bugs reais, todos corrigidos — preset de métricas a apontar
+para uma chave inexistente (`CMP["sleep_hours"]`), `any(text[])` contra uma
+coluna `date` na automação, `--days N` a apagar o histórico de `training_load`,
+cadência dos splits sem o fator de bicicleta, `min_hr` a ler a FC mínima do
+utilizador, "desmarcar" um feito automático a ser revertido pelo sync, e
+sugestões a aparecerem como remarcações. Mais 6 riscos corrigidos (sesta no dia
+errado, transação abortada a matar os detalhes seguintes, foco do `Modal` a
+saltar a cada render, labels do mapa no tema claro, `--dry-run` a escrever no
+preflight, `--days` e validações do countdown).
 
 **Nota de verificação:** a auditoria foi feita por leitura de código e
 `npm run build`; não houve render em browser (nem captura nos oito larguras que

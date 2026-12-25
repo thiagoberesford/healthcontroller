@@ -158,14 +158,14 @@ def parse_sml(doc: dict, activity_type: str | None = None) -> dict:
             if d >= boundary:
                 frac = (boundary - lap_start_d) / max(d - lap_start_d, 1e-6)
                 t_cross = lap_start_t + frac * (t - lap_start_t)
-                splits.append(_lap(1000, hr, lap_start_t, t_cross, lap_alt_gain, lap_cad))
+                splits.append(_lap(1000, hr, lap_start_t, t_cross, lap_alt_gain, lap_cad, cad_factor))
                 lap_start_t, lap_start_d = t_cross, boundary
                 lap_alt_gain = 0.0
                 lap_cad = []
                 km += 1
         if lap_start_d < total_m:  # último km parcial
             partial = round(total_m - lap_start_d)
-            splits.append(_lap(partial, hr, lap_start_t, dist[-1][0], lap_alt_gain, lap_cad))
+            splits.append(_lap(partial, hr, lap_start_t, dist[-1][0], lap_alt_gain, lap_cad, cad_factor))
 
     out = {
         "polyline": poly,
@@ -199,7 +199,7 @@ def sml_hr_range(doc: dict) -> tuple[int | None, int | None]:
     return (min(mins) if mins else None, max(maxs) if maxs else None)
 
 
-def _lap(lap_m: int, hr, t0, t1, alt_gain, cad_hz):
+def _lap(lap_m: int, hr, t0, t1, alt_gain, cad_hz, cad_factor: int = 120):
     window = [bpm for t, bpm in hr if t0 <= t <= t1]
     return {
         "distance": lap_m,
@@ -207,7 +207,10 @@ def _lap(lap_m: int, hr, t0, t1, alt_gain, cad_hz):
         "avg_hr": round(sum(window) / len(window)) if window else None,
         "max_hr": max(window) if window else None,
         "elev_gain": round(alt_gain) if alt_gain else None,
-        "cadence": round(sum(cad_hz) / len(cad_hz) * 120) if cad_hz else None,
+        # mesma conversão da série: Hz -> spm só quando o valor é Hz
+        "cadence": (round(cad * cad_factor) if cad < 5 else round(cad)) if (cad := (
+            sum(cad_hz) / len(cad_hz) if cad_hz else None
+        )) else None,
     }
 
 
@@ -274,6 +277,12 @@ def sync_details(conn, keys: list[str], dry_run: bool = False) -> int:
                 conn.commit()
             done += 1
         except Exception as ex:
+            # sem rollback a transação fica abortada e TODAS as chaves
+            # seguintes falham com InFailedSqlTransaction
+            try:
+                conn.rollback()
+            except Exception:
+                pass
             print(f"  ERRO {key}: {str(ex)[:120]}")
     return done
 

@@ -302,9 +302,9 @@ function SideCalendar({ planned, onOpenActivity }) {
           let border = C.border;
           let color = C.muted;
           if (dayActs.length && plan) {
-            bg = C.green; border = C.green; color = "#04141a";
+            bg = C.green; border = C.green; color = C.accentInk;
           } else if (dayActs.length) {
-            bg = C.orange; border = C.orange; color = "#04141a";
+            bg = C.orange; border = C.orange; color = C.accentInk;
           } else if (plan) {
             border = C.teal; color = C.teal;
           }
@@ -615,7 +615,7 @@ export default function TrainingTab({ refreshKey }) {
               className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
               style={{
                 background: p.id === periodId ? C.teal : C.card,
-                color: p.id === periodId ? "#04141a" : C.muted,
+                color: p.id === periodId ? C.accentInk : C.muted,
                 border: `1px solid ${p.id === periodId ? C.teal : C.border}`,
               }}
             >
@@ -627,7 +627,7 @@ export default function TrainingTab({ refreshKey }) {
             className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
             style={{
               background: periodId === "custom" ? C.teal : C.card,
-              color: periodId === "custom" ? "#04141a" : C.muted,
+              color: periodId === "custom" ? C.accentInk : C.muted,
               border: `1px solid ${periodId === "custom" ? C.teal : C.border}`,
             }}
           >
@@ -638,7 +638,7 @@ export default function TrainingTab({ refreshKey }) {
             className="rounded-lg px-3 py-1.5 text-xs font-semibold"
             style={{
               background: viewMode === "calendario" ? C.teal : C.card,
-              color: viewMode === "calendario" ? "#04141a" : C.muted,
+              color: viewMode === "calendario" ? C.accentInk : C.muted,
               border: `1px solid ${viewMode === "calendario" ? C.teal : C.border}`,
             }}
           >
@@ -656,7 +656,7 @@ export default function TrainingTab({ refreshKey }) {
             className="rounded-lg px-3 py-1.5 text-xs font-semibold"
             style={{
               background: viewMode === "relatorio" ? C.teal : C.card,
-              color: viewMode === "relatorio" ? "#04141a" : C.muted,
+              color: viewMode === "relatorio" ? C.accentInk : C.muted,
               border: `1px solid ${viewMode === "relatorio" ? C.teal : C.border}`,
             }}
           >
@@ -969,7 +969,14 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
 
   const toggleDone = async (p) => {
     const newDone = !p.done;
-    const ok = await api.setPlannedDone(p.id, p.done_override === null || p.done_override === undefined ? newDone : null);
+    // automático -> gravar false explícito (senão o sync volta a marcar);
+    // override manual -> limpar (volta à deteção do dia); sem override -> marcar
+    const next = p.done_auto
+      ? newDone
+      : p.done_override === null || p.done_override === undefined
+        ? newDone
+        : null;
+    const ok = await api.setPlannedDone(p.id, next);
     if (ok && onReschedule) onReschedule();
   };
 
@@ -987,7 +994,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
     const st = p.push_status || pushing[p.id];
     if (st === "watch")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: "#04141a" }}>
+        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
           no relógio
         </span>
       );
@@ -1126,7 +1133,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
                     onClick={applyResched}
                     disabled={!resched.date || resched.date === (p.rescheduled_from || p.date)}
                     className="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                    style={{ background: C.teal, color: "#04141a" }}
+                    style={{ background: C.teal, color: C.accentInk }}
                   >
                     confirmar
                   </button>
@@ -1221,7 +1228,7 @@ function GymCard({ refreshKey }) {
     const st = queue.SCHEDULE || pushing.SCHEDULE;
     if (st === "done")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: "#04141a" }}>
+        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
           agendado no relógio
         </span>
       );
@@ -1254,7 +1261,7 @@ function GymCard({ refreshKey }) {
     const st = queue[w.key] || pushing[w.key];
     if (st === "done")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: "#04141a" }}>
+        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
           no relógio
         </span>
       );
@@ -1337,7 +1344,7 @@ function GymCard({ refreshKey }) {
               className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors"
               style={{
                 background: on ? C.teal : C.card,
-                color: on ? "#04141a" : C.muted,
+                color: on ? C.accentInk : C.muted,
                 border: `1px solid ${on ? C.teal : C.border}`,
               }}
             >
@@ -1433,7 +1440,7 @@ function RoutesHeatmap({ onClose }) {
                 className="rounded-lg px-2.5 py-1 text-xs font-semibold"
                 style={{
                   background: period === id ? C.teal : C.card2,
-                  color: period === id ? "#04141a" : C.muted,
+                  color: period === id ? C.accentInk : C.muted,
                   border: `1px solid ${period === id ? C.teal : C.border}`,
                 }}
               >
@@ -1451,7 +1458,7 @@ function RoutesHeatmap({ onClose }) {
                 className="rounded-lg px-2.5 py-1 text-xs font-semibold"
                 style={{
                   background: type === id ? C.blue : C.card2,
-                  color: type === id ? "#04141a" : C.muted,
+                  color: type === id ? C.accentInk : C.muted,
                   border: `1px solid ${type === id ? C.blue : C.border}`,
                 }}
               >

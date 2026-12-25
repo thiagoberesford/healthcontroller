@@ -145,7 +145,12 @@ TYPE_MAP = {
     "SWIMMING": "swimming", "POOL_SWIMMING": "lap_swimming",
     "OPEN_WATER_SWIMMING": "open_water_swimming",
 }
-TYPE_LABEL = {v: str(k).replace("_", " ").title() for k, v in TYPE_MAP.items()}
+# rótulo por tipo: só chaves-string (as numéricas dariam "0"/"11") e o
+# primeiro nome ganha, para o HIKING não virar "Walking"
+TYPE_LABEL: dict[str, str] = {}
+for _k, _v in TYPE_MAP.items():
+    if isinstance(_k, str):
+        TYPE_LABEL.setdefault(_v, _k.replace("_", " ").title())
 
 
 def _workout_start(w) -> str | None:
@@ -237,7 +242,9 @@ def map_workout(w: dict) -> dict | None:
         "tss": round(float(tss), 1) if tss else None,
         # --- detalhe de treino (task 1) ---
         "max_hr": _hr_max(hrdata),
-        "min_hr": _bpm(_first(hrdata, "min", "workoutMinHR", "hrmin")),
+        # hrdata.min, tal como hrdata.max, é do utilizador e não do treino;
+        # a mínima real chega do Summary do SML (suunto_details.sml_hr_range)
+        "min_hr": _bpm(_first(hrdata, "workoutMinHR", "hrmin")),
         "avg_speed": round(float(avg_speed), 3) if avg_speed else None,
         "max_speed": round(float(v), 3) if (v := _first(w, "maxSpeed", "maximumSpeed")) else None,
         "ascent": _first(w, "totalAscent", "ascent"),
@@ -260,7 +267,7 @@ def _pct(v):
     return round(v * 100, 1) if v <= 1.5 else round(v, 1)
 
 
-def _hours_to_min(s):
+def _sec_to_min(s):
     return round(float(s) / 60) if s else None
 
 
@@ -305,7 +312,7 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
         if data.get("isNap"):
             # soneca: soma ao sono do dia em que acontece (o app Suunto
             # conta naps no total diário); FC de repouso fica do sono noturno
-            nd = (ets or data.get("bedtimeStart") or "")[:10]
+            nd = (data.get("bedtimeStart") or ets or "")[:10]
             if nd and dur_s:
                 nap_hours[nd] = nap_hours.get(nd, 0.0) + dur_s / 3600
             continue
@@ -328,17 +335,17 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
         light = data.get("lightSleepDuration")
         rem = data.get("remSleepDuration")
         if deep:
-            row["deep_min"] = _hours_to_min(deep)
+            row["deep_min"] = _sec_to_min(deep)
         if light:
-            row["light_min"] = _hours_to_min(light)
+            row["light_min"] = _sec_to_min(light)
         if rem:
-            row["rem_min"] = _hours_to_min(rem)
+            row["rem_min"] = _sec_to_min(rem)
         asleep_s = (deep or 0) + (light or 0) + (rem or 0)
         awake_s = data.get("wakeAfterSleepOnsetDuration")
         if asleep_s and dur_s and not awake_s:
             awake_s = max(0.0, dur_s - asleep_s)
         if awake_s:
-            row["awake_min"] = _hours_to_min(awake_s)
+            row["awake_min"] = _sec_to_min(awake_s)
         if asleep_s and awake_s:
             total_s = asleep_s + awake_s
             row["sleep_efficiency"] = round(asleep_s / total_s * 100, 1) if total_s else None
@@ -348,7 +355,7 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
             row["sleep_score"] = _pct(score)
         onset = data.get("sleepOnsetLatencyDuration")
         if onset:
-            row["sleep_onset_min"] = _hours_to_min(onset)
+            row["sleep_onset_min"] = _sec_to_min(onset)
         # FC mínima: primeiro valor do dia; o do feed activity (HRExt.Min)
         # prevalece, o do sono noturno serve de fallback
         if data.get("hrMin") and not row.get("hr_min"):
@@ -373,7 +380,7 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
         for key, stage in (("deep_min", "DEEP"), ("light_min", "LIGHT"),
                            ("rem_min", "REM"), ("awake_min", "AWAKE")):
             if row.get(key) is None and bucket.get(stage):
-                row[key] = _hours_to_min(bucket[stage])
+                row[key] = _sec_to_min(bucket[stage])
     for e in entries.get("recovery", []):
         d = (e.get("timestamp") or e.get("date") or "")[:10]
         data = e.get("entryData") or {}
@@ -455,10 +462,10 @@ def auto_match_planned(conn, workouts: list[dict], dry_run: bool = False) -> int
             select p.id, p.date, p.name, coalesce(p.data->>'briefing', ''), d.done
             from public.planned_workouts p
             left join public.planned_done d on d.id = p.id
-            where p.source = 'treinus' and p.date = any(%s)
+            where p.source = 'treinus' and p.date = any(%s::date[])
             order by p.date
             """,
-            (dates,),
+            ([date.fromisoformat(d) for d in dates],),
         )
         planned = cur.fetchall()
 
@@ -475,7 +482,9 @@ def auto_match_planned(conn, workouts: list[dict], dry_run: bool = False) -> int
             if pid in used or done is not None:
                 continue
             pk = planned_kind(name, briefing)
-            if pk and kind and pk != kind:
+            # sem tipo conhecido (walking/other) não se fecha nada: uma
+            # caminhada não cumpre um treino de intervalos
+            if not kind or (pk and pk != kind):
                 continue
             used.add(pid)
             matched.append(pid)
@@ -592,9 +601,11 @@ def main() -> None:
 
     with psycopg.connect(DB_URL) as conn:
         # preflight auto-curativo: re-fila erros, deteta gaps e detalhes
-        # em falta ANTES de sincronizar
+        # em falta ANTES de sincronizar (escreve na fila -> nunca em dry-run)
         from sync_preflight import preflight
-        pf = preflight(conn)
+        pf = preflight(conn) if not args.dry_run else {
+            "since_override": None, "detail_keys": [], "log": [],
+        }
         for line in pf["log"]:
             print(f"  preflight: {line}")
 

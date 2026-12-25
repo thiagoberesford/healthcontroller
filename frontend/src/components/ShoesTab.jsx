@@ -150,7 +150,7 @@ export default function ShoesTab({ refreshKey }) {
           <button
             onClick={add}
             className="rounded-lg px-4 py-2 text-sm font-semibold"
-            style={{ background: C.teal, color: "#04141a" }}
+            style={{ background: C.teal, color: C.accentInk }}
           >
             Adicionar
           </button>
@@ -191,7 +191,7 @@ export default function ShoesTab({ refreshKey }) {
                         {s.name}
                       </span>
                       {s.is_current && (
-                        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: "#04141a" }}>
+                        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
                           em uso
                         </span>
                       )}

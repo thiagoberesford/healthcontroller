@@ -53,7 +53,7 @@ export default function LoginScreen() {
           <button
             type="submit"
             className="w-full rounded-lg py-2 text-sm font-semibold"
-            style={{ background: C.teal, color: "#04141a" }}
+            style={{ background: C.teal, color: C.accentInk }}
           >
             Entrar
           </button>

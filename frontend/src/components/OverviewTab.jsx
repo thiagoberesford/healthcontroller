@@ -35,7 +35,7 @@ const METRICS = {
   activeCalories: { key: "active_kcal", title: "Calorias ativas", unit: "kcal", color: C.orange },
   sleepHours: { key: "sleep_hours", title: "Sono", unit: "horas", color: C.purple, decimals: true },
   hrv: { key: "hrv", title: "HRV noite", unit: "ms", color: C.teal },
-  sleepScore: { key: "sleep_score", title: "Score de sono", unit: "0-100", color: C.blue },
+  sleepScore: { key: "sleep_score", title: "Pontuação do sono", unit: "0-100", color: C.blue },
   spo2: { key: "spo2_avg", title: "SpO₂", unit: "%", color: C.green, decimals: true },
   bodyResources: { key: "body_resources", title: "Recursos corporais", unit: "0-100", color: C.teal },
 };
@@ -392,7 +392,7 @@ export default function OverviewTab({ meals, refreshKey }) {
         </Card>
       )}
 
-      {/* Race predictor (Riegel a partir dos PRs + VO2máx) */}
+      {/* Race predictor (Riegel a partir dos PRs + VO₂máx) */}
       {todayLoad?.pred_5k && <RacePredictorCard todayLoad={todayLoad} />}
 
       {/* B3: streak + meta mensal de km */}
@@ -431,7 +431,7 @@ export default function OverviewTab({ meals, refreshKey }) {
             <button
               onClick={saveGoal}
               className="rounded-lg px-3 py-1 text-xs font-semibold"
-              style={{ background: C.teal, color: "#04141a" }}
+              style={{ background: C.teal, color: C.accentInk }}
             >
               definir meta
             </button>
@@ -452,7 +452,7 @@ export default function OverviewTab({ meals, refreshKey }) {
           value={avg(prevWeek, "hrv")}
           unit="ms"
           color={C.green}
-          series={spark("hrv")}
+          series={spark("hrv").slice(-7)}
         />
         <StatCard
           label={lastVo2 ? `VO₂ máx · ${dayMonth(lastVo2.date)}` : "VO₂ máx"}
@@ -634,7 +634,7 @@ function HydrationCard({ refreshKey }) {
     </Card>
   );
 }
-/* Race predictor: Riegel a partir dos PRs oficiais, ajustado pelo VO2máx. */
+/* Race predictor: Riegel a partir dos PRs oficiais, ajustado pelo VO₂máx. */
 const fmtRace = (s) => {
   if (!s) return "—";
   const h = Math.floor(s / 3600);
@@ -687,7 +687,7 @@ function RacePredictorCard({ todayLoad }) {
         ))}
       </div>
       <p className="mt-2 px-1 text-[11px]" style={{ color: C.muted }}>
-        Riegel a partir dos teus PRs, ajustado pelo VO2máx atual — afina com treinos recentes
+        Riegel a partir dos teus PRs, ajustado pelo VO₂máx atual — afina com treinos recentes
       </p>
 
       {evo && (

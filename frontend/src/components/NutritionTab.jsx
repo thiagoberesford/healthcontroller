@@ -434,7 +434,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
             <input className="rounded-lg px-3 py-2 text-sm outline-none" placeholder="Carbo g/100g" value={custom.carbs} onChange={(e) => setCustom({ ...custom, carbs: e.target.value })} style={inputStyle} />
             <input className="rounded-lg px-3 py-2 text-sm outline-none" placeholder="Gordura g/100g" value={custom.fat} onChange={(e) => setCustom({ ...custom, fat: e.target.value })} style={inputStyle} />
             <input className="rounded-lg px-3 py-2 text-sm outline-none" placeholder="Porção padrão (g)" value={custom.portion} onChange={(e) => setCustom({ ...custom, portion: e.target.value })} style={inputStyle} />
-            <button onClick={saveCustom} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.teal, color: "#04141a" }}>
+            <button onClick={saveCustom} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.teal, color: C.accentInk }}>
               Guardar alimento
             </button>
             {customMsg && <p className="text-xs sm:col-span-3" style={{ color: C.red }}>{customMsg}</p>}
@@ -753,7 +753,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                 className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                 style={{
                   background: chartMode === m.id ? C.teal : C.card,
-                  color: chartMode === m.id ? "#04141a" : C.muted,
+                  color: chartMode === m.id ? C.accentInk : C.muted,
                   border: `1px solid ${chartMode === m.id ? C.teal : C.border}`,
                 }}
               >

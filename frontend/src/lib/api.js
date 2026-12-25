@@ -815,17 +815,26 @@ export const api = {
     const sb = supabase();
     if (!sb) return [];
     try {
-      const [{ data, error }, { data: ov } = {}, { data: dn } = {}] = await Promise.all([
+      const [{ data, error }, { data: ov } = {}, doneRes] = await Promise.all([
         sb.from("planned_workouts")
           .select("id,date,name,source,data,push_status")
           .eq("source", "treinus")
           .order("date", { ascending: true }),
-        sb.from("planned_overrides").select("id,new_date"),
+        sb.from("planned_overrides").select("id,new_date,suggested"),
         sb.from("planned_done").select("id,done,auto"),
       ]);
       if (error) return [];
+      // coluna `auto` ausente (migração ainda não aplicada): repetir sem ela,
+      // senão perdiam-se todas as marcações manuais em silêncio
+      let dn = doneRes.data;
+      if (doneRes.error) {
+        ({ data: dn } = await sb.from("planned_done").select("id,done"));
+      }
       const overrides = {};
-      for (const o of ov || []) overrides[o.id] = o.new_date;
+      for (const o of ov || []) {
+        // uma sugestão do sync não é uma remarcação
+        if (!o.suggested) overrides[o.id] = o.new_date;
+      }
       const doneOv = {};
       const doneAuto = {};
       for (const d of dn || []) {
@@ -886,9 +895,11 @@ export const api = {
     const sb = supabase();
     if (!sb) return false;
     try {
+      // suggested:false — remarcar deixa de parecer (e de ser apagado como)
+      // sugestão do sync
       const { error } = await sb
         .from("planned_overrides")
-        .upsert({ id, new_date: newDate });
+        .upsert({ id, new_date: newDate, suggested: false, reason: null });
       if (error) return false;
       if (wasPushed) {
         await sb.from("guide_push_queue").insert({

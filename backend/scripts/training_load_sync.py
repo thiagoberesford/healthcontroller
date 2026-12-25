@@ -47,7 +47,7 @@ DIST_PR = {"pred_5k": ("5 km", 5.0), "pred_10k": ("10 km", 10.0),
 # o Treinus não traz tipo estruturado — classificamos pelo texto
 HARD_WORDS = ("interval", "intervalos", "limiar", "threshold", "tempo run",
               "ritmo", "longo", "long run", "fartlek", "progressivo",
-              "series", "repeti", "prova", "subida")
+              "series", "repeti", "subida")  # sem "prova": a prova não se troca
 READINESS_SUGGEST_BELOW = 50
 
 
@@ -115,8 +115,8 @@ def suggest_easy_swap(conn, today_row: dict) -> int:
                     """,
                     (pid, f"prontidão {readiness} hoje — trocar o treino forte por um fácil"),
                 )
-                inserted += cur.rowcount
-                if inserted:
+                if cur.rowcount:
+                    inserted += cur.rowcount
                     print(f"  sugestão: trocar '{name}' por um fácil (prontidão {readiness})")
     conn.commit()
     if stale:
@@ -281,7 +281,12 @@ def main() -> None:
             r["month_km"] = run_km_month[mkey]
         to_write = rows if args.days is None else rows[-args.days:]
         with conn.cursor() as cur:
-            cur.execute("delete from public.training_load")
+            # apagar só a janela reescrita: com --days N o resto do histórico
+            # (CTL/ATL/TSB/readiness) tem de sobreviver
+            cur.execute(
+                "delete from public.training_load where date >= %s",
+                (to_write[0]["date"],),
+            )
             cur.executemany(
                 """
                 insert into public.training_load

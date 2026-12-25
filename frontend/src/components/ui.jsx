@@ -49,10 +49,14 @@ export function Skeleton({ lines = 3, className = "" }) {
    inacessíveis por teclado. */
 export function Modal({ onClose, labelledBy, children }) {
   const panelRef = React.useRef(null);
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
 
+  // deps vazias: os pais passam arrow inline e re-renderizam (auto-refresh de
+  // 60 s) — com [onClose] o foco saltava para fora dos inputs a meio da edição
   React.useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
+      if (e.key === "Escape") closeRef.current?.();
     };
     document.addEventListener("keydown", onKey);
     const previous = document.activeElement;
@@ -61,7 +65,7 @@ export function Modal({ onClose, labelledBy, children }) {
       document.removeEventListener("keydown", onKey);
       if (previous instanceof HTMLElement) previous.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
