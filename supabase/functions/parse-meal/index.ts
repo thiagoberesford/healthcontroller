@@ -169,6 +169,8 @@ REGRAS DE UNIDADES (a parte mais importante — NUNCA as convertes):
   tosta/sandes de queijo = 2 fatias de pão (60g) + 2 fatias de queijo (30g); bifana = 1 pão (120g) + bife de porco (150g); hambúrguer = pão (100g) + carne (150g) + queijo fatia (20g); francesinha = prato completo ~800 kcal (estimativa única).
 - "queijo" SEM qualificação dentro de tosta/sandes = queijo FATIADO tipo flamengo (NÃO queijo fresco, NÃO queijo para barrar; kcal_100g ≈ 330). "pão" sem qualificação = pão de forma/pão de mistura (kcal_100g ≈ 260).
 - product_search reflete a interpretação correta: para o queijo de uma tosta usa "queijo flamengo", para o pão usa "pão de forma". Nunca pesquises pelo prato inteiro ("tosta de queijo") — decompõe.
+- ALIMENTOS SIMPLES SEM MARCA (arroz, feijão, frango, ovo, pão, fruta, massa, batata...): product_search deve ser o NOME GENÉRICO CURADO em pt-PT exato, tal como numa base de alimentos — "arroz branco cozido", "feijão carioca cozido", "peito de frango grelhado", "ovo de galinha (cozido)", "pão de forma", "queijo flamengo (fatiado)", "banana", "maçã", "leite meio gordo". NUNCA o nome do prato nem descrições ("cozido em água com sal"). A base local tem estes genéricos curados; se fizeres isto certo, os valores são reais e não estimados.
+- "um/uma X" contável (ovo, banana, maçã, iogurte, fatia) → quantity=1, unit="unidade", grams = peso unitário (ovo 50g, banana 120g, maçã 180g, laranja 170g, fatia de pão 30g, fatia de queijo 15g, iogurte 170g). Se não souberes o peso exato, deixa grams=0 — o servidor preenche pela portion da base.
 - VERIFICAÇÃO FINAL de plausibilidade: uma tosta de queijo inteira tem ~250-400 kcal, um sandes ~250 kcal, um prato de carne 400-700 kcal. Se o total der muito abaixo disso, as porções estão erradas — corrige antes de responder.
 
 REGRAS DE MARCA E PESQUISA:
@@ -216,18 +218,84 @@ function json(body: unknown, req: Request, status = 200) {
 
 /* ---------- lookup na base foods (PostgREST com o JWT do user; RLS aplica) ---------- */
 
+const normFn = (x: unknown) =>
+  String(x ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/* limpa o termo de caracteres que o PostgREST interpreta como wildcard/operador
+   (% _ , " .) — sem isto "arroz, branco" vira dois filtros OR e devolve lixo */
+export function sanitizeTerm(t: string): string {
+  return String(t || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[%_",.\\!?:;()\[\]{}*+]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const TERM_STOP = new Set([
+  "com", "de", "do", "da", "dos", "das", "um", "uma", "uns", "umas", "o", "a", "os", "as",
+  "e", "com", "sem", "ao", "aos", "no", "na", "nos", "nas", "para", "por", "que", "bem", "mal",
+]);
+
+export function termWords(t: string): string[] {
+  return sanitizeTerm(t)
+    .split(" ")
+    .filter((w) => w.length >= 2 && !TERM_STOP.has(w));
+}
+
+/* ranking determinístico dos candidatos:
+   - com marca pedida: match de marca pesa mais que tudo
+   - sem marca: curados/genéricos (source != openfoodfacts ou sem marca) ganham
+     sobre produtos de marca (evita "queijo" -> "Queijo processed XYZ")
+   - nome exato > prefixo > contém todas as palavras > contém a 1ª palavra */
+export function rankFoods(
+  rows: Record<string, unknown>[],
+  term: string,
+  brand: string | null,
+): Record<string, unknown> | null {
+  const words = termWords(term);
+  if (!words.length) return null;
+  // nome normalizado sem pontuação (o termo já vem sanitizado)
+  const normName = (x: unknown) =>
+    normFn(x).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const termNorm = normName(term);
+  const brandNorm = brand ? normFn(brand) : "";
+  const scored = rows.map((f) => {
+    const n = normName(f.name);
+    const b = normFn(f.brand);
+    const brandMatch = !!brandNorm && (b === brandNorm || b.includes(brandNorm));
+    const curated = f.source === "curado" || f.source === "generico" || !b || b === "meu registo";
+    let s = 0;
+    if (brandMatch) s += 200;
+    if (n === termNorm) s += 120;
+    else if (n.startsWith(termNorm)) s += 80;
+    else if (words.length && words.every((w) => n.includes(w))) s += 60;
+    else if (words.length && n.includes(words[0])) s += 25;
+    if (!brand && curated) s += 40;      // sem marca pedida, genérico primeiro
+    if (brand && brandMatch && curated) s += 10;
+    if (n.split(/\s+/).length <= 2) s += 8;
+    s -= Math.min(n.length / 12, 6);
+    return { f, s };
+  });
+  scored.sort((a, b) => b.s - a.s);
+  return scored[0]?.s > 0 ? scored[0].f : null;
+}
+
 async function localFoodSearch(
   auth: string,
   term: string,
   brand: string | null,
 ): Promise<Record<string, unknown> | null> {
   if (!SUPABASE_URL || !term) return null;
-  const fetchRows = async (nameFilter: string) => {
+  const fetchRows = async (nameWords: string[], brandWord: string | null) => {
     const q = new URLSearchParams({
       select: "id,name,brand,category,kcal,protein,carbs,fat,portion,source",
-      name: nameFilter,
-      limit: "50",
+      limit: "100",
     });
+    // AND de todas as palavras no nome (cada chave repetida = filtro AND no PostgREST)
+    for (const w of nameWords) q.append("name", `ilike.*${w}*`);
+    if (brandWord) q.append("brand", `ilike.*${brandWord}*`);
     const r = await fetch(`${SUPABASE_URL}/rest/v1/foods?${q}`, {
       headers: { Authorization: auth, apikey: SUPABASE_ANON_KEY },
     });
@@ -235,36 +303,84 @@ async function localFoodSearch(
     return (await r.json()) as Record<string, unknown>[];
   };
   try {
-    // 1ª tentativa: nome exato; 2ª: contém o termo
-    let rows = await fetchRows(`ilike.${term}`);
-    if (!rows.length) rows = await fetchRows(`ilike.*${term}*`);
-    if (!rows.length) return null;
-    const norm = (x: unknown) =>
-      String(x ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    if (brand) {
-      const exact = rows.find((f) => norm(f.brand) === norm(brand)) ||
-        rows.find((f) => norm(String(f.brand ?? "")).includes(norm(brand)));
-      if (exact) return exact;
+    const words = termWords(term);
+    if (!words.length) return null;
+    const brandWords = brand ? termWords(brand) : null;
+    const brandWord = brandWords && brandWords.length ? brandWords[0] : null;
+    // 1) todas as palavras no nome; 2) só as 2 primeiras; 3) só a 1ª
+    const attempts: string[][] = [words, words.slice(0, 2), words.slice(0, 1)];
+    let rows: Record<string, unknown>[] = [];
+    for (const w of attempts) {
+      rows = await fetchRows(w, null);
+      if (rows.length) break;
     }
-    /* ranking para termos genéricos ("queijo", "pão"): o ilike devolve
-       50 candidatos a ordem arbitrária — escolher o mais PROVÁVEL:
-       nome exato > sem marca (genérico curado) > nome curto genérico */
-    const termNorm = norm(term);
-    const score = (f: Record<string, unknown>) => {
-      const n = norm(f.name);
-      let s = 0;
-      if (n === termNorm) s += 100;
-      else if (n.startsWith(termNorm)) s += 50;
-      if (!f.brand || norm(f.brand) === "meu registo") s += 20; // genérico
-      if (n.split(/\s+/).length <= 2) s += 10; // "queijo" > "queijo fresco para barrar"
-      if (/flamengo|fatiado|de forma|de mistura/i.test(n) && /^queijo$|^p[aã]o$/i.test(termNorm)) s += 15;
-      s -= Math.min(n.length / 10, 5); // nomes compridos = produtos específicos
-      return s;
-    };
-    return [...rows].sort((a, b) => score(b) - score(a))[0];
+    // com marca: procurar também por marca + 1ª palavra do termo
+    if (brand && brandWord) {
+      const byBrand = await fetchRows(words.slice(0, 1), brandWord);
+      if (byBrand.length) rows = [...rows, ...byBrand];
+    }
+    if (!rows.length) return null;
+    // tirar duplicados por id
+    const seen = new Set<string>();
+    rows = rows.filter((f) => {
+      const key = String(f.id ?? `${f.brand}|${f.name}`);
+      return seen.has(key) ? false : (seen.add(key), true);
+    });
+    return rankFoods(rows, term, brand);
   } catch {
     return null;
   }
+}
+
+/* ---------- validação nutricional (Atwater) e porções por omissão ---------- */
+
+/* devolve {kcal_100, protein_100, carbs_100, fat_100, fixed, review} já saneados */
+export function sanitizeMacros(m: {
+  kcal_100: number; protein_100: number; carbs_100: number; fat_100: number;
+}, origin: string): { macros: typeof m; fixed: boolean; review: boolean } {
+  const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v * 10) / 10));
+  let kcal = clamp(m.kcal_100, 900);
+  let p = clamp(m.protein_100, 100);
+  let c = clamp(m.carbs_100, 100);
+  let f = clamp(m.fat_100, 100);
+  const atwater = 4 * p + 4 * c + 9 * f;
+  let fixed = false;
+  let review = false;
+  if (kcal > 0 && atwater > 0) {
+    const diff = Math.abs(kcal - atwater);
+    const tol = Math.max(25, 0.22 * Math.max(kcal, atwater));
+    if (diff > tol) {
+      if (origin === "estimate") {
+        kcal = Math.round(atwater); // estimativa do LLM inconsistente -> usa Atwater
+        fixed = true;
+      } else {
+        review = true; // valor de base real inconsistente -> avisa o utilizador
+      }
+    }
+  }
+  if (kcal > 0 && p === 0 && c === 0 && f === 0) review = true;
+  return { macros: { kcal_100: kcal, protein_100: p, carbs_100: c, fat_100: f }, fixed, review };
+}
+
+/* peso unitário por omissão para contáveis (g) — usado quando o LLM dá
+   unit="unidade" sem gramas; prefere sempre a portion da base local */
+const UNIT_PORTIONS: [RegExp, number][] = [
+  [/ovo/i, 50],
+  [/banana/i, 120],
+  [/ma[cç]a/i, 180],
+  [/laranja|pera|p[êe]sssego/i, 170],
+  [/iogurte|skyr/i, 170],
+  [/fatia.*p[aã]o|p[aã]o.*fatia/i, 30],
+  [/fatia|queijo/i, 15],
+  [/pastel de nata/i, 65],
+  [/bolacha|torrada/i, 25],
+  [/sande|tosta|bifana|prego/i, 120],
+];
+
+export function defaultUnitGrams(label: string, localPortion: number | null): number {
+  if (localPortion && localPortion > 0 && localPortion <= 1000) return localPortion;
+  for (const [re, g] of UNIT_PORTIONS) if (re.test(label)) return g;
+  return 100;
 }
 
 async function upsertFood(auth: string, f: Record<string, unknown>): Promise<void> {
@@ -410,41 +526,57 @@ Deno.serve(async (req) => {
   }
   if (!text.trim()) return json({ error: "texto em falta" }, req, 400);
 
-  let mistral: Response;
-  try {
-    mistral = await fetch(MISTRAL_URL, {
+  async function askMistral(messages: { role: string; content: string }[]): Promise<string> {
+    const r = await fetch(MISTRAL_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: MODEL,
-        temperature: 0.2,
-        max_tokens: 900,
+        temperature: 0.1,
+        max_tokens: 1100,
         response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: text },
-        ],
+        messages,
       }),
     });
+    if (!r.ok) throw new Error(`mistral ${r.status}`);
+    const d = await r.json();
+    return String(d?.choices?.[0]?.message?.content ?? "");
+  }
+
+  let content = "";
+  try {
+    content = await askMistral([
+      { role: "system", content: SYSTEM },
+      { role: "user", content: text },
+    ]);
   } catch (e) {
     return json({ error: `mistral indisponível: ${e}` }, req, 502);
   }
-  if (!mistral.ok) {
-    const detail = await mistral.text().catch(() => "");
-    return json({ error: `mistral ${mistral.status}: ${detail.slice(0, 200)}` }, req, 502);
-  }
 
-  const data = await mistral.json();
-  let content: string = data?.choices?.[0]?.message?.content ?? "";
-  content = content.trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim();
+  const parseItems = (c: string): unknown[] => {
+    c = c.trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim();
+    try {
+      const start = c.indexOf("{");
+      const end = c.lastIndexOf("}");
+      const doc = JSON.parse(c.slice(start, end + 1));
+      return Array.isArray(doc?.items) ? doc.items : [];
+    } catch {
+      return [];
+    }
+  };
 
-  let raw: unknown[] = [];
-  try {
-    const start = content.indexOf("{");
-    const end = content.lastIndexOf("}");
-    raw = JSON.parse(content.slice(start, end + 1)).items ?? [];
-  } catch {
-    raw = [];
+  let raw: unknown[] = parseItems(content);
+  if (!raw.length) {
+    // retry único: JSON invalid ou vazio — insistir no formato
+    try {
+      content = await askMistral([
+        { role: "system", content: SYSTEM },
+        { role: "user", content: text },
+        { role: "assistant", content },
+        { role: "user", content: "Isso não é JSON válido no formato pedido. Responde APENAS com o objeto JSON de items, sem texto à volta." },
+      ]);
+      raw = parseItems(content);
+    } catch {}
   }
 
   let offCalls = 0;
@@ -462,11 +594,9 @@ Deno.serve(async (req) => {
     if (unit !== "unidade" && quantity > 0) grams = quantity;
 
     // ---- lookup: base local primeiro; OFF quando há marca ----
-    let term = String(p?.product_search || label).slice(0, 60);
+    let term = sanitizeTerm(String(p?.product_search || label)).slice(0, 60);
     // termo de pesquisa limpo: a marca nunca entra no termo (vem à parte);
     // "falafel Iglo" + brand="Iglo" -> termo "falafel"
-    const normFn = (x: unknown) =>
-      String(x ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     if (brand) {
       const brandWords = new Set(normFn(brand).split(/\s+/).filter(Boolean));
       const cleaned = term.split(/\s+/).filter((w) => !brandWords.has(normFn(w))).join(" ").trim();
@@ -483,7 +613,10 @@ Deno.serve(async (req) => {
     let foodId: string | null = null;
     let foodName = label;
 
-    const local = await localFoodSearch(auth, term, brand);
+    let local = await localFoodSearch(auth, term, brand);
+    if (!local && term !== sanitizeTerm(label)) {
+      local = await localFoodSearch(auth, sanitizeTerm(label), brand);
+    }
     if (local) {
       origin = "local";
       macros = {
@@ -546,6 +679,28 @@ Deno.serve(async (req) => {
       needsReview = true; // unidade suspeita sem match para validar
     }
 
+    // ---- porções por omissão ----
+    const localPortion = local ? Number(local.portion) || null : null;
+    let portionDefault = false;
+    if (unit === "unidade" && quantity > 0 && grams <= 0) {
+      grams = Math.round(quantity * defaultUnitGrams(foodName, localPortion));
+    }
+    if (unit !== "unidade" && quantity > 0 && grams <= 0) grams = quantity;
+    if (quantity <= 0 && grams <= 0) {
+      // "comi um iogurte" sem quantidade: 1 porção da base (ou default)
+      const pg = localPortion && localPortion > 0 ? localPortion : defaultUnitGrams(foodName, null);
+      quantity = pg;
+      grams = pg;
+      unit = "g";
+      portionDefault = true;
+    }
+
+    // ---- validação nutricional (Atwater + clamps) em TODOS os itens ----
+    const san = sanitizeMacros(macros, origin);
+    macros = san.macros;
+    if (san.fixed) needsReview = true;
+    if (san.review) needsReview = true;
+
     const g = unit === "unidade" ? grams : quantity;
     const scale = (v: number) => (g > 0 ? (v * g) / 100 : 0);
     items.push({
@@ -564,6 +719,7 @@ Deno.serve(async (req) => {
       fat_100: macros.fat_100,
       origin,
       needs_review: needsReview,
+      portion_default: portionDefault,
       food_id: foodId,
     });
   }
