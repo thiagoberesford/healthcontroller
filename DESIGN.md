@@ -679,3 +679,26 @@ prop `style`).
   hint "disposição de hoje, de 1 (péssima) a 5 (ótima)". É o registo manual de
   disposição + nota opcional (tabela `checkins`), com histórico de 7 dias em
   pontos abaixo.
+
+## 21. Polish v7 (2026-12-25) — void do gráfico, topbar fixa, legibilidade sobre a pista
+
+- **Hidratação + Check-in dentro do card da Forma**: o gráfico (altura fixa) deixava
+  um void grande quando a coluna da direita era mais alta. O card passou a
+  `flex flex-col` e os dois cards moved para uma grelha `sm:grid-cols-2` no fim
+  (`mt-auto` + `border-t`). `HydrationCard`/`CheckinCard` ganharam prop `bare`
+  (embrulham em `.well p-3 h-full` em vez de `Card`) para não haver moldura dupla.
+- **Botões fixos**: a barra superior é agora `.topbar` — `position: sticky; top: 0;
+  z-index: 30`, fundo `var(--pop)` + `backdrop-filter: var(--glass-blur)`, hairline
+  inferior e margens negativas (-1rem/-2rem) para o vidro ir às bordas do ecrã.
+  Pills + settings ficam sempre acessíveis ao fazer scroll.
+- **Pista mais clara onde há texto**: a camada da pista tem máscara radial
+  (`mask-image: radial-gradient(135% 110% at 50% 46%, rgba(0,0,0,.18) 22%,
+  rgba(0,0,0,.9) 74%)`) — no centro (zona de conteúdo) as linhas ficam a ~18% de
+  opacidade; nas bordas mantêm-se visíveis. O corredor e o rasto correm noutra
+  camada SVG sem máscara, para não esmorecerem.
+- **Fundo mais escuro e menos marrom**: `--bg:#07080b`, `--card:#0f1014`,
+  `--card2:#14151b`, `--border:#1e2026`, `--pop`/`--overlay` mais fechados,
+  `--track-bg .035`.
+- **Calendário alinhado ao píxel**: rail com `gap-2.5` (igual à grelha de
+  semanas), linha do dia com `h-[16px]` e números `tabular-nums`, pílulas de
+  sessão com `height: 22` fixa, hairlines de dias vazios com o mesmo `mt-1`.
