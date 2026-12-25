@@ -542,7 +542,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
 
           {/* ---- forma (14d, áreas em gradiente) + coluna forma/hidratação ---- */}
           <div className="grid gap-2.5 lg:grid-cols-3">
-            <Card className="p-4 lg:col-span-2">
+            <Card className="flex flex-col p-4 lg:col-span-2">
               <SectionHead
                 title="Forma (CTL · ATL · TSB, 14d)"
                 aside={
@@ -582,6 +582,14 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               ) : (
                 <p className="py-6 text-xs" style={{ color: C.muted }}>Sem série de carga suficiente.</p>
               )}
+              {/* o vazio debaixo do gráfico passa a ser útil: hidratação + check-in */}
+              <div
+                className="mt-auto grid gap-2.5 border-t pt-3 sm:grid-cols-2"
+                style={{ borderColor: C.hair }}
+              >
+                <HydrationCard bare refreshKey={refreshKey} />
+                <CheckinCard bare refreshKey={refreshKey} />
+              </div>
             </Card>
 
             <div className="grid content-start gap-2.5">
@@ -644,9 +652,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   </div>
                 </div>
               </Card>
-
-              <HydrationCard refreshKey={refreshKey} />
-              <CheckinCard refreshKey={refreshKey} />
             </div>
           </div>
 
@@ -780,7 +785,7 @@ function SparkVo2({ series }) {
 
 /* Hidratação diária — registo manual, meta 3L. */
 const WATER_GOAL = 3000;
-function HydrationCard({ refreshKey }) {
+function HydrationCard({ refreshKey, bare = false }) {
   const [ml, setMl] = useState(null);
   const today = dateKey(new Date());
 
@@ -797,8 +802,9 @@ function HydrationCard({ refreshKey }) {
   const pct = Math.min(100, ((ml || 0) / WATER_GOAL) * 100);
   const goalDone = (ml || 0) >= WATER_GOAL;
 
+  const Wrap = bare ? "div" : Card;
   return (
-    <Card className="p-4">
+    <Wrap className={bare ? "well h-full p-3" : "p-4"}>
       <SectionHead title="Hidratação" aside={<Micro>{dayMonth(today)}</Micro>} />
       <div className="flex items-baseline gap-1.5">
         <span className="numeral" style={{ fontSize: 26 }}>
@@ -837,7 +843,7 @@ function HydrationCard({ refreshKey }) {
           reiniciar
         </button>
       </div>
-    </Card>
+    </Wrap>
   );
 }
 
@@ -845,7 +851,7 @@ function HydrationCard({ refreshKey }) {
 const MOOD_COLORS = [null, C.red, C.orange, C.sky, C.teal, C.green];
 const MOOD_LABELS = [null, "muito má", "má", "neutra", "boa", "ótima"];
 
-function CheckinCard({ refreshKey }) {
+function CheckinCard({ refreshKey, bare = false }) {
   const today = dateKey(new Date());
   const [todayRow, setTodayRow] = useState(null);
   const [note, setNote] = useState("");
@@ -878,8 +884,9 @@ function CheckinCard({ refreshKey }) {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(addDays(today, -6), i));
   const byDate = new Map(week.map((r) => [r.date, r]));
 
+  const Wrap = bare ? "div" : Card;
   return (
-    <Card className="p-4">
+    <Wrap className={bare ? "well h-full p-3" : "p-4"}>
       <SectionHead
         title="Check-in diário"
         aside={
@@ -945,7 +952,7 @@ function CheckinCard({ refreshKey }) {
           })}
         </div>
       </div>
-    </Card>
+    </Wrap>
   );
 }
 

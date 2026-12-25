@@ -67,10 +67,19 @@ export default function TrackBackground() {
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       style={{ opacity: 0.6 }}
     >
+      {/* camada da pista: máscara radial que escurece o centro (zona do texto)
+          para as linhas ficarem ainda mais claras onde há conteúdo por cima;
+          o corredor corre numa camada à parte, sem máscara, para não esmorecer */}
       <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
         className="h-full w-full"
+        style={{
+          WebkitMaskImage:
+            "radial-gradient(135% 110% at 50% 46%, rgba(0,0,0,.18) 22%, rgba(0,0,0,.9) 74%)",
+          maskImage:
+            "radial-gradient(135% 110% at 50% 46%, rgba(0,0,0,.18) 22%, rgba(0,0,0,.9) 74%)",
+        }}
       >
         {/* enchimento da pista */}
         <path d={lanePath(0)} fill={C.trackBg} stroke="none" />
@@ -84,6 +93,12 @@ export default function TrackBackground() {
             strokeWidth={i === 0 ? 2 : 1.2}
           />
         ))}
+      </svg>
+      <svg
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full"
+      >
         {/* avatar a correr a pista toda — na reta inferior faz flip horizontal
             (keyTimes 0.5→0.669 = reta de baixo) para não andar "de costas"; nos
             pontos de flip a velocidade é horizontal, por isso não se nota.

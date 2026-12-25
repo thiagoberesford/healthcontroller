@@ -9,10 +9,10 @@
 :root {
   /* base cinza/preto (dark por defeito, não demasiado escuro) — a pista
      laranja no fundo dá a cor; os cartões de vidro assentam por cima */
-  --bg: #0a0b0e;
-  --card: #121318;
-  --card2: #181a20;
-  --border: #23262d;
+  --bg: #07080b;
+  --card: #0f1014;
+  --card2: #14151b;
+  --border: #1e2026;
   --text: #eceff4;
   --muted: #9aa3b2;
 
@@ -63,12 +63,12 @@
   --red-ink: #f87171;
 
   --focus: #7dd3fc;
-  --overlay: rgba(12, 13, 16, .72);
+  --overlay: rgba(8, 9, 12, .74);
   /* linha de grelha dos gráficos e poço das barras de progresso */
   --grid-line: rgba(148, 163, 184, .1);
   --track: rgba(255, 255, 255, .06);
   /* pista de corrida do fundo: enchimento e linhas dos corredores */
-  --track-bg: rgba(251, 146, 60, .045);
+  --track-bg: rgba(251, 146, 60, .035);
   --track-line: rgba(251, 146, 60, .22);
   --track-line-soft: rgba(251, 146, 60, .12);
 
@@ -84,7 +84,7 @@
   --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
     inset 0 1px 0 rgba(255, 255, 255, .1);
   /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
-  --pop: rgba(15, 16, 20, .9);
+  --pop: rgba(10, 11, 14, .92);
   /* halos do fundo (usados uma vez, no layer fixo do body) */
   --glow-a: rgba(34, 211, 238, .17);
   --glow-b: rgba(59, 130, 246, .15);
@@ -295,6 +295,30 @@ body {
   .anim-rise { animation: rise-in .45s cubic-bezier(.2,.7,.3,1) both; }
   .anim-pulse { animation: pulse-dot 1.6s ease-in-out infinite; }
   .runner-bob { animation: runner-bob .45s ease-in-out infinite; }
+
+  /* barra superior fixa (pills + settings): fica presa ao topo ao fazer scroll,
+     com vidro fosco por baixo do conteúdo. As margens negativas anulam o
+     padding do contentor para o fundo chegar às bordas. */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--pop);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-hair);
+    margin: 0 -1rem;
+    padding: .6rem 1rem;
+  }
+  @media (min-width: 640px) {
+    .topbar {
+      margin: 0 -2rem;
+      padding: .6rem 2rem;
+    }
+  }
 }
 
 /* foco sempre visível e imediato (sem fade-in) */

@@ -36,7 +36,7 @@ function SessionPill({ workout, done, late }) {
     <div
       className="flex items-center gap-1 rounded-[5px] px-1.5"
       style={{
-        minHeight: 22,
+        height: 22,
         background: bg,
         color,
         border: `1px solid ${done ? color : "transparent"}`,
@@ -241,19 +241,22 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                               background: isToday ? C.tealSoft : "transparent",
                             }}
                           >
-                            <div className="flex items-center justify-between gap-1">
+                            <div className="flex h-[16px] items-center justify-between gap-1">
                               <span
                                 className="text-[10px] font-semibold uppercase"
                                 style={{ color: isToday ? C.teal : C.muted, letterSpacing: ".04em" }}
                               >
                                 {WEEKDAYS[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]}
                               </span>
-                              <span className="text-[10px]" style={{ color: C.muted }}>
+                              <span
+                                className="text-[10px]"
+                                style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}
+                              >
                                 {d.slice(8, 10)}
                               </span>
                             </div>
                             {sessions.length === 0 ? (
-                              <div className="mb-1 mt-0.5 h-[3px] rounded-full" style={{ background: C.hair }} />
+                              <div className="mb-1 mt-1 h-[3px] rounded-full" style={{ background: C.hair }} />
                             ) : (
                               <div className="mb-1 mt-1 space-y-1">
                                 {sessions.map((p) => (
@@ -294,8 +297,8 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
           </div>
         </div>
 
-        {/* ---- rail: atrasos, sugestão, próximo ---- */}
-        <div className="grid gap-1.5">
+        {/* ---- rail: atrasos, sugestão, próximo (mesmo gap da grelha) ---- */}
+        <div className="grid content-start gap-2.5">
           <RailPanel
             title="em atraso"
             aside={<span className="numeral" style={{ fontSize: 16 }}>{model.late.length}</span>}
