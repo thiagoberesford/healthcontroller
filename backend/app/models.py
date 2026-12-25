@@ -1,7 +1,7 @@
 """Schemas Pydantic compartilhados."""
 from datetime import date, time
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MealItem(BaseModel):
@@ -27,14 +27,14 @@ class Meal(BaseModel):
 
 class BodyMeasurement(BaseModel):
     date: date
-    weight_kg: float
-    muscle_kg: float | None = None
-    fat_pct: float | None = None
+    weight_kg: float = Field(ge=0, le=1000)
+    muscle_kg: float | None = Field(default=None, ge=0, le=200)
+    fat_pct: float | None = Field(default=None, ge=0, le=100)
     source: str = "manual"  # manual | garmin | xiaomi
 
 
 class MealParseRequest(BaseModel):
-    text: str
+    text: str = Field(..., max_length=2000)  # cap: o parser é O(foods × tokens) por segmento
 
 
 class MealParseResponse(BaseModel):

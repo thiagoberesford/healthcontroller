@@ -120,6 +120,7 @@ def _summarize(a: dict) -> dict:
 
 
 def login_and_sync(days: int = 7) -> dict:
+    client = _login()  # estava em falta: NameError em todas as chamadas
 
     start = date.today() - timedelta(days=days)
     daily = []

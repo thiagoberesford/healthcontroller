@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from datetime import date, datetime, time
 
 from app.config import DB_PATH
 from app.models import BodyMeasurement, Meal, MealItem
+
+# read-modify-write serializado: pedidos concorrentes não corrompem o db.json
+_LOCK = threading.Lock()
 
 
 def _load() -> dict:
@@ -16,13 +20,14 @@ def _load() -> dict:
 
 
 def _save(db: dict) -> None:
-    DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=2))
+    tmp = DB_PATH.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(db, ensure_ascii=False, indent=2))
+    tmp.replace(DB_PATH)  # escrita atómica
 
 
 # ---------------- refeições ----------------
 
 def add_meal(text: str, items: list[MealItem], meal_time: time | None = None) -> Meal:
-    db = _load()
     now = datetime.now()
     meal = Meal(
         id=uuid.uuid4().hex[:12],
@@ -35,8 +40,10 @@ def add_meal(text: str, items: list[MealItem], meal_time: time | None = None) ->
         carbs=round(sum(i.carbs for i in items), 1),
         fat=round(sum(i.fat for i in items), 1),
     )
-    db["meals"].append(json.loads(meal.model_dump_json()))
-    _save(db)
+    with _LOCK:
+        db = _load()
+        db["meals"].append(json.loads(meal.model_dump_json()))
+        _save(db)
     return meal
 
 
@@ -49,24 +56,26 @@ def list_meals(day: date | None = None) -> list[dict]:
 
 
 def delete_meal(meal_id: str) -> bool:
-    db = _load()
-    before = len(db["meals"])
-    db["meals"] = [m for m in db["meals"] if m["id"] != meal_id]
-    if len(db["meals"]) == before:
-        return False
-    _save(db)
-    return True
+    with _LOCK:
+        db = _load()
+        before = len(db["meals"])
+        db["meals"] = [m for m in db["meals"] if m["id"] != meal_id]
+        if len(db["meals"]) == before:
+            return False
+        _save(db)
+        return True
 
 
 # ---------------- corpo ----------------
 
 def add_body_measurement(m: BodyMeasurement) -> dict:
-    db = _load()
     entry = m.model_dump()
     entry["date"] = m.date.isoformat()
-    db["body"].append(entry)
-    db["body"].sort(key=lambda b: b["date"])
-    _save(db)
+    with _LOCK:
+        db = _load()
+        db["body"].append(entry)
+        db["body"].sort(key=lambda b: b["date"])
+        _save(db)
     return entry
 
 
