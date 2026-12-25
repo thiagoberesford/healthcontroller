@@ -114,7 +114,7 @@ export default function App() {
     <div className="flex min-h-screen" style={{ background: C.bg }}>
       {/* ---- sidebar (desktop) ---- */}
       <aside
-        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r px-3 py-4 sm:flex"
+        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r px-3 py-4 lg:flex"
         style={{ width: "var(--sidebar-w)", borderColor: C.border }}
       >
         <div className="mb-6 flex items-center gap-2 px-2">
@@ -194,8 +194,8 @@ export default function App() {
               {current.sub}
             </p>
           </div>
-          {/* mobile: conta + tema + atualizar; desktop: tema + atualizar na sidebar */}
-          <div className="flex items-center gap-1 sm:hidden">
+          {/* abaixo de lg: conta + tema + atualizar; na sidebar a partir de lg */}
+          <div className="flex items-center gap-1 lg:hidden">
             {user && (
               <div className="relative">
                 <IconButton onClick={() => setAccountOpen((v) => !v)} title="Conta" active={accountOpen}>
@@ -251,7 +251,7 @@ export default function App() {
 
       {/* ---- bottom tab bar (mobile) ---- */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t lg:hidden"
         style={{
           background: C.card,
           borderColor: C.border,
