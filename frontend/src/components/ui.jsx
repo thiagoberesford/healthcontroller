@@ -153,31 +153,39 @@ export function Ring({
       role="img"
       aria-label={label ? `${label}: ${Math.round(p)} de 100` : undefined}
     >
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={C.track}
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={circ * (1 - p / 100)}
-          style={{
-            filter: glow ? `drop-shadow(0 0 12px ${glow})` : undefined,
-            transition: "stroke-dashoffset .6s ease, stroke .3s ease",
-          }}
-        />
-      </svg>
+      {/* o glow fica num wrapper HTML: um filtro CSS aplicado a um elemento SVG
+          interno é cortado à filter region (bbox +10%) e deixava ver um
+          quadrado atrás do anel */}
+      <div
+        style={{
+          width: size,
+          height: size,
+          filter: glow ? `drop-shadow(0 0 12px ${glow})` : undefined,
+        }}
+      >
+        <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={C.track}
+            strokeWidth={stroke}
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={circ * (1 - p / 100)}
+            style={{ transition: "stroke-dashoffset .6s ease, stroke .3s ease" }}
+          />
+        </svg>
+      </div>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {children}
       </div>

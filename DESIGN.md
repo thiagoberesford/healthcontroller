@@ -791,3 +791,19 @@ A legenda por tipo saiu da coluna esquerda e ficou depois da grelha.
   qualquer atividade (comportamento anterior). Override manual e `done` do
   Treinus continuam com prioridade. Aplicado em PlanCalendar, OverviewTab e
   PlannedCard (TrainingTab).
+
+## 29. Fix v15 (2026-12-25) — quadrado atrás do anel + boneco a seguir a pista
+
+- **Quadrado atrás do anel herói**: não era de propósito — o `drop-shadow` do
+  glow estava aplicado ao `<circle>` de progresso (elemento SVG); filtros CSS
+  em elementos SVG são cortados à *filter region* (bbox +10%), o que deixava
+  ver a aresta quadrada do recorte. O glow passou para um wrapper HTML à volta
+  do `<svg>` (em HTML o filtro não é cortado), e oFade continua igual.
+- **Boneco acompanha a direção da pista**: o `animateMotion` + flip por
+  `animateTransform` (keyTimes sem terminar em 1 — inválido, o flip nunca
+  acontecia) foi substituído por um loop rAF com `getPointAtLength`: o avatar
+  roda com a tangente da pista nas curvas e espelha no eixo vertical quando o
+  movimento é para a esquerda (reta de baixo), ficando sempre direito e a
+  olhar para onde corre. Os ghosts (rasto) são frações de volta atrás.
+  O glow do boneco passou para `feDropShadow` com região de filtro explícita
+  (o mesmo recorte quadrado apareceria à volta do avatar).
