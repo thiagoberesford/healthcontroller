@@ -775,3 +775,19 @@ tem `xl:relative` e a rail é `xl:absolute xl:inset-y-0 xl:right-0 xl:w-[188px]`
 não contribui para a altura da linha, cola ao bottom exato dos cards da semana
 e faz clip (`overflow-hidden` + `minmax(0,1fr)` no painel "próximo treino").
 A legenda por tipo saiu da coluna esquerda e ficou depois da grelha.
+
+## 28. Fix v14 (2026-12-25) — semanas com intervalo no header + "feito" só casa com o tipo
+
+- **Header da semana mostra o intervalo**: `07/12 – 13/12` em vez de só
+  `07/12` (`dayMonth(w.from) – dayMonth(w.to)`, `whitespace-nowrap` para não
+  partir dentro do card estreito).
+- **Auto-detecção de "feito" por tipo de treino**: antes, qualquer atividade
+  no dia marcava qualquer sessão planeada como feita — um ginásio no dia de
+  uma rodagem punha a rodagem como "feito". Agora o índice passou de
+  `Set<data>` para `Map<data, Set<kind>>` (`activityIndex` em BentoCards.jsx) e
+  `plannedIsDone` só marca feito se houver atividade cujo kind (`activityPlanKind`
+  em planTypes.js: tipo Garmin → corrida/bike/força/natação, com fallback pela
+  heurística do nome) casa com o `planType` da sessão. Planos "outro" aceitam
+  qualquer atividade (comportamento anterior). Override manual e `done` do
+  Treinus continuam com prioridade. Aplicado em PlanCalendar, OverviewTab e
+  PlannedCard (TrainingTab).

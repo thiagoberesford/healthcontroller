@@ -15,6 +15,7 @@ import { Card, ProgressTrack, SectionHead } from "./ui.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { TYPE_COLOR, TYPE_LABEL, addDays, dateKey, dayMonth, fmtDate, fmtRecord } from "../lib/garmin.js";
+import { activityPlanKind, planType } from "../lib/planTypes.js";
 import { MAP_ATTRIBUTION, mapTiles } from "../lib/mapTiles.js";
 import { ZONE_LABEL, computeBodyLoad, loadSentence } from "../lib/bodyLoad.js";
 
@@ -22,11 +23,27 @@ import { ZONE_LABEL, computeBodyLoad, loadSentence } from "../lib/bodyLoad.js";
 
 const num = (v) => (v == null ? "—" : v.toLocaleString("pt-PT"));
 
-/* treino planeado feito? override manual > Treinus > atividade no dia */
-export function plannedIsDone(p, datesWithActivity) {
+/* índice data -> kinds de atividade desse dia (várias atividades no mesmo dia) */
+export function activityIndex(acts) {
+  const m = new Map();
+  for (const a of acts || []) {
+    const d = String(a.start).slice(0, 10);
+    if (!m.has(d)) m.set(d, new Set());
+    m.get(d).add(activityPlanKind(a));
+  }
+  return m;
+}
+
+/* treino planeado feito? override manual > Treinus > atividade do MESMO tipo
+   no dia (um ginásio não marca rodagem como feita; plano "outro" aceita qq. atividade) */
+export function plannedIsDone(p, actIndex) {
   if (p.done_override !== null && p.done_override !== undefined) return p.done_override;
   if (p.data?.done === true || p.data?.done === "true") return true;
-  return datesWithActivity?.has(p.date) || false;
+  const kinds = actIndex?.get?.(p.date);
+  if (!kinds?.size) return false;
+  const want = planType(p);
+  if (want === "outro") return true;
+  return kinds.has(want);
 }
 
 /* barra fina de progresso (primitivo partilhado) */

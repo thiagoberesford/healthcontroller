@@ -20,6 +20,7 @@ import { RUN_TYPES, TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal, fmtRecord, dayMont
 import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
+import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -483,17 +484,17 @@ export default function TrainingTab({ refreshKey }) {
   const [calReload, setCalReload] = useState(0); // bump para recarregar os calendários
   const [showRoutes, setShowRoutes] = useState(false);
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
-  const [doneDates, setDoneDates] = useState(() => new Set());
+  const [actIndex, setActIndex] = useState(() => new Map());
 
   useEffect(() => {
     api.listPersonalRecords().then(setPrs);
     api.listPlannedWorkouts().then(setPlanned);
     api.listShoes().then(setShoes);
     api.listShoeAssignments().then(setAssignments);
-    // datas com atividade (auto-detecção de "treino feito" no plano)
+    // atividades por data (auto-detecção de "treino feito" no plano, por tipo)
     api
       .listGarminActivities(addDays(dateKey(new Date()), -10))
-      .then((acts) => setDoneDates(new Set(acts.map((a) => String(a.start).slice(0, 10)))));
+      .then((acts) => setActIndex(activityIndex(acts)));
   }, [refreshKey]);
 
   /* corridas novas sem ténis atribuído -> popup de confirmação */
@@ -774,7 +775,7 @@ export default function TrainingTab({ refreshKey }) {
                 openGuide={openGuide}
                 setOpenGuide={setOpenGuide}
                 onReschedule={() => api.listPlannedWorkouts().then(setPlanned)}
-                doneDates={doneDates}
+                actIndex={actIndex}
               />
             </div>
             <SideCalendar planned={planned} onOpenActivity={setSelected} onAddManual={setManualDate} reloadKey={calReload} />
@@ -1007,16 +1008,12 @@ export default function TrainingTab({ refreshKey }) {
 }
 
 /* Treinos planeados vindos do Treinus (API direta) — briefing do treinador. */
-function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates }) {
+function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, actIndex }) {
   const today = dateKey(new Date());
   const BACKLOG_DAYS = 10; // treinos passados ainda geríveis (remarcar/push)
   const cutoff = addDays(today, -BACKLOG_DAYS);
-  const doneOf = (p) =>
-    p.done_override !== null && p.done_override !== undefined
-      ? p.done_override // manual
-      : p.data?.done === true || p.data?.done === "true" // Treinus
-        ? true
-        : doneDates?.has(p.date) || false; // atividade no dia
+  // override manual > Treinus > atividade do mesmo tipo no dia
+  const doneOf = (p) => plannedIsDone(p, actIndex);
   const all = planned.filter((p) => p.date >= cutoff).map((p) => ({ ...p, done: doneOf(p) }));
   const late = all.filter((p) => p.date < today && !p.done);
   const upcoming = all.filter((p) => p.date >= today);

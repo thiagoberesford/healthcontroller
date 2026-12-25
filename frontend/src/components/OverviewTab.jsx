@@ -33,6 +33,7 @@ import {
   WeeklyLoadCard,
   MapThumbCard,
   BodyLoadCard,
+  activityIndex,
   plannedIsDone,
 } from "./BentoCards.jsx";
 import { planTypeMeta } from "../lib/planTypes.js";
@@ -120,7 +121,7 @@ import { TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal } from "../lib/garmin.js";
 export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const [daily, setDaily] = useState(null);
   const [recent, setRecent] = useState([]);
-  const [actDates, setActDates] = useState(() => new Set());
+  const [actIndex, setActIndex] = useState(() => new Map());
   const [detail, setDetail] = useState(null);
   const [tload, setTload] = useState([]);
   const [planned, setPlanned] = useState([]);
@@ -165,7 +166,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       const acts = await api.listGarminActivities();
       if (alive) {
         setRecent(acts.slice(0, 6));
-        setActDates(new Set(acts.map((a) => String(a.start).slice(0, 10))));
+        setActIndex(activityIndex(acts));
       }
       // camada analítica (readiness/CTL/TSB/predições) + plano Treinus
       const tl = await api.listTrainingLoad(addDays(dateKey(today), -120), dateKey(today));
@@ -225,10 +226,10 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const readinessGlow =
     readiness == null ? null : readiness > 75 ? C.glowGreen : readiness >= 50 ? C.glowOrange : C.glowRed;
   /* progresso do plano (X de Y sessões) — mesma regra do PlanCalendar */
-  const planDone = planned.filter((p) => plannedIsDone(p, actDates)).length;
+  const planDone = planned.filter((p) => plannedIsDone(p, actIndex)).length;
   const planTotal = planned.length;
   const planPct = planTotal ? (planDone / planTotal) * 100 : 0;
-  const planLate = planned.filter((p) => p.date < dateKey(new Date()) && !plannedIsDone(p, actDates)).length;
+  const planLate = planned.filter((p) => p.date < dateKey(new Date()) && !plannedIsDone(p, actIndex)).length;
   /* anel do sono: horas dormidas sobre meta de 9h */
   const sleepPct = sleepLast?.sleepHours ? Math.min(100, (sleepLast.sleepHours / 9) * 100) : 0;
   const tsbState = (() => {
@@ -468,7 +469,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                       <span className="truncate text-[13px] font-semibold" style={{ color: C.text }}>
                         {todayPlan.name}
                       </span>
-                      {plannedIsDone(todayPlan, actDates) && <Chip tone="ok">feito</Chip>}
+                      {plannedIsDone(todayPlan, actIndex) && <Chip tone="ok">feito</Chip>}
                     </div>
                     <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
                       {[

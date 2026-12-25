@@ -3,7 +3,7 @@ import { C } from "../theme.js";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
 import { Card, Chip, Micro, ProgressTrack, SectionHead } from "./ui.jsx";
-import { plannedIsDone } from "./BentoCards.jsx";
+import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
 import { PLAN_TYPES, planType, planTypeMeta } from "../lib/planTypes.js";
 
 /* Calendário do plano: colunas = semanas, linhas = dias, pílulas = sessões
@@ -80,7 +80,7 @@ function RailPanel({ title, aside, children, className = "" }) {
 
 export default function PlanCalendar({ refreshKey, onOpenTraining }) {
   const [planned, setPlanned] = useState(null);
-  const [doneDates, setDoneDates] = useState(() => new Set());
+  const [actIndex, setActIndex] = useState(() => new Map());
   const [suggestions, setSuggestions] = useState([]);
 
   useEffect(() => {
@@ -93,7 +93,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
     ]).then(([pw, acts, sug]) => {
       if (!alive) return;
       setPlanned(pw || []);
-      setDoneDates(new Set((acts || []).map((a) => String(a.start).slice(0, 10))));
+      setActIndex(activityIndex(acts));
       setSuggestions(sug || []);
     });
     return () => {
@@ -122,8 +122,8 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
     }
 
     const inWindow = (planned || []).filter((p) => p.date >= start && p.date <= end);
-    const done = inWindow.filter((p) => plannedIsDone(p, doneDates));
-    const late = inWindow.filter((p) => p.date < today && !plannedIsDone(p, doneDates));
+    const done = inWindow.filter((p) => plannedIsDone(p, actIndex));
+    const late = inWindow.filter((p) => p.date < today && !plannedIsDone(p, actIndex));
     return {
       weeks,
       byDate,
@@ -133,7 +133,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
       done: done.length,
       late: late.sort((a, b) => (a.date < b.date ? 1 : -1)),
     };
-  }, [planned, doneDates, today]);
+  }, [planned, actIndex, today]);
 
   /* próximos 7 dias: tipo de sessão por dia (para a faixa inferior) */
   const next7 = useMemo(
@@ -148,9 +148,9 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
   const upcoming = useMemo(
     () =>
       (planned || [])
-        .filter((p) => p.date >= today && !plannedIsDone(p, doneDates))
+        .filter((p) => p.date >= today && !plannedIsDone(p, actIndex))
         .sort((a, b) => (a.date > b.date ? 1 : -1)),
-    [planned, doneDates, today],
+    [planned, actIndex, today],
   );
 
   if (planned === null) {
@@ -223,7 +223,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                 return (
                   <div key={w.from} className="well flex h-full flex-col p-1.5">
                     <div className="flex items-baseline justify-between gap-1">
-                      <Micro>{dayMonth(w.from)}</Micro>
+                      <Micro className="whitespace-nowrap">{dayMonth(w.from)} – {dayMonth(w.to)}</Micro>
                       <span className="text-[11px]" style={{ color: C.muted }}>
                         {count || "—"}
                       </span>
@@ -263,8 +263,8 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                                   <SessionPill
                                     key={p.id}
                                     workout={p}
-                                    done={plannedIsDone(p, doneDates)}
-                                    late={p.date < today && !plannedIsDone(p, doneDates)}
+                                    done={plannedIsDone(p, actIndex)}
+                                    late={p.date < today && !plannedIsDone(p, actIndex)}
                                   />
                                 ))}
                               </div>

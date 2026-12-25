@@ -44,4 +44,26 @@ export function planType(w) {
   return "outro";
 }
 
+/* tipo de atividade (Garmin/manual) -> tipo de plano, para casar "feito" por
+   tipo: uma sessão de ginásio não pode marcar uma rodagem como feita.
+   Tipos fora do mapa (walking, other, …) caem na heurística do nome. */
+const ACTIVITY_TYPE_KIND = {
+  running: "corrida",
+  treadmill_running: "corrida",
+  trail_running: "corrida",
+  cycling: "bike",
+  indoor_cycling: "bike",
+  strength_training: "forca",
+  gym: "forca",
+  swimming: "natacao",
+  lap_swimming: "natacao",
+  open_water_swimming: "natacao",
+};
+
+export function activityPlanKind(a) {
+  const k = ACTIVITY_TYPE_KIND[a?.type];
+  if (k) return k;
+  return planType({ name: a?.name });
+}
+
 export const planTypeMeta = (w) => PLAN_TYPES[planType(w)] || PLAN_TYPES.outro;
