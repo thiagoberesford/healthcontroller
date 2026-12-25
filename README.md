@@ -17,6 +17,9 @@ no fundo e modais como bottom sheets), login obrigatório.
   `suuntool`); merge por campo, sem buracos
 - Filtros por período: hoje / 7d / 30d / 90d / 1 ano / tudo / **intervalo personalizado**;
   stats vs. período anterior; gráfico de km por dia e **evolução VO₂máx**
+- **Biblioteca de exercícios** (botão no card do ginásio): pesquisa na API pública
+  [wger](https://wger.de) em português (categoria, músculos, equipamento, descrição,
+  imagens) e "guardar" nos **meus exercícios** (tabela `exercises_custom`)
 - **Calendário mensal** ao lado do plano: círculos por dia (laranja treino feito, teal
   planeado, verde plano cumprido), resumo do mês (dias ativos/km/horas), clique num dia
   abre os treinos; vista "Calendário" em página inteira como alternativa
@@ -70,6 +73,9 @@ no fundo e modais como bottom sheets), login obrigatório.
   visceral) com as fórmulas do openScale — **validadas contra a app Mi Fitness**
 - Uma pesagem por dia; a última com composição completa ganha; re-broadcasts e pesagens
   sem impedância válida são ignorados; controlo de peso começa em 03/10/2026
+- **Fotos de progresso**: upload no separador Corpo (redimensionadas para 1280px) para o
+  bucket `progress-photos` do Supabase Storage (path `<user_id>/…`, RLS por pasta);
+  galeria com data e remoção — migração `20261228000000_photos_mealplans_exercises.sql`
 
 ### Ténis
 - Aba própria: km por sapatilha, data de início de uso, estado (ativo/reformado)
@@ -100,6 +106,11 @@ no fundo e modais como bottom sheets), login obrigatório.
   hidratação (meta 3L) no mesmo separador
 - **Check-in diário** na Visão geral: disposição 1-5 + nota, com histórico de 7 dias
   (tabela `checkins`, mesma migração)
+- **Planos de refeição**: "guardar como plano" nos itens pendentes guarda um modelo
+  reutilizável (tabela `meal_plans`); "aplicar" repõe os itens para confirmar depressa
+- **Import CSV** (botão na conta): deteta o tipo pelo cabeçalho —
+  `data;peso;musculo;gordura;fonte` (corpo), `data;ml` (hidratação) ou
+  `data;hora;texto;itens;kcal;proteina;carbo;gordura` (refeições); delimitador `;` ou `,`
 - **Export dos dados** (botões na conta, sidebar e menu mobile): JSON completo ou CSV por
   dataset (daily, atividades, refeições, corpo, hidratação, carga, plano, check-ins)
 

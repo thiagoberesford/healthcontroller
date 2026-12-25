@@ -63,7 +63,7 @@ function loadLocal() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) {}
-  return { meals: [], body: [], nutritionGoals: null, checkins: [] };
+  return { meals: [], body: [], nutritionGoals: null, checkins: [], mealPlans: [], customExercises: [] };
 }
 
 function saveLocal(db) {
@@ -258,18 +258,20 @@ export const api = {
     return loadLocal().meals;
   },
 
-  async addMeal(text, items, time) {
-    const totals = items ? computeTotals(items) : null;
+  async addMeal(text, items, time, dateIso, totalsOverride) {
+    const totals = totalsOverride ?? (items ? computeTotals(items) : null);
     /* refeições registadas depois da meia-noite (até às 05:00)
        pertencem ao dia anterior — o dia do utilizador termina ao deitar */
     const now = new Date();
-    let date;
-    if (now.getHours() < 5) {
-      const y = new Date(now);
-      y.setDate(y.getDate() - 1);
-      date = isoOf(y);
-    } else {
-      date = todayIso();
+    let date = dateIso;
+    if (!date) {
+      if (now.getHours() < 5) {
+        const y = new Date(now);
+        y.setDate(y.getDate() - 1);
+        date = isoOf(y);
+      } else {
+        date = todayIso();
+      }
     }
     const sb = supabase();
     if (sb) {
@@ -368,9 +370,9 @@ export const api = {
     }));
   },
 
-  async addBody(m) {
+  async addBody(m, date) {
     const row = {
-      date: todayIso(),
+      date: date || todayIso(),
       weight: m.weight_kg,
       muscle: m.muscle_kg ?? null,
       body_fat: m.fat_pct ?? null,
@@ -1036,6 +1038,21 @@ export const api = {
     }
   },
 
+  /* define o total de água do dia (usado no import CSV) */
+  async setWater(date, ml) {
+    const sb = supabase();
+    if (!sb || !date) return null;
+    try {
+      const { error } = await sb
+        .from("hydration")
+        .upsert({ date, ml: Math.max(0, Math.round(ml || 0)) }, { onConflict: "date" });
+      if (error) return null;
+      return Math.max(0, Math.round(ml || 0));
+    } catch (e) {
+      return null;
+    }
+  },
+
   async addWater(date, ml) {
     const sb = supabase();
     if (!sb) return null;
@@ -1262,5 +1279,178 @@ export const api = {
       }
       localStorage.setItem("hc-sb-migrated", "1");
     } catch (e) {}
+  },
+
+  /* ---- fotos de progresso (bucket 'progress-photos', path <uid>/<ficheiro>) ---- */
+  async _uid() {
+    const sb = supabase();
+    if (!sb) return null;
+    try {
+      const { data } = await sb.auth.getUser();
+      return data?.user?.id || null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async uploadProgressPhoto(file) {
+    const sb = supabase();
+    if (!sb || !file) return null;
+    try {
+      const uid = await this._uid();
+      if (!uid) return null;
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 4);
+      const path = `${uid}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await sb.storage.from("progress-photos").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+      if (error) return null;
+      const { data } = sb.storage.from("progress-photos").getPublicUrl(path);
+      return { path, url: data.publicUrl };
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async listProgressPhotos() {
+    const sb = supabase();
+    if (!sb) return [];
+    try {
+      const uid = await this._uid();
+      if (!uid) return [];
+      const { data, error } = await sb.storage
+        .from("progress-photos")
+        .list(uid, { limit: 300, sortBy: { column: "created_at", order: "desc" } });
+      if (error) return [];
+      return (data || [])
+        .filter((f) => f.name !== ".emptyFolderPlaceholder")
+        .map((f) => {
+          const { data: pub } = sb.storage.from("progress-photos").getPublicUrl(`${uid}/${f.name}`);
+          return { path: `${uid}/${f.name}`, url: pub.publicUrl, created_at: f.created_at };
+        });
+    } catch (e) {
+      return [];
+    }
+  },
+
+  async deleteProgressPhoto(path) {
+    const sb = supabase();
+    if (!sb || !path) return false;
+    try {
+      const { error } = await sb.storage.from("progress-photos").remove([path]);
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  /* ---- meal plans (modelos de refeição) ---- */
+  async listMealPlans() {
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("meal_plans")
+          .select("id,name,items,totals,created_at")
+          .order("created_at", { ascending: false });
+        if (!error) return data || [];
+      } catch (e) {}
+    }
+    return loadLocal().mealPlans || [];
+  },
+
+  async addMealPlan(name, items, totals) {
+    const row = { name: name.trim(), items: items || [], totals: totals || {} };
+    if (!row.name) return null;
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("meal_plans")
+          .insert(row)
+          .select("id,name,items,totals,created_at")
+          .single();
+        if (!error) return data;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    const local = { id: makeId(), ...row, created_at: new Date().toISOString() };
+    db.mealPlans = [local, ...(db.mealPlans || [])];
+    saveLocal(db);
+    return local;
+  },
+
+  async deleteMealPlan(id) {
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { error } = await sb.from("meal_plans").delete().eq("id", id);
+        if (!error) return true;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    db.mealPlans = (db.mealPlans || []).filter((p) => p.id !== id);
+    saveLocal(db);
+    return true;
+  },
+
+  /* ---- exercícios guardados da biblioteca wger ---- */
+  async listCustomExercises() {
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("exercises_custom")
+          .select("id,wger_id,name,category,muscles,equipment,description,image_url,created_at")
+          .order("created_at", { ascending: false });
+        if (!error) return data || [];
+      } catch (e) {}
+    }
+    return loadLocal().customExercises || [];
+  },
+
+  async addCustomExercise(ex) {
+    const row = {
+      wger_id: ex.wger_id ?? null,
+      name: (ex.name || "").trim(),
+      category: ex.category || null,
+      muscles: ex.muscles || null,
+      equipment: ex.equipment || null,
+      description: ex.description || null,
+      image_url: ex.image_url || null,
+    };
+    if (!row.name) return null;
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("exercises_custom")
+          .insert(row)
+          .select()
+          .single();
+        if (!error) return data;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    const local = { id: makeId(), ...row, created_at: new Date().toISOString() };
+    const list = (db.customExercises || []).filter((x) => x.wger_id !== row.wger_id);
+    db.customExercises = [local, ...list];
+    saveLocal(db);
+    return local;
+  },
+
+  async deleteCustomExercise(id) {
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { error } = await sb.from("exercises_custom").delete().eq("id", id);
+        if (!error) return true;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    db.customExercises = (db.customExercises || []).filter((x) => x.id !== id);
+    saveLocal(db);
+    return true;
   },
 };

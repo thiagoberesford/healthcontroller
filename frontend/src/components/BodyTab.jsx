@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -16,6 +16,111 @@ import { api } from "../lib/api.js";
 import { dayMonth } from "../lib/garmin.js";
 
 const HEIGHT_M = 1.78;
+
+/* redimensiona a foto para máx. 1280px (JPEG 85%) antes do upload */
+const resizeImage = (file) =>
+  new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1280;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(
+        (b) => resolve(b ? new File([b], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file),
+        "image/jpeg",
+        0.85,
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+
+function ProgressPhotosCard({ refreshKey }) {
+  const [photos, setPhotos] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef(null);
+
+  const load = () => api.listProgressPhotos().then(setPhotos);
+  useEffect(load, [refreshKey]);
+
+  const onPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setMsg("a enviar…");
+    const small = await resizeImage(file);
+    const r = await api.uploadProgressPhoto(small);
+    setBusy(false);
+    setMsg(r ? "foto guardada" : "falhou o upload");
+    if (r) load();
+    setTimeout(() => setMsg(null), 2600);
+  };
+
+  const del = async (p) => {
+    const ok = await api.deleteProgressPhoto(p.path);
+    if (ok) setPhotos((ps) => (ps || []).filter((x) => x.path !== p.path));
+  };
+
+  return (
+    <Card className="p-4">
+      <div className="mb-3 flex items-center justify-between gap-2 px-2">
+        <h3 className="text-sm font-semibold" style={{ color: C.text }}>
+          Fotos de progresso {photos ? `(${photos.length})` : ""}
+        </h3>
+        <div className="flex items-center gap-2">
+          {msg && <span className="text-[11px]" style={{ color: C.muted }}>{msg}</span>}
+          <button
+            onClick={() => inputRef.current?.click()}
+            disabled={busy}
+            className="rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50"
+            style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+          >
+            {busy ? "a enviar…" : "+ adicionar foto"}
+          </button>
+          <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={onPick} />
+        </div>
+      </div>
+      {photos === null ? (
+        <p className="px-2 text-xs" style={{ color: C.muted }}>A carregar…</p>
+      ) : photos.length === 0 ? (
+        <p className="px-2 text-xs" style={{ color: C.muted }}>
+          Sem fotos ainda — adiciona a primeira (frente/costas/perfil) para acompanhar a evolução visual.
+        </p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {photos.map((p) => (
+            <div key={p.path} className="group relative overflow-hidden rounded-lg" style={{ border: `1px solid ${C.hair}`, background: C.glassStrong }}>
+              <a href={p.url} target="_blank" rel="noreferrer">
+                <img src={p.url} alt={p.created_at || "foto de progresso"} loading="lazy" className="aspect-[3/4] w-full object-cover" />
+              </a>
+              <p className="px-1.5 py-1 text-[10px]" style={{ color: C.muted }}>
+                {p.created_at ? dayMonth(String(p.created_at).slice(0, 10)) : ""}
+              </p>
+              <button
+                onClick={() => del(p)}
+                title="Apagar foto"
+                className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-bold opacity-0 transition-opacity group-hover:opacity-100"
+                style={{ background: C.glassStrong, color: C.red, border: `1px solid ${C.hair}` }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
 
 export default function BodyTab({ onSaved, refreshKey }) {
   const [weight, setWeight] = useState("");
@@ -111,6 +216,8 @@ export default function BodyTab({ onSaved, refreshKey }) {
         </form>
         {formMsg && <p className="mt-2 text-xs" style={{ color: C.red }}>{formMsg}</p>}
       </Card>
+
+      <ProgressPhotosCard refreshKey={refreshKey} />
 
       {data && data.length > 1 && (
         <div className="grid gap-6 lg:grid-cols-2">

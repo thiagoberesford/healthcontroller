@@ -43,6 +43,8 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
   const [dbGoals, setDbGoals] = useState(null); // metas guardadas na BD (id 'target')
   const [goalEdit, setGoalEdit] = useState(null); // {kcal, protein, carbs, fat} em edição
   const [goalMsg, setGoalMsg] = useState(null);
+  const [plans, setPlans] = useState([]); // meal plans guardados
+  const [planMsg, setPlanMsg] = useState(null);
 
   const loadFoods = () => api.listFoods().then(setFoods);
 
@@ -61,6 +63,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
     api.getNutritionGoals().then((g) => {
       if (g) setDbGoals(g);
     });
+    api.listMealPlans().then(setPlans);
   }, [refreshKey]);
 
   const normQ = (s) =>
@@ -131,6 +134,39 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
     await api.addMeal(text, items);
     if (addMeal) addMeal();
     setPending([]);
+  };
+
+  /* guardar os itens pendentes como meal plan reutilizável */
+  const savePlan = async () => {
+    if (!pending.length) return;
+    const name = `Refeição ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`;
+    const saved = await api.addMealPlan(name, pending, pendingTotals);
+    setPlanMsg(saved ? "plano guardado" : "falhou");
+    if (saved) setPlans((ps) => [saved, ...ps]);
+    setTimeout(() => setPlanMsg(null), 2200);
+  };
+
+  /* aplicar um plano: repõe os itens no editor pendente para confirmar */
+  const applyPlan = (p) => {
+    const items = (p.items || []).map((it) => ({
+      label: it.label,
+      grams: it.grams ?? 100,
+      unit: it.unit === "un." ? "unidade" : it.unit || "g",
+      kcal100: it.kcal100 ?? 0,
+      p100: it.p100 ?? 0,
+      c100: it.c100 ?? 0,
+      f100: it.f100 ?? 0,
+      badge: it.badge ?? null,
+      estimated: it.estimated ?? false,
+    }));
+    setPending(items);
+    setPlanMsg(`"${p.name}" carregado — confirma para registar`);
+    setTimeout(() => setPlanMsg(null), 2600);
+  };
+
+  const removePlan = async (id) => {
+    const ok = await api.deleteMealPlan(id);
+    if (ok) setPlans((ps) => ps.filter((p) => p.id !== id));
   };
 
   const saveCustom = async () => {
@@ -526,13 +562,23 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                 );
               })}
             </div>
-            <div className="mt-3 flex items-center justify-between border-t pt-3" style={{ borderColor: C.border }}>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: C.border }}>
               <span className="text-xs" style={{ color: C.muted }}>
                 Total: <b style={{ color: C.text }}>{pendingTotals.kcal} kcal</b> · P{pendingTotals.protein} C{pendingTotals.carbs} G{pendingTotals.fat}
+                {planMsg ? ` · ${planMsg}` : ""}
               </span>
-              <button onClick={confirmPending} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.green, color: C.accentInk }}>
-                Confirmar refeição ({pending.length})
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={savePlan}
+                  className="rounded-lg px-3 py-2 text-xs font-semibold"
+                  style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+                >
+                  guardar como plano
+                </button>
+                <button onClick={confirmPending} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.green, color: C.accentInk }}>
+                  Confirmar refeição ({pending.length})
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -837,6 +883,46 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
           </span>
         </p>
       </Card>
+
+      {plans.length > 0 && (
+        <Card className="p-4">
+          <h3 className="mb-3 px-2 text-sm font-semibold" style={{ color: C.text }}>
+            Planos de refeição ({plans.length})
+          </h3>
+          <div className="space-y-2 px-2">
+            {plans.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2"
+                style={{ background: C.card2, border: `1px solid ${C.border}` }}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-semibold" style={{ color: C.text }}>{p.name}</p>
+                  <p className="text-[11px]" style={{ color: C.muted }}>
+                    {Math.round(p.totals?.kcal || 0)} kcal · P{Math.round(p.totals?.protein || 0)}g · C{Math.round(p.totals?.carbs || 0)}g · G{Math.round(p.totals?.fat || 0)}g · {(p.items || []).length} itens
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => applyPlan(p)}
+                    className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
+                    style={{ background: C.teal, color: C.accentInk }}
+                  >
+                    aplicar
+                  </button>
+                  <button
+                    onClick={() => removePlan(p.id)}
+                    className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
+                    style={{ color: C.red, border: `1px solid ${C.hair}` }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="p-4">
         <div className="mb-3 flex items-center justify-between gap-2 px-2">

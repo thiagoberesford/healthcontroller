@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { C, setTheme, savedThemeIsLight } from "./theme.js";
 import { api, SUPABASE_ENABLED, sbUser, sbSignOut, onSbAuthChange } from "./lib/api.js";
 import { collectAllData, exportJson, exportCsvs } from "./lib/export.js";
+import { importCsvFile } from "./lib/importCsv.js";
 import LoginScreen from "./components/LoginScreen.jsx";
 import OverviewTab from "./components/OverviewTab.jsx";
 import TrainingTab from "./components/TrainingTab.jsx";
@@ -112,6 +113,8 @@ export default function App() {
   );
 
   const [exportMsg, setExportMsg] = useState(null);
+  const [importMsg, setImportMsg] = useState(null);
+  const importInputRef = useRef(null);
   const doExport = async (kind) => {
     setExportMsg("a exportar…");
     try {
@@ -123,6 +126,25 @@ export default function App() {
       setExportMsg("falhou a exportar");
     }
     setTimeout(() => setExportMsg(null), 2600);
+  };
+
+  const doImport = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImportMsg("a importar…");
+    try {
+      const r = await importCsvFile(file);
+      setImportMsg(
+        r.imported > 0
+          ? `${r.imported} ${r.kind} importados${r.skipped ? ` (${r.skipped} ignorados)` : ""}`
+          : `não reconhecido${r.detail ? `: ${r.detail}` : ""}`,
+      );
+      if (r.imported > 0) setRefreshKey((k) => k + 1);
+    } catch (err) {
+      setImportMsg("falhou a ler o ficheiro");
+    }
+    setTimeout(() => setImportMsg(null), 4500);
   };
 
   const exportButtons = (
@@ -141,7 +163,17 @@ export default function App() {
       >
         exportar CSV
       </button>
+      <button
+        onClick={() => importInputRef.current?.click()}
+        className="rounded-md px-2 py-1 text-[11px] font-semibold"
+        style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+        title="Importar CSV: corpo (data;peso;musculo;gordura), hidratação (data;ml) ou refeições (data;hora;texto;kcal;proteina;carbo;gordura)"
+      >
+        importar CSV
+      </button>
+      <input ref={importInputRef} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={doImport} />
       {exportMsg && <span className="text-[10px]" style={{ color: C.muted }}>{exportMsg}</span>}
+      {importMsg && <span className="text-[10px]" style={{ color: C.muted }}>{importMsg}</span>}
     </div>
   );
 

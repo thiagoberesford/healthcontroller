@@ -19,6 +19,7 @@ import { api, SUPABASE_ENABLED } from "../lib/api.js";
 import { RUN_TYPES, TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal, fmtRecord, dayMonth } from "../lib/garmin.js";
 import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
+import ExerciseLibrary from "./ExerciseLibrary.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -1201,6 +1202,7 @@ function GymCard({ refreshKey }) {
   const [pushing, setPushing] = useState({});
   const [open, setOpen] = useState(null);
   const [days, setDays] = useState([0, 2, 4]); // seg/qua/sex por omissão
+  const [libOpen, setLibOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -1292,9 +1294,19 @@ function GymCard({ refreshKey }) {
 
   return (
     <Card className="p-4">
-      <h3 className="mb-2 text-xs font-semibold" style={{ color: C.text }}>
-        Ginásio · Plano ABC
-      </h3>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold" style={{ color: C.text }}>
+          Ginásio · Plano ABC
+        </h3>
+        <button
+          onClick={() => setLibOpen(true)}
+          className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
+          style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+        >
+          biblioteca de exercícios
+        </button>
+      </div>
+      {libOpen && <ExerciseLibrary onClose={() => setLibOpen(false)} refreshKey={refreshKey} />}
       <div style={{ borderTop: `1px solid ${C.border}` }}>
         {GYM_PLAN.map((w) => {
           const isOpen = open === w.key;
