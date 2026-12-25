@@ -8,6 +8,8 @@ Corre no início de suunto_sync (LaunchAgent a cada 30 min) e:
      e devolve um `since` alargado para os re-buscar
   3. deteta atividades suunto sem detalhe (activity_details) e devolve
      as chaves para re-ingestão
+  4. deteta atividades com tipo herdado de um mapa de tipos incompleto
+     ('other'/'indoor_cycling') e devolve chaves para re-tipar
 
 Tudo é idempotente: correr de novo não duplica nada.
 """
@@ -19,6 +21,8 @@ from datetime import date, timedelta
 MAX_ATTEMPTS = 3
 GAP_WINDOW_DAYS = 7      # dias recentes a verificar em daily
 DETAIL_WINDOW_DAYS = 30  # janela para detalhes em falta
+RETYPE_WINDOW_DAYS = 120 # janela para corrigir tipos herdados
+RETYPE_LIMIT = 10        # chamadas `workouts get` por ciclo (não martelar a API)
 REQUEUE_COOLDOWN_MIN = 10  # não re-filar erro fresco (evita martelada)
 
 
@@ -93,4 +97,31 @@ def preflight(conn) -> dict:
     if detail_keys:
         log.append(f"{len(detail_keys)} atividade(s) sem detalhe — re-ingestão")
 
-    return {"since_override": since_override, "detail_keys": detail_keys, "log": log}
+    # 4. atividades suunto com tipo herdado de um mapa de tipos incompleto
+    #    ('other' ou 'indoor_cycling' onde o Suunto diz GYM/CYCLING/…):
+    #    o suunto_sync re-tipa-as com `workouts get` (uma chamada por chave,
+    #    janela e limite pequenos — só existe até o mapa estar aplicado)
+    retype_keys: list[str] = []
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            select a.source_key
+            from public.activities a
+            where a.source = 'suunto'
+              and a.type in ('other', 'indoor_cycling')
+              and a.start >= current_date - %s::int
+            order by a.start desc
+            limit %s
+            """,
+            (RETYPE_WINDOW_DAYS, RETYPE_LIMIT),
+        )
+        retype_keys = [r[0] for r in cur.fetchall()]
+    if retype_keys:
+        log.append(f"{len(retype_keys)} atividade(s) com tipo a reverificar")
+
+    return {
+        "since_override": since_override,
+        "detail_keys": detail_keys,
+        "retype_keys": retype_keys,
+        "log": log,
+    }

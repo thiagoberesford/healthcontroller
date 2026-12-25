@@ -49,7 +49,12 @@ Ids verificados na tabela oficial do Suunto, via
 | 23 | `GYM` | `strength_training` |
 
 Os restantes ids (17 `INDOOR`, 32 `FITNESS_CLASS`, …) continuam a cair em
-`other`. O MCP também enriquece `workouts get` com `activityName`, que o CLI
+`other`.
+
+Treinos já gravados com um mapa antigo (`other`/`indoor_cycling`) são
+corrigidos sozinhos: o `sync_preflight` devolve as chaves e o `suunto_sync`
+relê cada uma (`workouts get`) e atualiza `type`/`name` — 120 dias de janela,
+10 por ciclo, só as colunas que existem desde a primeira migração. O MCP também enriquece `workouts get` com `activityName`, que o CLI
 `workouts list` não devolve — daí o mapa numérico no `suunto_sync.py`.
 
 ### `workouts list` → `activities` (`map_workout`)

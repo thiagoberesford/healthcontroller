@@ -509,6 +509,65 @@ def auto_match_planned(conn, workouts: list[dict], dry_run: bool = False) -> int
     return len(matched)
 
 
+# colunas que este script escreve e que chegam com as migrações novas
+NEEDED_ACTIVITIES = {
+    "max_hr", "min_hr", "avg_speed", "max_speed", "ascent", "descent",
+    "max_altitude", "avg_cadence", "max_cadence", "avg_power", "max_power",
+    "steps", "notes",
+}
+
+
+def missing_columns(conn) -> list[str]:
+    """Colunas das migrações ainda não aplicadas (evita traceback a cada ciclo)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "select column_name from information_schema.columns "
+            "where table_schema = 'public' and table_name = 'activities'"
+        )
+        have = {r[0] for r in cur.fetchall()}
+    return sorted(NEEDED_ACTIVITIES - have)
+
+
+def retype_workouts(conn, keys: list[str], dry_run: bool = False) -> int:
+    """Corrige o `type` de treinos gravados com um mapa de tipos incompleto.
+
+    O mapa de tipos já mudou (ex.: activityId 23 GYM estava 'other'); treinos
+    antigos ficam com o tipo antigo porque o incremental não os volta a ver.
+    Aqui relê-se o treino (`workouts get <key>`) e atualiza-se só type/name —
+    colunas que existem desde a primeira migração, por isso funciona mesmo
+    antes das migrações novas estarem aplicadas.
+    """
+    fixed = 0
+    for key in keys:
+        try:
+            w = map_workout(json.loads(suuntool("workouts", "get", key)))
+        except Exception as ex:
+            print(f"  retype {key}: {str(ex)[:80]}")
+            continue
+        if not w or w["type"] == "other":
+            continue
+        print(f"  retype {key}: → {w['type']}")
+        if dry_run:
+            fixed += 1
+            continue
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    update public.activities
+                    set type = %s, name = %s
+                    where source = 'suunto' and source_key = %s
+                    """,
+                    (w["type"], w["name"], key),
+                )
+            conn.commit()
+            fixed += 1
+        except Exception as ex:
+            conn.rollback()
+            print(f"  retype {key}: falhou ({str(ex)[:80]})")
+    return fixed
+
+
 def upsert(conn, workouts: list[dict], daily: list[dict]) -> None:
     with conn.cursor() as cur:
         cur.executemany(
@@ -646,6 +705,18 @@ def main() -> None:
         if args.dry_run:
             print("DRY-RUN: nada escrito")
             return
+        # migrações por aplicar: falhar aqui é melhor do que rebentar no upsert
+        # (o LaunchAgent corre a cada 30 min e só se via um traceback)
+        falta = missing_columns(conn)
+        if falta:
+            print(
+                "ERRO: migrações por aplicar em public.activities "
+                f"(faltam: {', '.join(falta)}).\n"
+                "      Aplica supabase/migrations/20261015100000_activity_workout_fields.sql "
+                "(e as seguintes) no Supabase."
+            )
+            sys.exit(2)
+
         # total_kcal = BMR + ativas (as ativas do Suunto já incluem os treinos)
         basal = bmr(latest_weight(conn))
         for r in daily:
@@ -666,6 +737,13 @@ def main() -> None:
         # commit ANTES das guias/Treinus: uma falha a jusante (ex. guia
         # sem data) não pode fazer rollback dos dados de hoje
         conn.commit()
+        try:
+            # tipos herdados ('other'/'indoor_cycling') -> relê e corrige
+            if pf["retype_keys"]:
+                retype_workouts(conn, pf["retype_keys"], dry_run=args.dry_run)
+        except Exception as ex:
+            print(f"  retype: falhou ({str(ex)[:80]}) — a ignorar")
+            conn.rollback()
         try:
             # automação: treino planeado cumprido (mesma data, tipo compatível)
             auto_match_planned(conn, workouts, dry_run=args.dry_run)
