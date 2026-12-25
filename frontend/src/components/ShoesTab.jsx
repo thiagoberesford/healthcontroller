@@ -180,7 +180,7 @@ export default function ShoesTab({ refreshKey }) {
                   key={s.id}
                   className="rounded-lg px-3 py-2.5"
                   style={{
-                    background: s.is_current ? "rgba(0,180,179,.08)" : C.card2,
+                    background: s.is_current ? C.tealSoft : C.card2,
                     border: `1px solid ${warn ? C.orange : s.is_current ? C.teal : C.border}`,
                   }}
                 >

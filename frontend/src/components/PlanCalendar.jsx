@@ -202,7 +202,12 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
       </div>
 
       <div className="mt-2.5">
-        <ProgressTrack pct={pct} color={model.late.length ? C.orange : C.teal} label="Progresso do plano" />
+        <ProgressTrack
+          pct={pct}
+          color={model.late.length ? C.orange : C.teal}
+          glow={model.late.length ? C.glowOrange : C.glowTeal}
+          label="Progresso do plano"
+        />
       </div>
 
       <div className="mt-3 grid gap-2.5 xl:grid-cols-[minmax(0,1fr)_216px]">

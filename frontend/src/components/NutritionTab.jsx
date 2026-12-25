@@ -489,7 +489,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
               <span className="text-xs" style={{ color: C.muted }}>
                 Total: <b style={{ color: C.text }}>{pendingTotals.kcal} kcal</b> · P{pendingTotals.protein} C{pendingTotals.carbs} G{pendingTotals.fat}
               </span>
-              <button onClick={confirmPending} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.green, color: "#052e12" }}>
+              <button onClick={confirmPending} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.green, color: C.accentInk }}>
                 Confirmar refeição ({pending.length})
               </button>
             </div>
@@ -510,7 +510,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
             onKeyDown={(e) => e.key === "Enter" && analyze()}
             style={inputStyle}
           />
-          <button onClick={analyze} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.orange, color: "#1a0a02" }}>
+          <button onClick={analyze} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: C.orange, color: C.accentInk }}>
             Analisar
           </button>
         </div>
@@ -655,7 +655,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                                 onChange={(e) => setManualEdit({ ...manualEdit, fat: e.target.value })}
                                 style={inputStyle}
                               />
-                              <button onClick={saveManual} className="rounded-lg px-3 py-1.5 text-xs font-semibold" style={{ background: C.green, color: "#052e12" }}>
+                              <button onClick={saveManual} className="rounded-lg px-3 py-1.5 text-xs font-semibold" style={{ background: C.green, color: C.accentInk }}>
                                 Guardar
                               </button>
                               <button onClick={() => { setManualEdit(null); setManualMsg(null); }} className="text-xs" style={{ color: C.muted }}>
@@ -685,7 +685,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                     LLM indisponível: {preview.llmError}
                   </p>
                 )}
-                <button onClick={addPreviewToPending} className="mt-1 w-full rounded-lg py-2 text-sm font-semibold" style={{ background: C.orange, color: "#1a0a02" }}>
+                <button onClick={addPreviewToPending} className="mt-1 w-full rounded-lg py-2 text-sm font-semibold" style={{ background: C.orange, color: C.accentInk }}>
                   Adicionar à refeição ({preview.items.length})
                 </button>
                 <p className="mt-1 text-center text-[11px]" style={{ color: C.muted }}>

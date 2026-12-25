@@ -1007,7 +1007,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
       );
     if (st === "error")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: "#fff" }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: C.accentInk }}>
           erro
         </span>
       );
@@ -1241,7 +1241,7 @@ function GymCard({ refreshKey }) {
       );
     if (st === "error")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: "#fff" }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: C.accentInk }}>
           erro
         </span>
       );
@@ -1274,7 +1274,7 @@ function GymCard({ refreshKey }) {
       );
     if (st === "error")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: "#fff" }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: C.accentInk }}>
           erro
         </span>
       );

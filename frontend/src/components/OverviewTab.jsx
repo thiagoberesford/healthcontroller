@@ -296,7 +296,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
     },
     {
       label: "SpO₂",
-      value: last?.spo2 ? last.spo2.toLocaleString("pt-PT") : "—",
+      value: last?.spo2 ? Math.round(last.spo2).toLocaleString("pt-PT") : "—",
       unit: "%",
       hint: last?.sleepScore ? `sono ${Math.round(last.sleepScore)}/100` : "",
       series: spark("spo2"),
@@ -596,7 +596,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   <div className="mt-2 flex items-baseline justify-between gap-2">
                     <Micro>mês</Micro>
                     <span className="text-[12px]" style={{ color: C.text }}>
-                      {todayLoad?.month_km ?? 0} km{goal ? ` / ${goal}` : ""}
+                      {Math.round(todayLoad?.month_km ?? 0)} km{goal ? ` / ${goal}` : ""}
                     </span>
                   </div>
                   <div className="mt-1.5">
@@ -721,13 +721,13 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 <Micro>VO₂ máx · {dayMonth(lastVo2.date)}</Micro>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="numeral" style={{ fontSize: 26 }}>
-                    {lastVo2.vo2max}
+                    {Math.round(lastVo2.vo2max)}
                   </span>
                   <span className="text-[11px]" style={{ color: C.muted }}>ml/kg/min</span>
                   {vo2Prev && (
                     <Chip tone={lastVo2.vo2max >= vo2Prev ? "ok" : "bad"}>
                       {lastVo2.vo2max >= vo2Prev ? "+" : ""}
-                      {lastVo2.vo2max - vo2Prev} vs. 30d
+                      {Math.round(lastVo2.vo2max - vo2Prev)} vs. 30d
                     </Chip>
                   )}
                 </div>

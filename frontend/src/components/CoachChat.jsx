@@ -73,9 +73,10 @@ export default function CoachChat() {
           onClick={() => setOpen(true)}
           className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform hover:scale-105 max-sm:bottom-[4.75rem]"
           style={{
-            background: "#00b4b3",
-            border: "3px solid #ffffff40",
+            background: C.teal,
+            border: `3px solid ${C.glassBorder}`,
             color: C.accentInk,
+            boxShadow: `0 0 24px ${C.glowTeal}, var(--shadow-lift)`,
           }}
           title="Treinador"
           aria-label="Abrir o treinador"
@@ -90,7 +91,14 @@ export default function CoachChat() {
       {open && (
         <div
           className="fixed bottom-5 right-5 z-40 flex w-[92vw] max-w-sm flex-col overflow-hidden rounded-xl shadow-2xl sm:w-96 max-sm:bottom-[4.75rem]"
-          style={{ background: C.card, border: `1px solid ${C.border}`, height: 480 }}
+          style={{
+            background: C.pop,
+            border: `1px solid ${C.glassBorder}`,
+            backdropFilter: "var(--glass-blur)",
+            WebkitBackdropFilter: "var(--glass-blur)",
+            boxShadow: "var(--shadow-lift)",
+            height: 480,
+          }}
         >
           <div
             className="flex items-center justify-between px-4 py-3"

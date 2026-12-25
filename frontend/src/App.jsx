@@ -27,7 +27,7 @@ function IconButton({ onClick, title, children, active }) {
       aria-label={title}
       aria-pressed={active}
       className="flex h-8 w-8 items-center justify-center rounded-md transition-colors"
-      style={{ color: active ? C.text : C.muted, background: active ? C.card2 : "transparent" }}
+      style={{ color: active ? C.text : C.muted, background: active ? C.glassStrong : "transparent" }}
     >
       {children}
     </button>
@@ -46,7 +46,7 @@ export default function App() {
   /* E4: theme-color dinâmica ao alternar tema */
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", lightTheme ? "#f4f5f7" : "#0d0e10");
+    if (meta) meta.setAttribute("content", C.bg);
   }, [lightTheme]);
 
   useEffect(() => {
@@ -115,7 +115,13 @@ export default function App() {
       {/* ---- sidebar (desktop) ---- */}
       <aside
         className="sticky top-0 hidden h-screen shrink-0 flex-col border-r px-3 py-4 lg:flex"
-        style={{ width: "var(--sidebar-w)", borderColor: C.border }}
+        style={{
+          width: "var(--sidebar-w)",
+          borderColor: C.glassBorder,
+          background: C.glass,
+          backdropFilter: "var(--glass-blur)",
+          WebkitBackdropFilter: "var(--glass-blur)",
+        }}
       >
         <div className="mb-6 flex items-center gap-2 px-2">
           <span
@@ -142,10 +148,10 @@ export default function App() {
                 aria-current={on ? "page" : undefined}
                 className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors"
                 style={{
-                  background: on ? C.card : "transparent",
+                  background: on ? C.glassStrong : "transparent",
                   color: on ? C.text : C.muted,
                   fontWeight: on ? 600 : 450,
-                  border: `1px solid ${on ? C.border : "transparent"}`,
+                  border: `1px solid ${on ? C.hair : "transparent"}`,
                 }}
               >
                 <TabIcon id={t.id} active={on} size={16} />
@@ -160,7 +166,7 @@ export default function App() {
             {themeButton}
             {refreshButton}
           </div>
-          <div className="rounded-md px-2 py-1.5" style={{ background: C.card, border: `1px solid ${C.border}` }}>
+          <div className="rounded-md px-2 py-1.5" style={{ background: C.glassStrong, border: `1px solid ${C.hair}` }}>
             <p className="micro">conta</p>
             <p className="truncate text-[11px]" style={{ color: C.text }} title={user?.email || "modo local"}>
               {user?.email || "modo local (navegador)"}
@@ -207,14 +213,14 @@ export default function App() {
                 {accountOpen && (
                   <div
                     className="absolute right-0 top-9 z-50 w-52 rounded-md p-3 text-xs"
-                    style={{ background: C.card, border: `1px solid ${C.border}` }}
+                    style={{ background: C.glassStrong, border: `1px solid ${C.hair}` }}
                     onClick={() => setAccountOpen(false)}
                   >
                     <p className="mb-2 break-all" style={{ color: C.muted }}>{user.email}</p>
                     <button
                       onClick={() => sbSignOut()}
                       className="w-full rounded-md px-2 py-1.5 text-[12px] font-semibold"
-                      style={{ background: C.card2, color: C.text }}
+                      style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
                     >
                       Sair
                     </button>
@@ -259,8 +265,10 @@ export default function App() {
       <nav
         className="fixed inset-x-0 bottom-0 z-40 flex border-t lg:hidden"
         style={{
-          background: C.card,
-          borderColor: C.border,
+          background: C.glass,
+          borderColor: C.glassBorder,
+          backdropFilter: "var(--glass-blur)",
+          WebkitBackdropFilter: "var(--glass-blur)",
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
