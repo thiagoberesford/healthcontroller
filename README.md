@@ -94,8 +94,14 @@ no fundo e modais como bottom sheets), login obrigatório.
   (dashboard → Edge Functions → parse-meal)
 - **Balanço calórico diário**: ingerido − kcal ativas (que já incluem treinos; sem double
   counting), com breakdown de kcal do treino no tooltip
-- **Metas**: 1.800 kcal/dia e 1,6 g proteína/kg (base científica para perda de peso);
-  refeições agrupadas por dia; hidratação (meta 3L) no mesmo separador
+- **Metas**: 1.800 kcal/dia e 1,6 g proteína/kg (base científica para perda de peso) como
+  padrão calculado — **editáveis e guardadas** na tabela `nutrition_goals`
+  (migração `20261227000000_nutrition_goals_checkins.sql`); refeições agrupadas por dia;
+  hidratação (meta 3L) no mesmo separador
+- **Check-in diário** na Visão geral: disposição 1-5 + nota, com histórico de 7 dias
+  (tabela `checkins`, mesma migração)
+- **Export dos dados** (botões na conta, sidebar e menu mobile): JSON completo ou CSV por
+  dataset (daily, atividades, refeições, corpo, hidratação, carga, plano, check-ins)
 
 ### Treinador (coach chat)
 - Chat flutuante em todas as abas com **streaming** e function calling contra o Supabase

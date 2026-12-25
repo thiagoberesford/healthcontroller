@@ -63,7 +63,7 @@ function loadLocal() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) {}
-  return { meals: [], body: [] };
+  return { meals: [], body: [], nutritionGoals: null, checkins: [] };
 }
 
 function saveLocal(db) {
@@ -737,6 +737,82 @@ export const api = {
     } catch (e) {
       return false;
     }
+  },
+
+  /* Metas de nutrição (uma linha, id fixo 'target'); fallback: cálculo local. */
+  async getNutritionGoals() {
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("nutrition_goals")
+          .select("kcal,protein_g,carbs_g,fat_g")
+          .eq("id", "target")
+          .maybeSingle();
+        if (!error && data) return data;
+      } catch (e) {}
+    }
+    return loadLocal().nutritionGoals || null;
+  },
+
+  async setNutritionGoals(g) {
+    const row = {
+      kcal: Math.round(+g.kcal || 0),
+      protein_g: +g.protein_g || 0,
+      carbs_g: +g.carbs_g || 0,
+      fat_g: +g.fat_g || 0,
+    };
+    if (!row.kcal) return false;
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { error } = await sb
+          .from("nutrition_goals")
+          .upsert({ id: "target", ...row }, { onConflict: "id" });
+        if (!error) return true;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    db.nutritionGoals = row;
+    saveLocal(db);
+    return true;
+  },
+
+  /* Check-in diário (disposição 1-5 + nota); uma linha por dia. */
+  async listCheckins(start, end) {
+    const sb = supabase();
+    if (sb) {
+      try {
+        let q = sb.from("checkins").select("date,mood,note").order("date", { ascending: false });
+        if (start) q = q.gte("date", start);
+        if (end) q = q.lte("date", end);
+        const { data, error } = await q;
+        if (!error) return data || [];
+      } catch (e) {}
+    }
+    const all = loadLocal().checkins || [];
+    return all
+      .filter((c) => (!start || c.date >= start) && (!end || c.date <= end))
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+  },
+
+  async setCheckin(date, mood, note) {
+    if (!date || !(mood >= 1 && mood <= 5)) return false;
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { error } = await sb
+          .from("checkins")
+          .upsert({ date, mood, note: note?.trim() || null }, { onConflict: "date" });
+        if (!error) return true;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    const list = (db.checkins || []).filter((c) => c.date !== date);
+    list.push({ date, mood, note: note?.trim() || null });
+    db.checkins = list;
+    saveLocal(db);
+    return true;
   },
 
   /* Prova-alvo (countdown na Visão geral): uma linha, id fixo 'target'. */

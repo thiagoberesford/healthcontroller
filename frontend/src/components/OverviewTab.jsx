@@ -630,6 +630,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               </Card>
 
               <HydrationCard refreshKey={refreshKey} />
+              <CheckinCard refreshKey={refreshKey} />
             </div>
           </div>
 
@@ -819,6 +820,111 @@ function HydrationCard({ refreshKey }) {
         >
           reiniciar
         </button>
+      </div>
+    </Card>
+  );
+}
+
+/* Check-in diário: disposição 1-5 + nota; mostra os últimos 7 dias. */
+const MOOD_COLORS = [null, C.red, C.orange, C.sky, C.teal, C.green];
+const MOOD_LABELS = [null, "muito má", "má", "neutra", "boa", "ótima"];
+
+function CheckinCard({ refreshKey }) {
+  const today = dateKey(new Date());
+  const [todayRow, setTodayRow] = useState(null);
+  const [note, setNote] = useState("");
+  const [week, setWeek] = useState([]);
+  const [msg, setMsg] = useState(null);
+
+  useEffect(() => {
+    const start = addDays(today, -6);
+    api.listCheckins(start, today).then((rows) => {
+      setWeek(rows);
+      const t = rows.find((r) => r.date === today) || null;
+      setTodayRow(t);
+      setNote(t?.note || "");
+    });
+  }, [refreshKey, today]);
+
+  const save = async (mood, noteVal) => {
+    const ok = await api.setCheckin(today, mood, noteVal);
+    setMsg(ok ? "guardado" : "falhou");
+    setTimeout(() => setMsg(null), 2000);
+    if (ok) {
+      setTodayRow({ date: today, mood, note: noteVal?.trim() || null });
+      setWeek((w) => {
+        const rest = w.filter((r) => r.date !== today);
+        return [{ date: today, mood, note: noteVal?.trim() || null }, ...rest];
+      });
+    }
+  };
+
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(addDays(today, -6), i));
+  const byDate = new Map(week.map((r) => [r.date, r]));
+
+  return (
+    <Card className="p-4">
+      <SectionHead
+        title="Check-in"
+        aside={
+          <Micro>
+            {dayMonth(today)}
+            {msg ? ` · ${msg}` : ""}
+          </Micro>
+        }
+      />
+      <div className="mt-2 flex gap-1.5" role="group" aria-label="Disposição de hoje (1 a 5)">
+        {[1, 2, 3, 4, 5].map((m) => {
+          const on = todayRow?.mood === m;
+          return (
+            <button
+              key={m}
+              onClick={() => save(m, note)}
+              title={MOOD_LABELS[m]}
+              aria-pressed={on}
+              className="flex h-8 flex-1 items-center justify-center rounded-md text-[13px] font-bold transition-transform"
+              style={{
+                background: on ? MOOD_COLORS[m] : C.glassStrong,
+                color: on ? C.accentInk : C.muted,
+                border: `1px solid ${on ? MOOD_COLORS[m] : C.hair}`,
+                transform: on ? "translateY(-1px)" : "none",
+              }}
+            >
+              {m}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        type="text"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        onBlur={() => todayRow && note !== (todayRow.note || "") && save(todayRow.mood, note)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && todayRow) save(todayRow.mood, note);
+        }}
+        placeholder="nota do dia (opcional)"
+        className="mt-2.5 w-full rounded-md px-2 py-1.5 text-xs outline-none"
+        style={{ background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text }}
+      />
+      <div className="mt-3 flex items-center gap-1.5">
+        <Micro>7 dias</Micro>
+        <div className="flex flex-1 items-center justify-end gap-1">
+          {weekDays.map((d) => {
+            const r = byDate.get(d);
+            return (
+              <span
+                key={d}
+                title={`${dayMonth(d)}: ${r ? MOOD_LABELS[r.mood] : "sem registo"}`}
+                className="h-2 w-2 rounded-full"
+                style={{
+                  background: r ? MOOD_COLORS[r.mood] : C.track,
+                  opacity: r ? 0.9 : 1,
+                }}
+              />
+            );
+          })}
+        </div>
       </div>
     </Card>
   );

@@ -40,6 +40,9 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
   const [daily14, setDaily14] = useState([]);
   const [weight, setWeight] = useState(null);
   const [actsSince, setActsSince] = useState([]);
+  const [dbGoals, setDbGoals] = useState(null); // metas guardadas na BD (id 'target')
+  const [goalEdit, setGoalEdit] = useState(null); // {kcal, protein, carbs, fat} em edição
+  const [goalMsg, setGoalMsg] = useState(null);
 
   const loadFoods = () => api.listFoods().then(setFoods);
 
@@ -55,6 +58,9 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
 
   useEffect(() => {
     loadFoods();
+    api.getNutritionGoals().then((g) => {
+      if (g) setDbGoals(g);
+    });
   }, [refreshKey]);
 
   const normQ = (s) =>
@@ -298,13 +304,43 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
      (Morton et al. 2017: 1,6-2,2 g/kg em défice calórico);
      gordura ~0,7 g/kg (piso hormonal); carbo = restante */
   const GOAL_KCAL = 1800;
+  /* metas: BD se existirem; senão cálculo local (1800 kcal, 1,6 g/kg proteína, 0,7 g/kg gordura) */
   const goals = useMemo(() => {
+    if (dbGoals?.kcal) {
+      return {
+        kcal: dbGoals.kcal,
+        protein: Math.round(dbGoals.protein_g || 0),
+        carbs: Math.round(dbGoals.carbs_g || 0),
+        fat: Math.round(dbGoals.fat_g || 0),
+      };
+    }
     const w = weight || 97;
     const protein = Math.round(w * 1.6);
     const fat = Math.round(w * 0.7);
     const carbs = Math.max(50, Math.round((GOAL_KCAL - protein * 4 - fat * 9) / 4));
     return { kcal: GOAL_KCAL, protein, carbs, fat };
-  }, [weight]);
+  }, [dbGoals, weight]);
+
+  const saveGoals = async () => {
+    if (!goalEdit) return;
+    const ok = await api.setNutritionGoals({
+      kcal: goalEdit.kcal,
+      protein_g: goalEdit.protein,
+      carbs_g: goalEdit.carbs,
+      fat_g: goalEdit.fat,
+    });
+    setGoalMsg(ok ? "guardado" : "falhou");
+    if (ok) {
+      setDbGoals({
+        kcal: Math.round(+goalEdit.kcal || 0),
+        protein_g: +goalEdit.protein || 0,
+        carbs_g: +goalEdit.carbs || 0,
+        fat_g: +goalEdit.fat || 0,
+      });
+      setGoalEdit(null);
+    }
+    setTimeout(() => setGoalMsg(null), 2200);
+  };
 
   /* balanço apenas desde o início do regime Suunto (05/10/2026) */
   const SUUNTO_START = "2026-10-05";
@@ -717,10 +753,49 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
       </Card>
 
       <Card className="p-4">
-        <p className="mb-3 text-[11px]" style={{ color: C.muted }}>
-          Metas de perda de peso: {goals.kcal} kcal · P{goals.protein}g · C{goals.carbs}g · G{goals.fat}g
-          {weight ? ` (peso atual ${weight} kg)` : ""}
-        </p>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-[11px]" style={{ color: C.muted }}>
+            Metas de nutrição: {goals.kcal} kcal · P{goals.protein}g · C{goals.carbs}g · G{goals.fat}g
+            {dbGoals?.kcal ? "" : weight ? ` (calculado, peso ${weight} kg)` : " (padrão)"}
+          </p>
+          <button
+            onClick={() =>
+              setGoalEdit(goalEdit ? null : { kcal: goals.kcal, protein: goals.protein, carbs: goals.carbs, fat: goals.fat })
+            }
+            className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+            style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+          >
+            {goalEdit ? "cancelar" : "editar"}
+          </button>
+        </div>
+        {goalEdit && (
+          <div className="mb-3 flex flex-wrap items-end gap-2">
+            {[
+              { k: "kcal", label: "kcal" },
+              { k: "protein", label: "P (g)" },
+              { k: "carbs", label: "C (g)" },
+              { k: "fat", label: "G (g)" },
+            ].map((f) => (
+              <label key={f.k} className="text-[10px]" style={{ color: C.muted }}>
+                {f.label}
+                <input
+                  type="number"
+                  className="mt-0.5 w-20 rounded-md px-2 py-1 text-base outline-none sm:text-xs"
+                  value={goalEdit[f.k]}
+                  onChange={(e) => setGoalEdit((g) => ({ ...g, [f.k]: e.target.value }))}
+                  style={{ background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text }}
+                />
+              </label>
+            ))}
+            <button
+              onClick={saveGoals}
+              className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
+              style={{ background: C.teal, color: C.accentInk }}
+            >
+              guardar{goalMsg ? ` (${goalMsg})` : ""}
+            </button>
+          </div>
+        )}
         <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
           {[
             { label: "Calorias", v: todayTotals.kcal, max: goals.kcal, unit: "kcal", c: C.teal },

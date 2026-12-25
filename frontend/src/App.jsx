@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { C, setTheme, savedThemeIsLight } from "./theme.js";
 import { api, SUPABASE_ENABLED, sbUser, sbSignOut, onSbAuthChange } from "./lib/api.js";
+import { collectAllData, exportJson, exportCsvs } from "./lib/export.js";
 import LoginScreen from "./components/LoginScreen.jsx";
 import OverviewTab from "./components/OverviewTab.jsx";
 import TrainingTab from "./components/TrainingTab.jsx";
@@ -110,6 +111,40 @@ export default function App() {
     </IconButton>
   );
 
+  const [exportMsg, setExportMsg] = useState(null);
+  const doExport = async (kind) => {
+    setExportMsg("a exportar…");
+    try {
+      const data = await collectAllData();
+      if (kind === "json") exportJson(data);
+      else exportCsvs(data);
+      setExportMsg(kind === "json" ? "JSON transferido" : "CSV transferidos");
+    } catch (e) {
+      setExportMsg("falhou a exportar");
+    }
+    setTimeout(() => setExportMsg(null), 2600);
+  };
+
+  const exportButtons = (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      <button
+        onClick={() => doExport("json")}
+        className="rounded-md px-2 py-1 text-[11px] font-semibold"
+        style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+      >
+        exportar JSON
+      </button>
+      <button
+        onClick={() => doExport("csv")}
+        className="rounded-md px-2 py-1 text-[11px] font-semibold"
+        style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+      >
+        exportar CSV
+      </button>
+      {exportMsg && <span className="text-[10px]" style={{ color: C.muted }}>{exportMsg}</span>}
+    </div>
+  );
+
   return (
     <div className="app-glow flex min-h-screen" style={{ background: C.bg }}>
       {/* ---- sidebar (desktop) ---- */}
@@ -185,6 +220,7 @@ export default function App() {
                 </button>
               )}
             </div>
+            {exportButtons}
           </div>
         </div>
       </aside>
@@ -217,9 +253,10 @@ export default function App() {
                     onClick={() => setAccountOpen(false)}
                   >
                     <p className="mb-2 break-all" style={{ color: C.muted }}>{user.email}</p>
+                    {exportButtons}
                     <button
                       onClick={() => sbSignOut()}
-                      className="w-full rounded-md px-2 py-1.5 text-[12px] font-semibold"
+                      className="mt-2 w-full rounded-md px-2 py-1.5 text-[12px] font-semibold"
                       style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
                     >
                       Sair
