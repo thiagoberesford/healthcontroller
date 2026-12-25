@@ -646,3 +646,36 @@ juízo do utilizador.
 - **Acessibilidade**: bloco `prefers-reduced-motion: reduce` anula todas as
   animações/transições (`0.01ms !important`); `:focus-visible` com outline
   `--focus` imediato.
+
+## 20. Polish v6 (2026-12-25) — feedback de usabilidade + skills (stagger/hover)
+
+Do repo `claudedesignskills` (sem novas deps — só padrões em vanilla/CSS):
+**staggered cascade** (scroll-reveal-libraries: delays 50-150ms entre itens) e
+**hover lift** (modern-web-design interaction_patterns: translateY(-2px) + sombra
+no hover — já existia em `.tile:hover`). Aplicado: cards herói 0/70/140ms, tiles
+KPI `120 + i*55ms`, tudo com `anim-rise` + `animationDelay` inline (`Tile` ganhou
+prop `style`).
+
+- **Header**: bloco da marca (HC + "Health Controller / painel pessoal") removido.
+  A barra superior é só as pills dos separadores + engrenagem de Definições no
+  fim da linha (`order`, `shrink-0` — fica presa à direita no mobile, as pills
+  fazem scroll horizontal).
+- **Pista mais subtil** (não pode parecer elemento principal): opacidade do SVG
+  .9→.6 e tokens `--track-bg .045`, `--track-line .22`, `--track-line-soft .12`
+  (dark; light proporcionalmente mais baixo).
+- **Corredor mais pequeno e mais "real"**: scale 2.4→1.5, lean de corrida
+  `rotate(-8 12 12)`, bob mantido, e **rasto de movimento**: 2 ghosts na mesma
+  trajetória com `begin` negativo (-0.45s op .14, -0.9s op .06) — o corredor
+  principal a laranja vivo com glow.
+- **Calendário alinhado**: o regex que tirava o sufixo "sáb 12/12" dos nomes
+  usava `\w{3}`, que não apanha acentos — os nomes nunca limpavam e as pílulas
+  cortavam à faca na borda do cartão. Agora `cleanName()` usa `[a-zà-ú]{3}` e os
+  spans truncados têm `min-w-0 flex-1` (flex não encolhe sem min-w-0).
+- **Gráfico Forma (CTL·ATL·TSB)**: domínio Y dinâmico (min/max dos dados + 18%
+  de padding, `allowDataOverflow`) em vez do domínio automático achatado, altura
+  200→232, gradientes um pouco mais presentes. As linhas ocupam agora toda a
+  altura do cartão.
+- **Check-in diário**: clarificado no próprio card — título "Check-in diário" +
+  hint "disposição de hoje, de 1 (péssima) a 5 (ótima)". É o registo manual de
+  disposição + nota opcional (tabela `checkins`), com histórico de 7 dias em
+  pontos abaixo.
