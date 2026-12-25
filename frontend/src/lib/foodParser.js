@@ -121,6 +121,8 @@ function scorePhrase(queryToks) {
     let matched = 0;
     let matchedIdf = 0;
     let head = false;
+    const firstNameTok = stem(norm(f.name).split(/\s+/)[0] || "");
+    if (firstNameTok && queryToks.length && firstNameTok === queryToks[0]) score += 1.2; // "ovos" -> "Ovo ..."
     for (const q of queryToks) {
       for (const t of toks) {
         if (tokMatch(q, t)) {
@@ -134,6 +136,7 @@ function scorePhrase(queryToks) {
       }
     }
     if (matched) score += (matched / toks.size) * 0.8;
+    if (!f.brand || f.source === "generico" || f.source === "curado") score += 1.0; // genérico primeiro
     if (head) score *= 1.5; // o head da query é prioridade
     if (score > bestScore) {
       bestScore = score;

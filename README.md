@@ -77,12 +77,21 @@ no fundo e modais como bottom sheets), login obrigatório.
   pedem confirmação; km por sapatilha no relatório anual
 
 ### Nutrição
-- Base com **~2.2k alimentos portugueses** (Open Food Facts + **FatSecret via OAuth1** +
-  genéricos curados) que **se enriquece sozinha**: produtos validados ficam guardados
+- Base com **~2.3k alimentos** (Open Food Facts PT + **FatSecret via OAuth1** + **126
+  genéricos/pratos curados pt-PT por 100g** — `backend/scripts/foods_genericos.py`, com
+  migração `supabase/migrations/20261226000000_foods_genericos.sql` para aplicar no Supabase)
+  que **se enriquece sozinha**: produtos validados ficam guardados
 - **Autocomplete** sobre toda a base + **alimentos personalizados** (nome e macros editáveis)
-- **Linguagem natural 100% IA** (Mistral, Edge Function): "comi uma tosta de queijo e um
-  galão de 250ml" → itens com macros reais quando há produto na base/FatSecret, estimativa
-  ≈ quando não há; quantidades editáveis inline antes de guardar
+- **Linguagem natural 100% IA** (Mistral, Edge Function `parse-meal`): "comi uma tosta de
+  queijo e um galão de 250ml" → itens com macros reais quando há produto na base/FatSecret,
+  estimativa ≈ quando não há; quantidades editáveis inline antes de guardar
+- **Precisão reforçada (2026-12-25)**: pesquisa local por palavras (AND) sem injeção de
+  wildcards, ranking que prefere genéricos curados sem marca, fallback para o rótulo,
+  porções por omissão da base (`portion`), validação Atwater (4P+4C+9F) em todos os itens —
+  estima do LLM inconsistente é corrigida e marcada para revisão; retry de JSON; badge
+  **BD** (base local) / **FS** / **OFF** / **≈** mostra a origem de cada valor
+- Deploy da edge function após alterar `supabase/functions/parse-meal/index.ts`
+  (dashboard → Edge Functions → parse-meal)
 - **Balanço calórico diário**: ingerido − kcal ativas (que já incluem treinos; sem double
   counting), com breakdown de kcal do treino no tooltip
 - **Metas**: 1.800 kcal/dia e 1,6 g proteína/kg (base científica para perda de peso);

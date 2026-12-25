@@ -179,6 +179,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
           badge:
             it.origin === "fatsecret" ? "FS"
             : it.origin === "openfoodfacts" ? "OFF"
+            : it.origin === "local" ? "BD"
             : null,
           estimated: !!it.estimated,
           needsReview: !!it.needs_review,
@@ -451,8 +452,12 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                     <span className="min-w-0" style={{ color: C.text }}>
                       {p.badge && (
                         <span
-                          title={p.badge === "FS" ? "valores reais do FatSecret" : "valores reais do Open Food Facts"}
-                          style={{ color: C.green }}
+                          title={
+                            p.badge === "FS" ? "valores reais do FatSecret"
+                            : p.badge === "OFF" ? "valores reais do Open Food Facts"
+                            : "da base local curada"
+                          }
+                          style={{ color: p.badge === "BD" ? C.tealInk : C.greenInk }}
                         >
                           {p.badge}{" "}
                         </span>
@@ -559,16 +564,18 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                       <div key={i}>
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span style={{ color: C.text }}>
-                            {(it.origin === "openfoodfacts" || it.origin === "fatsecret") && (
+                            {(it.origin === "openfoodfacts" || it.origin === "fatsecret" || it.origin === "local") && (
                               <span
                                 title={
                                   it.origin === "fatsecret"
                                     ? "valores reais do FatSecret"
-                                    : "valores reais do Open Food Facts"
+                                    : it.origin === "openfoodfacts"
+                                      ? "valores reais do Open Food Facts"
+                                      : "da base local curada"
                                 }
-                                style={{ color: C.green }}
+                                style={{ color: it.origin === "local" ? C.tealInk : C.greenInk }}
                               >
-                                {it.origin === "fatsecret" ? "FS" : "OFF"}{" "}
+                                {it.origin === "fatsecret" ? "FS" : it.origin === "openfoodfacts" ? "OFF" : "BD"}{" "}
                               </span>
                             )}
                             {it.estimated && (

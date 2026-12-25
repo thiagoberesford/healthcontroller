@@ -118,6 +118,9 @@ def _best_candidate(query_toks):
     for f, toks, brand_toks in entries:
         score = 0.0
         matched_idf, matched, head = 0.0, 0, False
+        first_name_tok = stem(norm(f["name"]).split()[0]) if norm(f["name"]) else ""
+        if first_name_tok and query_toks and first_name_tok == query_toks[0]:
+            score += 1.2  # nome começa pela palavra pedida ("ovos" -> "Ovo ...")
         for q in query_toks:
             for t in toks:
                 if tok_match(q, t):
@@ -129,6 +132,8 @@ def _best_candidate(query_toks):
                     break
         if matched:
             score += (matched / len(toks)) * 0.8
+            if not f.get("brand") or f.get("source") in ("generico", "curado"):
+                score += 1.0  # sem marca pedida, genérico curado primeiro
             if head:
                 score *= 1.5  # o head da query é prioridade
             if score > best_score:
