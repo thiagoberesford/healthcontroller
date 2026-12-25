@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, Ring, StatCard, Skeleton } from "./ui.jsx";
+import { Card, Ring, StatCard, Skeleton, Modal } from "./ui.jsx";
 import { C, axisProps, tooltipStyle, fmtTime, tickInterval } from "../theme.js";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
@@ -87,7 +87,7 @@ function SleepStages({ day }) {
             />
           ))}
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
         {stages
           .filter((s) => s.min > 0)
           .map((s) => (
@@ -222,6 +222,8 @@ export default function OverviewTab({ meals, refreshKey }) {
     const vals = arr.filter((d) => d[key]);
     return vals.length ? +(vals.reduce((s, d) => s + d[key], 0) / vals.length).toFixed(0) : "—";
   };
+  /* série curta para as sparklines dos StatCards (sem dias sem valor) */
+  const spark = (key) => series.map((d) => d[key]).filter((v) => v != null);
 
   return (
     <div className="space-y-6">
@@ -305,14 +307,15 @@ export default function OverviewTab({ meals, refreshKey }) {
             { m: METRICS.sleepHours, value: sleepLast?.sleepHours || 0, max: 9, unit: "", date: sleepLast?.date, display: sleepLast?.sleepHours ? fmtSleep(sleepLast.sleepHours) : null },
             { m: METRICS.hrv, value: last.hrv || 0, max: 90, unit: "ms", color: hrvColor },
           ].map(({ m, ...ringProps }) => (
-            <div
+            <button
               key={m.key}
               onClick={() => setDetail(m)}
-              className="cursor-pointer rounded-xl transition-transform hover:scale-105"
+              className="rounded-xl transition-transform hover:scale-105"
               title={`Ver evolução de ${m.title}`}
+              aria-label={`Ver evolução de ${m.title}`}
             >
               <Ring {...ringProps} label={m.title} color={ringProps.color || m.color} />
-            </div>
+            </button>
           ))}
         </div>
         {(last.sleepScore || last.spo2 || last.bodyResources) && (
@@ -324,14 +327,15 @@ export default function OverviewTab({ meals, refreshKey }) {
             ]
               .filter(Boolean)
               .map(({ m, ...ringProps }) => (
-                <div
+                <button
                   key={m.key}
                   onClick={() => setDetail(m)}
-                  className="cursor-pointer rounded-xl transition-transform hover:scale-105"
+                  className="rounded-xl transition-transform hover:scale-105"
                   title={`Ver evolução de ${m.title}`}
+                  aria-label={`Ver evolução de ${m.title}`}
                 >
                   <Ring {...ringProps} label={m.title} color={m.color} size={84} />
-                </div>
+                </button>
               ))}
           </div>
         )}
@@ -354,14 +358,14 @@ export default function OverviewTab({ meals, refreshKey }) {
               )}
               {todayLoad?.acr != null && (
                 <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                   style={{
                     background:
                       todayLoad.acr <= 1.3
-                        ? "rgba(74,222,128,.15)"
+                        ? C.greenSoft
                         : todayLoad.acr <= 1.5
-                          ? "rgba(251,146,60,.15)"
-                          : "rgba(248,113,113,.15)",
+                          ? C.orangeSoft
+                          : C.redSoft,
                     color:
                       todayLoad.acr <= 1.3 ? C.green : todayLoad.acr <= 1.5 ? C.orange : C.red,
                   }}
@@ -403,13 +407,15 @@ export default function OverviewTab({ meals, refreshKey }) {
               {goal ? ` · meta ${goal} km` : ""}
             </span>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: C.card2 }}>
             <div
               className="h-full rounded-full"
               style={{
-                width: `${Math.min(100, goal ? ((todayLoad.month_km || 0) / goal) * 100 : 0)}%`,
+                width: "100%",
+                transform: `scaleX(${Math.min(1, goal ? (todayLoad.month_km || 0) / goal : 0)})`,
+                transformOrigin: "left center",
                 background: (todayLoad.month_km || 0) >= goal ? C.teal : C.blue,
-                transition: "width .4s ease",
+                transition: "transform .4s ease",
               }}
             />
           </div>
@@ -434,8 +440,20 @@ export default function OverviewTab({ meals, refreshKey }) {
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="FC repouso" value={last?.restingHr ?? "—"} unit="bpm" color={C.red} />
-        <StatCard label="HRV (média 7d)" value={avg(prevWeek, "hrv")} unit="ms" color={C.green} />
+        <StatCard
+          label="FC repouso"
+          value={last?.restingHr ?? "—"}
+          unit="bpm"
+          color={C.red}
+          series={spark("restingHr")}
+        />
+        <StatCard
+          label="HRV (média 7d)"
+          value={avg(prevWeek, "hrv")}
+          unit="ms"
+          color={C.green}
+          series={spark("hrv")}
+        />
         <StatCard
           label={lastVo2 ? `VO₂ máx · ${dayMonth(lastVo2.date)}` : "VO₂ máx"}
           value={lastVo2?.vo2max ?? "—"}
@@ -447,8 +465,15 @@ export default function OverviewTab({ meals, refreshKey }) {
           }
           deltaLabel="anteriores"
           color={C.blue}
+          series={spark("vo2max")}
         />
-        <StatCard label="Gasto diário" value={last?.caloriesBurned ?? "—"} unit="kcal" color={C.orange} />
+        <StatCard
+          label="Gasto diário"
+          value={last?.caloriesBurned ?? "—"}
+          unit="kcal"
+          color={C.orange}
+          series={spark("caloriesBurned")}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -517,7 +542,7 @@ export default function OverviewTab({ meals, refreshKey }) {
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase"
+                    className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
                     style={{
                       background: C.card,
                       color: TYPE_COLOR[a.type] || C.muted,
@@ -574,16 +599,15 @@ function HydrationCard({ refreshKey }) {
           {(ml ?? 0).toLocaleString("pt-PT")} / {WATER_GOAL.toLocaleString("pt-PT")} ml
         </span>
       </div>
-      <div
-        className="h-3 overflow-hidden rounded-full"
-        style={{ background: C.card2, border: `1px solid ${C.border}` }}
-      >
+      <div className="h-3 overflow-hidden rounded-full" style={{ background: C.card2 }}>
         <div
           style={{
-            width: `${pct}%`,
+            width: "100%",
             height: "100%",
+            transform: `scaleX(${Math.min(1, pct / 100)})`,
+            transformOrigin: "left center",
             background: goalDone ? C.teal : C.blue,
-            transition: "width .4s ease",
+            transition: "transform .4s ease",
           }}
         />
       </div>
@@ -652,8 +676,8 @@ function RacePredictorCard({ todayLoad }) {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {races.map((r) => (
-          <div key={r.key} className="rounded-xl p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
-            <div className="text-[10px] uppercase tracking-wide" style={{ color: C.muted }}>
+          <div key={r.key} className="rounded-xl p-3" style={{ background: C.card2 }}>
+            <div className="text-[11px]" style={{ color: C.muted }}>
               {r.label}
             </div>
             <div className="mt-1 text-lg font-bold" style={{ color: C.teal }}>
@@ -662,22 +686,13 @@ function RacePredictorCard({ todayLoad }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 px-1 text-[10px]" style={{ color: C.muted }}>
+      <p className="mt-2 px-1 text-[11px]" style={{ color: C.muted }}>
         Riegel a partir dos teus PRs, ajustado pelo VO2máx atual — afina com treinos recentes
       </p>
 
       {evo && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,.6)" }}
-          onClick={() => setEvo(null)}
-        >
-          <div
-            className="w-full max-w-2xl rounded-xl p-5"
-            style={{ background: C.card, border: `1px solid ${C.border}` }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
+        <Modal onClose={() => setEvo(null)} labelledBy="pred-evo-title">
+            <h3 id="pred-evo-title" className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
               Evolução das predições
             </h3>
             {evo.length === 0 ? (
@@ -720,8 +735,7 @@ function RacePredictorCard({ todayLoad }) {
                 fechar
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </Card>
   );

@@ -24,6 +24,8 @@
   --orange-soft: rgba(255, 93, 31, .15);
   --red-soft: rgba(248, 113, 113, .15);
   --focus: #7cc7ff;
+  /* véu por trás de modais/bottom sheets */
+  --overlay: rgba(5, 8, 12, .72);
   --radius-card: 12px;
   --radius-pill: 999px;
 }
@@ -47,6 +49,14 @@
   --orange-soft: rgba(224, 78, 18, .12);
   --red-soft: rgba(220, 38, 38, .12);
   --focus: #0b63c5;
+  --overlay: rgba(20, 28, 40, .42);
+}
+
+/* clip (não hidden): mantém sticky/fixed a funcionar; evita scroll lateral
+   causado por gráficos com labels longas em ecrãs estreitos */
+html,
+body {
+  overflow-x: clip;
 }
 
 body {

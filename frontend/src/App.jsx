@@ -60,18 +60,18 @@ export default function App() {
   if (SUPABASE_ENABLED && !user) return <LoginScreen />;
 
   const supabaseBadge = user ? (
-    <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: "rgba(74,222,128,.15)", color: C.green }}>
+    <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.greenSoft, color: C.green }}>
       ● {user.email}
     </span>
   ) : null;
 
   const badge =
     mode === "backend" ? (
-      <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: "rgba(74,222,128,.15)", color: C.green }}>
+      <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.greenSoft, color: C.green }}>
         ● backend conectado
       </span>
     ) : (
-      <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: "rgba(0,180,179,.15)", color: C.teal }}>
+      <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.tealSoft, color: C.teal }}>
         ● modo local (navegador)
       </span>
     );
@@ -174,7 +174,7 @@ export default function App() {
             className="rounded-lg px-4 py-2 text-sm font-medium transition-colors"
             style={{
               background: tab === t.id ? C.teal : C.card,
-              color: tab === t.id ? "#04141a" : C.muted,
+              color: tab === t.id ? C.accentInk : C.muted,
               border: `1px solid ${tab === t.id ? C.teal : C.border}`,
             }}
           >
@@ -230,7 +230,7 @@ export default function App() {
 }
 
 function TabIcon({ id, active }) {
-  const stroke = active ? "#00b4b3" : "#7a8290";
+  const stroke = active ? C.teal : C.muted;
   const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", stroke };
   switch (id) {
     case "overview":

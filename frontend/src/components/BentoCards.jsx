@@ -247,7 +247,7 @@ export function RaceCountdownCard({ refreshKey }) {
         )}
         <div className="grid gap-2 sm:grid-cols-2">
           <input
-            className="rounded-lg px-2.5 py-1.5 text-xs"
+            className="rounded-lg px-2.5 py-1.5 text-base sm:text-xs"
             placeholder="Nome (ex.: Berlim)"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -255,13 +255,13 @@ export function RaceCountdownCard({ refreshKey }) {
           />
           <input
             type="date"
-            className="rounded-lg px-2.5 py-1.5 text-xs"
+            className="rounded-lg px-2.5 py-1.5 text-base sm:text-xs"
             value={form.date}
             onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
             style={{ ...inputStyle, accentColor: C.teal }}
           />
           <input
-            className="rounded-lg px-2.5 py-1.5 text-xs"
+            className="rounded-lg px-2.5 py-1.5 text-base sm:text-xs"
             placeholder="Distância (km)"
             inputMode="decimal"
             value={form.km}

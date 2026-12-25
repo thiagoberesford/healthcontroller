@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { C, axisProps, tickInterval, tooltipStyle } from "../theme.js";
 import { MAP_ATTRIBUTION, mapTiles } from "../lib/mapTiles.js";
+import { Modal } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import {
   TYPE_LABEL,
@@ -62,10 +63,10 @@ function MapCard({ polyline }) {
    Sem dados, o painel não é renderizado — treino indoor não tem GPS/potência. */
 function SeriesPanel({ title, note, children }) {
   return (
-    <div className="rounded-xl p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+    <div className="rounded-xl p-3" style={{ background: C.card2 }}>
       <h3 className="mb-1 px-1 text-xs font-semibold" style={{ color: C.text }}>{title}</h3>
       {note && (
-        <p className="mb-1 px-1 text-[10px]" style={{ color: C.muted }}>{note}</p>
+        <p className="mb-1 px-1 text-[11px]" style={{ color: C.muted }}>{note}</p>
       )}
       {children}
     </div>
@@ -475,32 +476,22 @@ export default function ActivityDetail({ activity, onClose }) {
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-8"
-      style={{ background: "rgba(5,8,12,.7)", backdropFilter: "blur(4px)" }}
-      onClick={onClose}
-    >
-      <div
-        className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto max-w-4xl rounded-2xl p-5 sm:p-6"
-        style={{ background: C.card, border: `1px solid ${C.border}` }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full sm:hidden" style={{ background: C.border }} />
+    <Modal onClose={onClose} labelledBy="activity-title">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold" style={{ color: C.text }}>
+            <h2 id="activity-title" className="text-lg font-bold" style={{ color: C.text }}>
               {a.name || TYPE_LABEL[a.type] || "Atividade"}
             </h2>
             <div className="mt-1 flex items-center gap-2 text-xs" style={{ color: C.muted }}>
               <span
-                className="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase"
+                className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
                 style={{ background: C.card2, color: TYPE_COLOR[a.type] || C.muted }}
               >
                 {TYPE_LABEL[a.type] || a.type}
               </span>
               <span>{fmtDate(a.start)}</span>
               {a.source === "suunto" && (
-                <span className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ background: C.card2, color: C.orange }}>
+                <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: C.card2, color: C.orange }}>
                   Suunto
                 </span>
               )}
@@ -512,12 +503,12 @@ export default function ActivityDetail({ activity, onClose }) {
                     key={i}
                     className="rounded-full px-2.5 py-1 text-[11px]"
                     style={{
-                      background: "rgba(74,222,128,.12)",
+                      background: C.greenSoft,
                       color: g.status === "active" ? C.green : C.muted,
                       border: `1px solid ${C.border}`,
                     }}
                   >
-                    {g.type === "Shoes" ? "👟 " : ""}
+                    {g.type === "Shoes" ? "Ténis · " : ""}
                     {g.name}
                     {g.status === "active" ? " · ativo" : ""}
                   </span>
@@ -536,13 +527,13 @@ export default function ActivityDetail({ activity, onClose }) {
 
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {metrics.map((m) => (
-            <div key={m.label} className="rounded-xl p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
-              <div className="text-[10px] uppercase tracking-wide" style={{ color: C.muted }}>
+            <div key={m.label} className="rounded-xl p-3" style={{ background: C.card2 }}>
+              <div className="text-[11px]" style={{ color: C.muted }}>
                 {m.label}
               </div>
               <div className="mt-1 flex items-baseline gap-1">
                 <span className="text-xl font-bold" style={{ color: C.text }}>{m.value}</span>
-                {m.unit && <span className="text-[10px]" style={{ color: C.muted }}>{m.unit}</span>}
+                {m.unit && <span className="text-[11px]" style={{ color: C.muted }}>{m.unit}</span>}
               </div>
             </div>
           ))}
@@ -564,14 +555,14 @@ export default function ActivityDetail({ activity, onClose }) {
                 </option>
               ))}
             </select>
-            <span className="text-[10px]" style={{ color: C.muted }}>
+            <span className="text-[11px]" style={{ color: C.muted }}>
               conta para o desgaste do par
             </span>
           </div>
         )}
 
         {/* RPE / feeling pós-treino (à Suunto Feeling) */}
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>          <span className="text-xs font-semibold" style={{ color: C.text }}>
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl p-3" style={{ background: C.card2 }}>          <span className="text-xs font-semibold" style={{ color: C.text }}>
             Esforço (RPE 1-10):
           </span>
           <select
@@ -596,12 +587,12 @@ export default function ActivityDetail({ activity, onClose }) {
         </div>
 
         {isStrength && (
-          <div className="mb-5 rounded-xl p-4" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+          <div className="mb-5 rounded-xl p-4" style={{ background: C.card2 }}>
             <h3 className="mb-2 text-xs font-semibold" style={{ color: C.text }}>
               Rotina de força
             </h3>
             {lastStrength.length > 0 && strengthRows?.length === 0 && (
-              <p className="mb-2 text-[10px]" style={{ color: C.muted }}>
+              <p className="mb-2 text-[11px]" style={{ color: C.muted }}>
                 Última vez: {lastStrength.map((r) => `${r.exercise} ${r.sets}x${r.reps}${r.weight_kg ? ` @ ${r.weight_kg}kg` : ""}`).join(" · ")}
               </p>
             )}
@@ -651,8 +642,8 @@ export default function ActivityDetail({ activity, onClose }) {
                   />
                   <button
                     onClick={() => saveStrengthRow(row, idx)}
-                    className="rounded-lg px-2 py-1 text-[10px] font-semibold"
-                    style={{ background: C.teal, color: "#04141a" }}
+                    className="rounded-lg px-2 py-1 text-[11px] font-semibold"
+                    style={{ background: C.teal, color: C.accentInk }}
                   >
                     guardar
                   </button>
@@ -692,7 +683,7 @@ export default function ActivityDetail({ activity, onClose }) {
               <div className="overflow-x-auto rounded-xl" style={{ border: `1px solid ${C.border}` }}>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs uppercase" style={{ color: C.muted, background: C.card2 }}>
+                    <tr className="text-left text-xs" style={{ color: C.muted, background: C.card2 }}>
                       <th className="px-3 py-2">Split</th>
                       <th className="px-3 py-2">Ritmo</th>
                       <th className="px-3 py-2">Desvio</th>
@@ -830,7 +821,7 @@ export default function ActivityDetail({ activity, onClose }) {
 
             <div className="grid gap-5 lg:grid-cols-2">
               {hrChart.length > 1 && (
-                <div className="rounded-xl p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+                <div className="rounded-xl p-3" style={{ background: C.card2 }}>
                   <h3 className="mb-2 px-1 text-xs font-semibold" style={{ color: C.text }}>
                     FC no tempo {hrAvg && `(média ${hrAvg} bpm)`}
                   </h3>
@@ -854,7 +845,7 @@ export default function ActivityDetail({ activity, onClose }) {
               )}
 
               {structure && (
-                <div className="rounded-xl p-4" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+                <div className="rounded-xl p-4" style={{ background: C.card2 }}>
                   <h3 className="mb-3 px-1 text-xs font-semibold" style={{ color: C.text }}>
                     Estrutura do treino
                   </h3>
@@ -876,14 +867,14 @@ export default function ActivityDetail({ activity, onClose }) {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-2 px-1 text-[10px]" style={{ color: C.muted }}>
+                  <p className="mt-2 px-1 text-[11px]" style={{ color: C.muted }}>
                     heurística sobre o ritmo (bins de 10s) — valores aproximados
                   </p>
                 </div>
               )}
 
               {zones.length > 0 && (
-                <div className="rounded-xl p-4" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+                <div className="rounded-xl p-4" style={{ background: C.card2 }}>
                   <h3 className="mb-3 px-1 text-xs font-semibold" style={{ color: C.text }}>
                     Tempo por zona de FC
                   </h3>
@@ -910,7 +901,6 @@ export default function ActivityDetail({ activity, onClose }) {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

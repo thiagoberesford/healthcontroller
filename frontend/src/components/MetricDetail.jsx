@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { C, axisProps, tooltipStyle, tickInterval } from "../theme.js";
+import { Modal } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
 
@@ -172,20 +173,10 @@ export default function MetricDetail({ metric, onClose }) {
   }, [series, cmpSeries, cmp]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-8"
-      style={{ background: "rgba(5,8,12,.6)", backdropFilter: "blur(4px)" }}
-      onClick={onClose}
-    >
-      <div
-        className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto max-w-4xl rounded-2xl p-5 sm:p-6"
-        style={{ background: C.card, border: `1px solid ${C.border}` }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full sm:hidden" style={{ background: C.border }} />
+    <Modal onClose={onClose} labelledBy="metric-title">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold" style={{ color: C.text }}>
+            <h2 id="metric-title" className="text-lg font-bold" style={{ color: C.text }}>
               {metric.title}
               {cmp ? ` vs. ${cmp.label}` : ""}
             </h2>
@@ -261,16 +252,16 @@ export default function MetricDetail({ metric, onClose }) {
               <div
                 key={s.label}
                 className="rounded-xl p-3"
-                style={{ background: C.card2, border: `1px solid ${C.border}` }}
+                style={{ background: C.card2 }}
               >
-                <div className="text-[10px] uppercase tracking-wide" style={{ color: C.muted }}>
+                <div className="text-[11px]" style={{ color: C.muted }}>
                   {s.label}
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
                   <span className="text-xl font-bold" style={{ color: metric.color }}>
                     {s.value}
                   </span>
-                  <span className="text-[10px]" style={{ color: C.muted }}>
+                  <span className="text-[11px]" style={{ color: C.muted }}>
                     {metric.unit}
                   </span>
                 </div>
@@ -321,7 +312,6 @@ export default function MetricDetail({ metric, onClose }) {
             Sem dados suficientes.
           </p>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }
