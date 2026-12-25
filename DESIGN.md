@@ -904,3 +904,18 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   `newassets.hcaptcha.com` — sem isto o widget renderiza mas fica em branco).
 - Verificado em produção: deploy Pages success, bundle novo 200 com a sitekey
   inlined e CSP novo no HTML servido.
+
+## 34. Reset de password (2026-12-25) — Site URL + fluxo recovery na app
+
+- O email de reset do Supabase usa o **Site URL** do projeto; estava
+  `http://localhost:3000` (dev) e o link partia para localhost. Em produção tem
+  de ser `https://thiagoberesford.github.io/healthcontroller/` com esse URL na
+  allow list de Redirect URLs (alteração no dashboard; a Management API recusou
+  o PATCH porque o access token não tem scope `auth_config_write` — de propósito).
+- A app usa `detectSessionInUrl: false`, por isso o link
+  `#access_token=...&type=recovery` é tratado manualmente: `sbHandleRecoveryHash()`
+  faz `setSession` e limpa o hash do URL (tokens não ficam no histórico/referrer);
+  se a sessão de recovery ficar ativa, o `LoginScreen` mostra o ecrã "Nova
+  password" (`sbUpdatePassword` → `updateUser`), faz signOut e volta ao login.
+- Verificado: deploy success, bundle novo com o código de recovery; hash com
+  token inválido não mostra o formulário (comportamento correto).
