@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { computeTotals } from "./foodParser";
 
 export const API_BASE = import.meta.env.VITE_API_BASE || null;
+const API_TOKEN = import.meta.env.VITE_API_TOKEN || "";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || null;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || null;
@@ -11,12 +12,69 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || null;
 let sbClient = null;
 const supabase = () => {
   if (!sbClient && SUPABASE_URL && SUPABASE_ANON_KEY) {
-    sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        // login é só password (PKCE): não há tokens no URL fragment
+        detectSessionInUrl: false,
+        autoRefreshToken: true,
+      },
+    });
   }
   return sbClient;
 };
 
 export const SUPABASE_ENABLED = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+/* só aceitamos backend local em http://localhost/127.0.0.1 ou https (nunca outro host) */
+function apiBaseOk() {
+  if (!API_BASE) return !!import.meta.env.DEV; // em dev o proxy /api é same-origin
+  try {
+    const u = new URL(API_BASE);
+    if (u.protocol === "https:") return true;
+    return u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1");
+  } catch {
+    return false;
+  }
+}
+
+/* buckets de fotos são privados: getPublicUrl já não serve — signed URL de 7 dias */
+async function signedUrl(bucket, path, expiresSec = 7 * 24 * 3600) {
+  const sb = supabase();
+  if (!sb || !path) return null;
+  try {
+    const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, expiresSec);
+    return error ? null : data.signedUrl;
+  } catch {
+    return null;
+  }
+}
+
+/* photo_url guardado pode ser URL pública antiga (bucket público) ou path novo */
+async function shoePhotoUrl(photo_url) {
+  if (!photo_url) return null;
+  if (/^https?:\/\//.test(photo_url)) {
+    const m = photo_url.match(/\/storage\/v1\/object\/public\/shoes\/(.+)$/);
+    return m ? signedUrl("shoes", decodeURIComponent(m[1])) : null;
+  }
+  return signedUrl("shoes", photo_url);
+}
+
+/* fetch ao backend local sempre com o token partilhado (BACKEND_API_TOKEN no backend) */
+async function backendFetch(path, opts = {}) {
+  if (!apiBaseOk()) return null;
+  try {
+    return await fetch(`${API_BASE || ""}${path}`, {
+      ...opts,
+      headers: {
+        ...(opts.headers || {}),
+        ...(API_TOKEN ? { Authorization: `Bearer ${API_TOKEN}` } : {}),
+      },
+    });
+  } catch {
+    return null;
+  }
+}
 
 async function safeText(ctx) {
   try {
@@ -84,7 +142,7 @@ export const api = {
   mode: "local",
 
   async probe() {
-    if (!API_BASE && !import.meta.env.DEV) {
+    if (!apiBaseOk()) {
       this.mode = "local";
       return false;
     }
@@ -166,12 +224,12 @@ export const api = {
     // 2) fallback: backend local (dev) ou o que o determinista apanhou
     if (this.mode === "backend" && !det.items.length) {
       try {
-        const r = await fetch(`${API_BASE || ""}/api/parse-meal`, {
+        const r = await backendFetch("/api/parse-meal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text }),
         });
-        if (r.ok) return await r.json();
+        if (r?.ok) return await r.json();
       } catch (e) {}
     }
     return wrap(det.items, det.unknown);
@@ -251,8 +309,8 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const r = await fetch(`${API_BASE || ""}/api/meals`);
-        if (r.ok) return await r.json();
+        const r = await backendFetch("/api/meals");
+        if (r?.ok) return await r.json();
       } catch (e) {}
     }
     return loadLocal().meals;
@@ -292,12 +350,12 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const r = await fetch(`${API_BASE || ""}/api/meals`, {
+        const r = await backendFetch("/api/meals", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text }),
         });
-        if (r.ok) return await r.json();
+        if (r?.ok) return await r.json();
       } catch (e) {}
     }
     const db = loadLocal();
@@ -324,8 +382,8 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const r = await fetch(`${API_BASE || ""}/api/meals/${id}`, { method: "DELETE" });
-        if (r.ok) return;
+        const r = await backendFetch(`/api/meals/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (r?.ok) return;
       } catch (e) {}
     }
     const db = loadLocal();
@@ -348,8 +406,8 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const r = await fetch(`${API_BASE || ""}/api/body`);
-        if (r.ok) {
+        const r = await backendFetch("/api/body");
+        if (r?.ok) {
           const rows = await r.json();
           return rows.map((b) => ({
             date: b.date,
@@ -391,12 +449,12 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const r = await fetch(`${API_BASE || ""}/api/body`, {
+        const r = await backendFetch("/api/body", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ date: row.date, ...m }),
         });
-        if (r.ok) return await r.json();
+        if (r?.ok) return await r.json();
       } catch (e) {}
     }
     const db = loadLocal();
@@ -428,9 +486,9 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const q = start && end ? `?start=${start}&end=${end}` : "";
-        const r = await fetch(`${API_BASE || ""}/api/garmin/activities${q}`);
-        if (r.ok) return (await r.json()).activities;
+        const q = start && end ? `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}` : "";
+        const r = await backendFetch(`/api/garmin/activities${q}`);
+        if (r?.ok) return (await r.json()).activities;
       } catch (e) {}
     }
     return loadLocal().activities || [];
@@ -469,9 +527,9 @@ export const api = {
     }
     if (this.mode === "backend") {
       try {
-        const q = start && end ? `?start=${start}&end=${end}` : "";
-        const r = await fetch(`${API_BASE || ""}/api/garmin/daily${q}`);
-        if (r.ok) return (await r.json()).daily;
+        const q = start && end ? `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}` : "";
+        const r = await backendFetch(`/api/garmin/daily${q}`);
+        if (r?.ok) return (await r.json()).daily;
       } catch (e) {}
     }
     return [];
@@ -535,7 +593,12 @@ export const api = {
         .select("*")
         .order("created_at", { ascending: true });
       if (error) return [];
-      return data || [];
+      return Promise.all(
+        (data || []).map(async (row) => ({
+          ...row,
+          photo_url: (await shoePhotoUrl(row.photo_url)) || null,
+        })),
+      );
     } catch (e) {
       return [];
     }
@@ -658,9 +721,8 @@ export const api = {
         upsert: false,
       });
       if (error) return null;
-      const { data } = sb.storage.from("shoes").getPublicUrl(path);
-      const saved = await this.updateShoe(shoeId, { photo_url: data.publicUrl });
-      return saved;
+      const saved = await this.updateShoe(shoeId, { photo_url: path });
+      return saved ? { ...saved, photo_url: await signedUrl("shoes", path) } : null;
     } catch (e) {
       return null;
     }
@@ -927,7 +989,14 @@ export const api = {
         const { data, error } = await sb
           .from("activity_details")
           .select("source,source_key,data->polyline")
-          .or(chunk.map((k) => `and(source.eq.${k[0]},source_key.eq.${k[1]})`).join(","));
+          .or(
+            chunk
+              .map((k) => {
+                const q = (v) => `"${String(v).replaceAll('"', '""')}"`;
+                return `and(source.eq.${q(k[0])},source_key.eq.${q(k[1])})`;
+              })
+              .join(","),
+          );
         if (!error && data) out.push(...data.map((r) => ({ key: r.source_key, polyline: r.polyline || [] })));
       }
       return out;
@@ -1353,8 +1422,7 @@ export const api = {
         upsert: false,
       });
       if (error) return null;
-      const { data } = sb.storage.from("progress-photos").getPublicUrl(path);
-      return { path, url: data.publicUrl };
+      return { path, url: await signedUrl("progress-photos", path) };
     } catch (e) {
       return null;
     }
@@ -1370,12 +1438,12 @@ export const api = {
         .from("progress-photos")
         .list(uid, { limit: 300, sortBy: { column: "created_at", order: "desc" } });
       if (error) return [];
-      return (data || [])
+      const listed = (data || [])
         .filter((f) => f.name !== ".emptyFolderPlaceholder")
-        .map((f) => {
-          const { data: pub } = sb.storage.from("progress-photos").getPublicUrl(`${uid}/${f.name}`);
-          return { path: `${uid}/${f.name}`, url: pub.publicUrl, created_at: f.created_at };
-        });
+        .map((f) => ({ path: `${uid}/${f.name}`, name: f.name, created_at: f.created_at }));
+      return Promise.all(
+        listed.map(async (f) => ({ ...f, url: await signedUrl("progress-photos", f.path) })),
+      );
     } catch (e) {
       return [];
     }
@@ -1384,6 +1452,8 @@ export const api = {
   async deleteProgressPhoto(path) {
     const sb = supabase();
     if (!sb || !path) return false;
+    const uid = await this._uid();
+    if (!uid || !path.startsWith(`${uid}/`)) return false; // nunca apagar fora da própria pasta
     try {
       const { error } = await sb.storage.from("progress-photos").remove([path]);
       return !error;

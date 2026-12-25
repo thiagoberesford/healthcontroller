@@ -55,8 +55,10 @@ export function downloadFile(filename, text, mime = "application/json") {
 const csvCell = (v) => {
   if (v == null) return "";
   if (typeof v === "object") return `"${JSON.stringify(v).replaceAll('"', '""')}"`;
-  const s = String(v);
-  return /[",\n;]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  let s = String(v);
+  // neutraliza fórmulas ao abrir o CSV no Excel/LibreOffice (=cmd, +, -, @, tab, CR)
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[\",\n;]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
 export function toCsv(rows) {

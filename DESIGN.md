@@ -814,3 +814,53 @@ O wrapper do botão da roda dentada no topbar tinha `background: var(--bg)`
 (para a linha da pista parar no botão) e lia-se como um quadrado escuro à
 volta do ícone. Passou a transparente — o botão é só o ícone; quando o menu abre, o próprio botão ganha `var(--glass-strong)` (estado ativo). As pills
 de navegação mantêm o fundo opaco porque têm texto por cima da pista.
+
+## 31. Security hardening (2026-12-25) — auditoria completa + correções
+
+Auditoria de segurança ao repo inteiro (frontend, backend local, edge functions,
+migrations/RLS, storage, CI). Achados graves e respetivas correções aplicadas:
+
+- **RLS aberto (`using (true)` em 25 tabelas)**: qualquer conta registada lia e
+  escrevia todos os dados de saúde. Nova migração `20261230000000_rls_owner_only.sql`:
+  tabela `allowed_users` (RLS sem policies, só service role) + função
+  `is_allowed()` (security definer) e todas as policies reescritas para
+  `using/with check = public.is_allowed()`. Bootstrap mete o primeiro user registado.
+  Aplicada em producao via `supabase db push` e verificada (40 policies qual,
+  25 with_check, buckets privados).
+- **Buckets de fotos públicos**: `shoes` e `progress-photos` eram `public=true`
+  (leitura sem auth com o URL). Passaram a privados; frontend usa
+  `createSignedUrl` (7 dias) em vez de `getPublicUrl`; `deleteProgressPhoto` só
+  aceita paths dentro da pasta do próprio uid; `listShoes` re-assina `photo_url`.
+- **Edge functions sem verificação de JWT**: `coach-chat` e `parse-meal` aceitavam
+  qualquer `Bearer x` e gastavam a chave Mistral. Agora validam o token em
+  `/auth/v1/user` (equivalente a `auth.getUser`), rate limit em memória
+  (20/30 por min), cap de body (100 kB), histórico do coach validado
+  (roles user/assistant, 2000 chars), argumentos das tools sanitizados
+  (`safeDate`/`safeWord`/valores PostgREST entre aspas) e `_debug`/detalhes de
+  upstream removidos das respostas.
+- **Backend local sem auth + CORS `*`**: qualquer site no browser podia ler
+  tudo (drive-by). Agora todas as rotas (menos `/api/health`) exigem
+  `Authorization: Bearer $BACKEND_API_TOKEN` (fail-closed se não configurado),
+  CORS restrito às origens do projeto, `/docs` e `/redoc` desligados,
+  `days` no sync limitado a 1–90, erros 502 genéricos (detalhe só no log),
+  `MealParseRequest.text` capado a 2000 chars, ranges no `BodyMeasurement`,
+  storage JSON com lock + escrita atómica, perms 0700 em `data/` e
+  `~/.garminconnect`, e bug `NameError` no `login_and_sync` corrigido.
+  Frontend: `backendFetch` só aceita API_BASE localhost/https e envia
+  `VITE_API_TOKEN`; `encodeURIComponent` nos query params; filtros `.or()`
+  entre aspas.
+- **Frontend**: CSP via meta (GitHub Pages não manda headers) — `script-src
+  'self'` (script inline do reload-guard passou para `public/reload-guard.js`),
+  `object-src 'none'`, connect/img só aos hosts usados (supabase.co, wger.de,
+  arcgisonline, localhost); `createClient` com `detectSessionInUrl: false`;
+  export CSV neutraliza fórmulas (`= + - @`).
+- **Verificado limpo**: sem service_role key em ficheiros tracked, `.env` nunca
+  commitado (só `.env.example` e `.env.production` com a publishable key pública),
+  sem XSS sinks (nada de innerHTML/dangerouslySetInnerHTML/eval), import CSV/JSON
+  sem prototype pollution, SQL sempre parameterizado, sem SSRF, sem shell=True,
+  `npm audit` 0 vulnerabilidades, CORS das edge functions default-deny.
+
+Recomendações externas ao código: desativar sign-ups no dashboard do Supabase
+(RLS já o neutraliza, mas evita contas-lixo), rodar `BACKEND_API_TOKEN` novo
+(`openssl rand -hex 32`) em `backend/.env` + `VITE_API_TOKEN` no `frontend/.env`,
+e considerar rodar as edge functions com `verify_jwt = true` no config.

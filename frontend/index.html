@@ -12,30 +12,16 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Health Controller</title>
+    <!-- CSP (GitHub Pages não manda headers): script só nosso, sem inline;
+       ligamos só aos hosts que a app usa de facto -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://server.arcgisonline.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://wger.de http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"
+    />
   </head>
   <body>
     <div id="root"></div>
-    <script>
-      /* O GitHub Pages serve este HTML com cache (max-age=600) e os assets com
-         hash antigo dão 404 após cada deploy. Se o bundle falhar a carregar
-         (HTML em cache a referenciar hash inexistente), faz um reload único —
-         o pedido novo traz o HTML atual. */
-      (function () {
-        var reloaded = false;
-        try { reloaded = sessionStorage.getItem("hc-reloaded") === "1"; } catch (e) {}
-        window.addEventListener(
-          "error",
-          function (e) {
-            if (reloaded) return;
-            if (e && e.target && e.target.tagName === "SCRIPT") {
-              try { sessionStorage.setItem("hc-reloaded", "1"); } catch (err) {}
-              location.reload();
-            }
-          },
-          true,
-        );
-      })();
-    </script>
+    <script src="%BASE_URL%reload-guard.js"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
