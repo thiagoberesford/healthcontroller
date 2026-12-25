@@ -763,9 +763,17 @@ def main() -> None:
         except Exception as ex:
             print(f"  treinus: falhou ({str(ex)[:80]}) — a ignorar")
         try:
-            # camada analítica: CTL/ATL/TSB, readiness, banda HRV, predições
+            # camada analítica: CTL/ATL/TSB, readiness, banda HRV, predições.
+            # O parser do training_load_sync só conhece --days: com --since ou
+            # --dry-run na linha de comando saía com SystemExit(2) e o passo era
+            # saltado em silêncio (o except SystemExit escondia-o).
             from training_load_sync import main as training_load_main
-            training_load_main()
+            argv = sys.argv
+            sys.argv = argv[:1]
+            try:
+                training_load_main()
+            finally:
+                sys.argv = argv
         except SystemExit:
             pass
         except Exception as ex:
