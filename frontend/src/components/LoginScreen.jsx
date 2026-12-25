@@ -1,18 +1,47 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Card } from "./ui.jsx";
 import { C } from "../theme.js";
 import { sbSignIn } from "../lib/api.js";
+
+/* sitekey pública do hCaptcha (VITE_HCAPTCHA_SITEKEY) — se não estiver definida,
+   o login funciona sem captcha (o projeto pode não ter Captcha protection ativo) */
+const HC_SITEKEY = import.meta.env.VITE_HCAPTCHA_SITEKEY || "";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
+  const widgetRef = useRef(null);
+
+  /* carrega o script do hCaptcha uma vez (só quando há sitekey) */
+  useEffect(() => {
+    if (!HC_SITEKEY || document.getElementById("hcaptcha-script")) return;
+    const s = document.createElement("script");
+    s.id = "hcaptcha-script";
+    s.src = "https://js.hcaptcha.com/1/api.js";
+    s.async = true;
+    s.defer = true;
+    document.head.appendChild(s);
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
     setError(null);
-    const msg = await sbSignIn(email.trim(), password);
-    if (msg) setError(msg);
+    /* token resolvido no widget (modo checkbox explícito) */
+    const token =
+      HC_SITEKEY && widgetRef.current
+        ? widgetRef.current.querySelector('[name="h-captcha-response"]')?.value || ""
+        : "";
+    if (HC_SITEKEY && !token) {
+      setError("confirma o captcha");
+      return;
+    }
+    const msg = await sbSignIn(email.trim(), password, token);
+    if (msg) {
+      setError(msg);
+      // o token é de uso único: limpa o widget para nova tentativa
+      try { window.hcaptcha?.reset(); } catch {}
+    }
   };
 
   const inputStyle = { background: C.card2, border: `1px solid ${C.border}`, color: C.text };
@@ -45,6 +74,9 @@ export default function LoginScreen() {
             className="w-full rounded-lg px-3 py-2 text-sm outline-none"
             style={inputStyle}
           />
+          {HC_SITEKEY && (
+            <div ref={widgetRef} className="h-captcha" data-sitekey={HC_SITEKEY} />
+          )}
           {error && (
             <p className="text-xs" style={{ color: C.red }}>
               {error}

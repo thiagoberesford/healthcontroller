@@ -85,9 +85,14 @@ async function safeText(ctx) {
   }
 }
 
-export async function sbSignIn(email, password) {
+export async function sbSignIn(email, password, captchaToken) {
   const sb = supabase();
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const { error } = await sb.auth.signInWithPassword({
+    email,
+    password,
+    // hCaptcha (Attack Protection do projeto): token resolvido no widget de login
+    ...(captchaToken ? { options: { captchaToken } } : {}),
+  });
   return error ? error.message : null;
 }
 

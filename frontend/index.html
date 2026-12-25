@@ -16,7 +16,7 @@
        ligamos só aos hosts que a app usa de facto -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://server.arcgisonline.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://wger.de http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"
+      content="default-src 'self'; script-src 'self' https://js.hcaptcha.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://server.arcgisonline.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://wger.de https://hcaptcha.com https://api.hcaptcha.com http://localhost:* http://127.0.0.1:*; frame-src https://newassets.hcaptcha.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"
     />
   </head>
   <body>
