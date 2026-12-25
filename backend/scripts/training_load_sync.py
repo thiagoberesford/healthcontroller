@@ -43,6 +43,13 @@ W = {"sleep": 0.25, "hrv": 0.25, "tsb": 0.25, "acute": 0.25}
 DIST_PR = {"pred_5k": ("5 km", 5.0), "pred_10k": ("10 km", 10.0),
            "pred_half": ("meia maratona", 21.1), "pred_mara": ("maratona", 42.2)}
 
+# treinos "duros" (a trocar por um fácil quando a prontidão está baixa);
+# o Treinus não traz tipo estruturado — classificamos pelo texto
+HARD_WORDS = ("interval", "intervalos", "limiar", "threshold", "tempo run",
+              "ritmo", "longo", "long run", "fartlek", "progressivo",
+              "series", "repeti", "prova", "subida")
+READINESS_SUGGEST_BELOW = 50
+
 
 def clamp(v, lo, hi):
     return max(lo, min(hi, v))
@@ -53,6 +60,68 @@ def trimp(duration_s, avg_hr, hr_rest):
         return 0.0
     hfr = clamp((avg_hr - hr_rest) / (HR_MAX - hr_rest), 0.0, 1.0)
     return (duration_s / 60.0) * hfr * 0.64 * math.exp(1.92 * hfr)
+
+
+def _plain(s: str) -> str:
+    import unicodedata
+    return "".join(
+        c for c in unicodedata.normalize("NFD", str(s or "").lower())
+        if unicodedata.category(c) != "Mn"
+    )
+
+
+def is_hard_workout(name: str, briefing: str = "") -> bool:
+    """Treino duro por palavra-chave no início de um termo do texto."""
+    import re
+    text = _plain(f"{name} {briefing}")
+    return any(re.search(rf"\b{re.escape(_plain(w))}", text) for w in HARD_WORDS)
+
+
+def suggest_easy_swap(conn, today_row: dict) -> int:
+    """Prontidão baixa + treino duro hoje -> sugere troca por um fácil.
+
+    Escreve em planned_overrides com suggested=true (a UI mostra um badge no
+    cartão do plano). NUNCA empurra nada para o relógio: o fluxo "→ relógio"
+    continua a ser um clique manual.
+    """
+    readiness = today_row.get("readiness")
+    with conn.cursor() as cur:
+        # sugestões de dias passados deixam de fazer sentido
+        cur.execute(
+            "delete from public.planned_overrides "
+            "where suggested and new_date < current_date"
+        )
+        stale = cur.rowcount
+        inserted = 0
+        if readiness is not None and readiness < READINESS_SUGGEST_BELOW:
+            # só treinos de hoje ainda sem override (remarcação manual manda)
+            cur.execute(
+                """
+                select p.id, p.name, coalesce(p.data->>'briefing', '')
+                from public.planned_workouts p
+                left join public.planned_overrides o on o.id = p.id
+                where p.source = 'treinus' and p.date = current_date
+                  and o.id is null
+                """
+            )
+            for pid, name, briefing in cur.fetchall():
+                if not is_hard_workout(name, briefing):
+                    continue
+                cur.execute(
+                    """
+                    insert into public.planned_overrides (id, new_date, suggested, reason)
+                    values (%s, current_date, true, %s)
+                    on conflict (id) do nothing
+                    """,
+                    (pid, f"prontidão {readiness} hoje — trocar o treino forte por um fácil"),
+                )
+                inserted += cur.rowcount
+                if inserted:
+                    print(f"  sugestão: trocar '{name}' por um fácil (prontidão {readiness})")
+    conn.commit()
+    if stale:
+        print(f"  sugestões antigas removidas: {stale}")
+    return inserted
 
 
 def main() -> None:
@@ -247,6 +316,12 @@ def main() -> None:
               f"CTL {today_row['ctl']} ATL {today_row['atl']} TSB {today_row['tsb']} "
               f"readiness {today_row.get('readiness')} "
               f"| pred 5k {today_row.get('pred_5k')}s 10k {today_row.get('pred_10k')}s")
+        try:
+            # automação: readiness baixa + treino duro -> sugestão de troca
+            suggest_easy_swap(conn, today_row)
+        except Exception as ex:
+            print(f"  sugestão de troca: falhou ({str(ex)[:80]}) — a ignorar")
+            conn.rollback()
 
 
 if __name__ == "__main__":

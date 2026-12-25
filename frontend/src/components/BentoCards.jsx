@@ -55,7 +55,7 @@ function CardTitle({ children, aside }) {
 export function PlanProgressCard({ refreshKey, onOpenTraining }) {
   const [planned, setPlanned] = useState(null);
   const [doneDates, setDoneDates] = useState(() => new Set());
-  const [suggestion, setSuggestion] = useState(null);
+  const [suggestions, setSuggestions] = useState([]);
 
   useEffect(() => {
     let alive = true;
@@ -63,10 +63,12 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
     Promise.all([
       api.listPlannedWorkouts(),
       api.listGarminActivities(addDays(today, -60), today),
-    ]).then(([pw, acts]) => {
+      api.listPlannedSuggestions(),
+    ]).then(([pw, acts, sug]) => {
       if (!alive) return;
       setPlanned(pw || []);
       setDoneDates(new Set((acts || []).map((a) => String(a.start).slice(0, 10))));
+      setSuggestions(sug || []);
     });
     return () => {
       alive = false;
@@ -103,6 +105,11 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
   }
 
   const pct = (stats.done / stats.total) * 100;
+  // sugestão do sync: mesmo id de um treino planeado => mostra o nome
+  const suggestion = suggestions.find((s) => (planned || []).some((p) => p.id === s.id)) || null;
+  const suggestionName = suggestion
+    ? (planned || []).find((p) => p.id === suggestion.id)?.name
+    : null;
 
   return (
     <Card className="p-5">
@@ -146,11 +153,11 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
       {suggestion && (
         <p
           className="mt-3 rounded-lg px-2.5 py-2 text-xs"
-          style={{ background: C.card2, color: C.text }}
+          style={{ background: C.orangeSoft, color: C.text }}
         >
           <span className="font-semibold" style={{ color: C.orange }}>sugestão: </span>
-          {suggestion.reason ||
-            "prontidão baixa hoje — trocar o treino forte por um fácil"}
+          {suggestionName ? `${suggestionName} → ` : ""}
+          {suggestion.reason || "prontidão baixa hoje — trocar o treino forte por um fácil"}
         </p>
       )}
     </Card>

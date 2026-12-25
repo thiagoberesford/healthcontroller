@@ -1054,8 +1054,18 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
                   )}
                 </span>
                 {p.done && (
-                  <span className="ml-2 text-xs font-semibold" style={{ color: C.green }}>
-                    feito{p.done_override ? " ✓" : ""}
+                  <span
+                    className="ml-2 text-xs font-semibold"
+                    style={{ color: p.done_auto ? C.teal : C.green }}
+                    title={
+                      p.done_auto
+                        ? "detetado pelo sync (treino Suunto no mesmo dia)"
+                        : p.done_override
+                          ? "marcado por ti"
+                          : "atividade no dia"
+                    }
+                  >
+                    feito{p.done_override && !p.done_auto ? " ✓" : ""}
                   </span>
                 )}
                 {!p.done && p.date < today && (

@@ -398,6 +398,104 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
     return [r for r in by_day.values() if r["date"]]
 
 
+def _plain(s: str) -> str:
+    """minúsculas sem acentos, para comparar nomes do Treinus com tipos."""
+    import unicodedata
+    return "".join(
+        c for c in unicodedata.normalize("NFD", str(s or "").lower())
+        if unicodedata.category(c) != "Mn"
+    )
+
+
+# o Treinus não traz um tipo utilizável ("Genre"?): classificamos pelo texto
+KIND_WORDS = (
+    ("swim", ("natacao", "nada", "piscina", "aguas abertas", "swim")),
+    ("bike", ("bici", "ciclismo", "rolo", "btt", "pedal")),
+    ("strength", ("ginasio", "forca", "musculacao", "core", "mobilidade")),
+    ("run", ("corrida", "rodagem", "regenerativo", "interval", "tempo", "limiar",
+             "longo", "fartlek", "progressivo", "prova", "trail", "pista")),
+)
+ACTIVITY_KIND = {
+    "running": "run", "trail_running": "run", "treadmill_running": "run",
+    "indoor_cycling": "bike", "cycling": "bike",
+    "swimming": "swim", "lap_swimming": "swim", "open_water_swimming": "swim",
+    "strength_training": "strength", "gym": "strength",
+}
+
+
+def _mentions(text: str, word: str) -> bool:
+    """Palavra no início de um termo ("alterNAda" não é natação)."""
+    import re
+    return re.search(rf"\b{re.escape(_plain(word))}", text) is not None
+
+
+def planned_kind(name: str, briefing: str = "") -> str | None:
+    text = _plain(f"{name} {briefing}")
+    for kind, words in KIND_WORDS:
+        if any(_mentions(text, w) for w in words):
+            return kind
+    return None
+
+
+def auto_match_planned(conn, workouts: list[dict], dry_run: bool = False) -> int:
+    """Marca como cumpridos os treinos planeados que o Suunto tem.
+
+    Regras (conservadoras, para nunca sobrepor decisões do utilizador):
+      - mesma data e tipo compatível;
+      - só onde planned_done ainda NÃO tem linha — um done=false manual
+        mantém-se (a automação só insere, nunca atualiza);
+      - cada atividade fecha no máximo um treino e vice-versa.
+    """
+    if not workouts:
+        return 0
+    dates = sorted({w["start"][:10] for w in workouts})
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            select p.id, p.date, p.name, coalesce(p.data->>'briefing', ''), d.done
+            from public.planned_workouts p
+            left join public.planned_done d on d.id = p.id
+            where p.source = 'treinus' and p.date = any(%s)
+            order by p.date
+            """,
+            (dates,),
+        )
+        planned = cur.fetchall()
+
+    by_date: dict[str, list] = {}
+    for pid, pdate, name, briefing, done in planned:
+        by_date.setdefault(str(pdate), []).append((pid, name, briefing, done))
+
+    matched: list[str] = []
+    used: set[str] = set()
+    for w in workouts:
+        day = w["start"][:10]
+        kind = ACTIVITY_KIND.get(w["type"])
+        for pid, name, briefing, done in by_date.get(day, []):
+            if pid in used or done is not None:
+                continue
+            pk = planned_kind(name, briefing)
+            if pk and kind and pk != kind:
+                continue
+            used.add(pid)
+            matched.append(pid)
+            print(f"  plano cumprido: {name} ({day}) ← {w['type']}")
+            break
+
+    if matched and not dry_run:
+        with conn.cursor() as cur:
+            cur.executemany(
+                """
+                insert into public.planned_done (id, done, auto)
+                values (%s, true, true)
+                on conflict (id) do nothing
+                """,
+                [(m,) for m in matched],
+            )
+        conn.commit()
+    return len(matched)
+
+
 def upsert(conn, workouts: list[dict], daily: list[dict]) -> None:
     with conn.cursor() as cur:
         cur.executemany(
@@ -553,6 +651,12 @@ def main() -> None:
         # commit ANTES das guias/Treinus: uma falha a jusante (ex. guia
         # sem data) não pode fazer rollback dos dados de hoje
         conn.commit()
+        try:
+            # automação: treino planeado cumprido (mesma data, tipo compatível)
+            auto_match_planned(conn, workouts, dry_run=args.dry_run)
+        except Exception as ex:
+            print(f"  plano (auto-match): falhou ({str(ex)[:80]}) — a ignorar")
+            conn.rollback()
         try:
             # treinos planeados (Treinus via SuuntoPlus Guides = o que está no relógio)
             from suunto_guides_sync import sync_guides

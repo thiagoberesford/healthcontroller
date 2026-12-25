@@ -821,19 +821,40 @@ export const api = {
           .eq("source", "treinus")
           .order("date", { ascending: true }),
         sb.from("planned_overrides").select("id,new_date"),
-        sb.from("planned_done").select("id,done"),
+        sb.from("planned_done").select("id,done,auto"),
       ]);
       if (error) return [];
       const overrides = {};
       for (const o of ov || []) overrides[o.id] = o.new_date;
       const doneOv = {};
-      for (const d of dn || []) doneOv[d.id] = d.done;
+      const doneAuto = {};
+      for (const d of dn || []) {
+        doneOv[d.id] = d.done;
+        doneAuto[d.id] = d.auto;
+      }
       return (data || []).map((p) => ({
         ...p,
         date: overrides[p.id] || p.date,
         rescheduled_from: overrides[p.id] ? p.date : null,
         done_override: p.id in doneOv ? doneOv[p.id] : null,
+        done_auto: doneAuto[p.id] ?? null,
       }));
+    } catch (e) {
+      return [];
+    }
+  },
+
+  /* Sugestões de troca do sync (readiness baixa + treino duro hoje). */
+  async listPlannedSuggestions() {
+    const sb = supabase();
+    if (!sb) return [];
+    try {
+      const { data, error } = await sb
+        .from("planned_overrides")
+        .select("id,new_date,suggested,reason")
+        .eq("suggested", true);
+      if (error) return [];
+      return data || [];
     } catch (e) {
       return [];
     }
@@ -848,7 +869,8 @@ export const api = {
       if (done === null) {
         await sb.from("planned_done").delete().eq("id", id);
       } else {
-        const { error } = await sb.from("planned_done").upsert({ id, done });
+        // auto:false -> passa a ser uma decisão manual (o sync não a altera)
+        const { error } = await sb.from("planned_done").upsert({ id, done, auto: false });
         if (error) return false;
       }
       return true;
