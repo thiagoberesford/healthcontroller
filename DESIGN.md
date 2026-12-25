@@ -812,6 +812,5 @@ A legenda por tipo saiu da coluna esquerda e ficou depois da grelha.
 
 O wrapper do botão da roda dentada no topbar tinha `background: var(--bg)`
 (para a linha da pista parar no botão) e lia-se como um quadrado escuro à
-volta do ícone. Passou a transparente — o botão é só o ícone; quando o menu
-de Abra, o próprio botão ganha `var(--glass-strong)` (estado ativo). As pills
+volta do ícone. Passou a transparente — o botão é só o ícone; quando o menu abre, o próprio botão ganha `var(--glass-strong)` (estado ativo). As pills
 de navegação mantêm o fundo opaco porque têm texto por cima da pista.
