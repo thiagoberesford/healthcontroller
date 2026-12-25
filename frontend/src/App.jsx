@@ -146,7 +146,7 @@ export default function App() {
     <>
       <div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} />
       <div
-        className="absolute right-0 top-10 z-50 w-64 rounded-xl p-2"
+        className="anim-pop absolute right-0 top-10 z-50 w-64 rounded-xl p-2"
         style={{
           background: C.pop,
           border: `1px solid ${C.glassBorder}`,
@@ -260,6 +260,7 @@ export default function App() {
           </p>
         </header>
 
+        <div key={tab} className="anim-rise">
         {tab === "overview" && (
           <OverviewTab
             meals={meals}
@@ -278,6 +279,7 @@ export default function App() {
           />
         )}
         {tab === "shoes" && <ShoesTab refreshKey={refreshKey} />}
+        </div>
 
         <footer className="mt-10 text-[11px]" style={{ color: C.muted }}>
           Treinos: arquivo Garmin (7 anos) + Suunto em direto · nutrição com LLM · plano Treinus ·

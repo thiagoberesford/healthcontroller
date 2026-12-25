@@ -9,10 +9,10 @@
 :root {
   /* base cinza/preto (dark por defeito, não demasiado escuro) — a pista
      laranja no fundo dá a cor; os cartões de vidro assentam por cima */
-  --bg: #131417;
-  --card: #1a1c21;
-  --card2: #22252b;
-  --border: #2c3038;
+  --bg: #0a0b0e;
+  --card: #121318;
+  --card2: #181a20;
+  --border: #23262d;
   --text: #eceff4;
   --muted: #9aa3b2;
 
@@ -68,8 +68,8 @@
   --grid-line: rgba(148, 163, 184, .1);
   --track: rgba(255, 255, 255, .06);
   /* pista de corrida do fundo: enchimento e linhas dos corredores */
-  --track-bg: rgba(251, 146, 60, .1);
-  --track-line: rgba(251, 146, 60, .45);
+  --track-bg: rgba(251, 146, 60, .08);
+  --track-line: rgba(251, 146, 60, .4);
   --track-line-soft: rgba(251, 146, 60, .22);
 
   /* camada de vidro: translúcido sobre o fundo azul com halos, blur 14px,
@@ -84,7 +84,7 @@
   --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
     inset 0 1px 0 rgba(255, 255, 255, .1);
   /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
-  --pop: rgba(22, 24, 29, .88);
+  --pop: rgba(15, 16, 20, .9);
   /* halos do fundo (usados uma vez, no layer fixo do body) */
   --glow-a: rgba(34, 211, 238, .17);
   --glow-b: rgba(59, 130, 246, .15);
@@ -262,6 +262,39 @@ body {
       radial-gradient(900px 560px at 88% 4%, var(--glow-b), transparent 60%),
       radial-gradient(1000px 700px at 50% 115%, var(--glow-c), transparent 65%);
   }
+}
+
+
+/* animações de entrada/interação: só transform + opacity (GPU), e o bloco
+   prefers-reduced-motion abaixo anula tudo */
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(.96) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+@keyframes runner-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@layer base {
+  /* press feedback em todos os botões (micro-interação) */
+  button { transition: transform .12s ease-out; }
+  button:active { transform: scale(.96); }
+}
+
+@layer components {
+  .anim-pop { animation: pop-in .18s ease-out both; }
+  .anim-rise { animation: rise-in .45s cubic-bezier(.2,.7,.3,1) both; }
+  .anim-pulse { animation: pulse-dot 1.6s ease-in-out infinite; }
+  .runner-bob { animation: runner-bob .45s ease-in-out infinite; }
 }
 
 /* foco sempre visível e imediato (sem fade-in) */

@@ -13,6 +13,7 @@ import {
   AreaGradient,
   Card,
   Chip,
+  useCountUp,
   DataTable,
   Micro,
   Modal,
@@ -211,6 +212,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
     return C.red;
   })();
   const todayPlan = planned.find((p) => p.date === dateKey(new Date()));
+  const readinessUp = useCountUp(readiness ?? 0, 800);
   const readinessMsg =
     readiness == null ? "" : readiness > 75
       ? "dia para treino forte"
@@ -332,7 +334,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           {/* ---- linha herói: anel de prontidão + sono + plano de hoje ---- */}
           <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {/* prontidão: anel grande com glow verde/âmbar/vermelho por estado */}
-            <Card className="p-4">
+            <Card tilt className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <Micro>prontidão · {fmtDate(last.date)}</Micro>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -366,7 +368,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                       filter: readinessGlow ? `drop-shadow(0 0 14px ${readinessGlow})` : undefined,
                     }}
                   >
-                    {readiness ?? "—"}
+                    {readiness == null ? "—" : readinessUp}
                   </span>
                   <span className="mt-0.5 text-[10px]" style={{ color: C.muted }}>/100</span>
                 </Ring>
@@ -388,7 +390,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </Card>
 
             {/* sono: anel da última noite + estágios */}
-            <Card className="p-4">
+            <Card tilt className="p-4">
               <SectionHead
                 title="Sono · última noite"
                 aside={
@@ -570,7 +572,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
 
             <div className="grid content-start gap-2.5">
               {/* forma: CTL/ATL/TSB + meta mensal */}
-              <Card className="p-4">
+              <Card tilt className="p-4">
                 <Micro>forma</Micro>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {[

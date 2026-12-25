@@ -4,12 +4,61 @@ import { C, fmtTime } from "../theme.js";
 
 /* Superfície base de vidro: translúcida + blur + hairline + sombra suave
    (classe .tile em index.css; hover levanta 2px). */
-export function Card({ children, style, className = "" }) {
+/* tilt 3D leve por ponteiro (estilo vanilla-tilt, sem dep): só com transform */
+export function Card({ children, style, className = "", tilt = false }) {
+  const ref = React.useRef(null);
+  const onMove = (e) => {
+    if (!tilt) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(900px) rotateX(${(-py * 4).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateY(-2px)`;
+  };
+  const onLeave = () => {
+    const el = ref.current;
+    if (el) el.style.transform = "";
+  };
   return (
-    <div className={`tile ${className}`} style={style}>
+    <div
+      ref={ref}
+      className={`tile ${className}`}
+      style={style}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+    >
       {children}
     </div>
   );
+}
+
+/* count-up do numeral herói (só quando o valor muda; respeita reduced-motion) */
+export function useCountUp(target, ms = 700) {
+  const [val, setVal] = React.useState(target ?? 0);
+  const prev = React.useRef(target ?? 0);
+  React.useEffect(() => {
+    const from = prev.current;
+    const to = target ?? 0;
+    prev.current = to;
+    if (from === to) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || ms <= 0) {
+      setVal(to);
+      return;
+    }
+    let raf;
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const eased = 1 - Math.pow(1 - k, 3);
+      setVal(Math.round(from + (to - from) * eased));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return val;
 }
 
 /* etiqueta micro em caixa alta — 11px, tracking largo, cor mutada */
@@ -356,7 +405,7 @@ export function Modal({ onClose, labelledBy, children }) {
         aria-modal="true"
         aria-labelledby={labelledBy}
         onClick={(e) => e.stopPropagation()}
-        className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto w-full max-w-4xl p-5 outline-none sm:p-6"
+        className="anim-pop max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto w-full max-w-4xl p-5 outline-none sm:p-6"
         style={{
           background: C.pop,
           border: `1px solid ${C.glassBorder}`,

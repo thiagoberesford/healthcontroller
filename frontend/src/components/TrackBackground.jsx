@@ -24,14 +24,22 @@ const lanePath = (inset) => {
   return `M ${x + r} ${y} H ${x + w - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} H ${x + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
 };
 
-/* corredor simples (silhueta) — sem emoji, só formas */
+/* corredor: silhueta Material "directions_run", centrada no ponto da
+   animação e sempre direita (sem rotate="auto" — nas curvas o boneco
+   tombava e parecia estranho). O bob dá a sensação de corrida. */
+const RUN_PATH =
+  "M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z";
+
 function Runner({ color }) {
   return (
-    <g fill={color} stroke={color} strokeLinecap="round">
-      <circle cx="0" cy="-14" r="4.2" stroke="none" />
-      <path d="M-1 -9 L3 -2 L-2 6" fill="none" strokeWidth="3.4" />
-      <path d="M3 -2 L9 2 M3 -2 L-4 0" fill="none" strokeWidth="3" />
-      <path d="M-2 6 L-7 13 M-2 6 L4 12" fill="none" strokeWidth="3" />
+    <g className="runner-bob">
+      <g transform="scale(2.4) translate(-12 -12)">
+        <path
+          d={RUN_PATH}
+          fill={color}
+          style={{ filter: "drop-shadow(0 0 7px var(--glow-orange))" }}
+        />
+      </g>
     </g>
   );
 }
@@ -72,18 +80,32 @@ export default function TrackBackground() {
             strokeWidth={i === 0 ? 2 : 1.2}
           />
         ))}
-        {/* avatar a correr a pista toda */}
+        {/* avatar a correr a pista toda — na reta inferior faz flip horizontal
+            (keyTimes 0.5→0.669 = reta de baixo) para não andar "de costas"; nos
+            pontos de flip a velocidade é horizontal, por isso não se nota */}
         <g>
           {!reduced && (
-            <animateMotion dur="22s" repeatCount="indefinite" rotate="auto" path={runPath} />
+            <animateMotion dur="22s" repeatCount="indefinite" path={runPath} />
           )}
-          {reduced ? (
-            <g transform={`translate(${TRACK.x + TRACK.r}, ${TRACK.y})`}>
+          <g>
+            {!reduced && (
+              <animateTransform
+                attributeName="transform"
+                type="scale"
+                values="1 1; 1 1; -1 1; -1 1; 1 1"
+                keyTimes="0; 0.4999; 0.5; 0.6686; 0.6687"
+                dur="22s"
+                repeatCount="indefinite"
+              />
+            )}
+            {reduced ? (
+              <g transform={`translate(${TRACK.x + TRACK.r}, ${TRACK.y})`}>
+                <Runner color={C.orange} />
+              </g>
+            ) : (
               <Runner color={C.orange} />
-            </g>
-          ) : (
-            <Runner color={C.orange} />
-          )}
+            )}
+          </g>
         </g>
       </svg>
       {/* véu para o conteúdo assentar bem por cima do vidro */}
