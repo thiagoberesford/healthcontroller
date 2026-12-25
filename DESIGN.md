@@ -885,3 +885,21 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   Supabase; rotações periódicas dos tokens/passwords; logs do Supabase (Logs
   Explorer) revistos de vez em quando; `chmod 600 backend/logs/*` e
   `backend/data/*` no Mac.
+
+## 33. Login com hCaptcha (2026-12-25) — Attack Protection do Supabase
+
+- `LoginScreen` carrega `https://js.hcaptcha.com/1/api.js` uma vez (só quando
+  `VITE_HCAPTCHA_SITEKEY` está definida) e renderiza o widget `<div class="h-captcha">`.
+  Sem sitekey, o login funciona sem captcha (nada parte).
+- O token resolvido no widget é lido do textarea `h-captcha-response` e enviado
+  em `signInWithPassword(..., { options: { captchaToken } })`; em erro de login o
+  widget faz `hcaptcha.reset()` (o token é de uso único).
+- Sitekey (pública) em `frontend/.env` (dev, gitignored) e `frontend/.env.production`
+  (tracked de propósito — é pública e o CI do Pages precisa dela no build);
+  documentada em `.env.example`. O **secret nunca vai para o repo**: vai só para
+  Supabase → Authentication → Attack Protection → "Captcha secret".
+- CSP do `index.html` alargado: `script-src` + `https://js.hcaptcha.com`,
+  `connect-src` + `https://hcaptcha.com https://api.hcaptcha.com`,
+  `frame-src https://newassets.hcaptcha.com`.
+- Verificado em produção: deploy Pages success, bundle novo 200 com a sitekey
+  inlined e CSP novo no HTML servido.
