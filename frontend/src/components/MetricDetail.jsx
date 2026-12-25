@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { C, axisProps, tooltipStyle, tickInterval } from "../theme.js";
-import { Modal } from "./ui.jsx";
+import { AreaGradient, Modal } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
 
@@ -192,9 +192,9 @@ export default function MetricDetail({ metric, onClose }) {
                   onClick={() => setPeriodId(p.id)}
                   className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                   style={{
-                    background: p.id === periodId ? C.teal : C.card2,
+                    background: p.id === periodId ? C.teal : C.glassStrong,
                     color: p.id === periodId ? C.accentInk : C.muted,
-                    border: `1px solid ${p.id === periodId ? C.teal : C.border}`,
+                    border: `1px solid ${p.id === periodId ? C.teal : C.hair}`,
                   }}
                 >
                   {p.label}
@@ -252,7 +252,7 @@ export default function MetricDetail({ metric, onClose }) {
               <div
                 key={s.label}
                 className="rounded-xl p-3"
-                style={{ background: C.card2 }}
+                style={{ background: C.glassStrong, border: `1px solid ${C.hair}` }}
               >
                 <div className="text-[11px]" style={{ color: C.muted }}>
                   {s.label}
@@ -273,7 +273,7 @@ export default function MetricDetail({ metric, onClose }) {
         {cmp && combined ? (
           <ResponsiveContainer width="100%" height={320}>
             <LineChart data={combined}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+              <CartesianGrid stroke={C.gridLine} vertical={false} />
               <XAxis dataKey="label" {...axisProps} interval={tickInterval(combined.length)} />
               <YAxis yAxisId="l" {...axisProps} stroke={metric.color} />
               <YAxis yAxisId="r" orientation="right" {...axisProps} stroke={cmp.color} />
@@ -285,13 +285,8 @@ export default function MetricDetail({ metric, onClose }) {
         ) : series && series.length > 1 ? (
           <ResponsiveContainer width="100%" height={320}>
             <AreaChart data={series}>
-              <defs>
-                <linearGradient id="gM" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={metric.color} stopOpacity={0.4} />
-                  <stop offset="100%" stopColor={metric.color} stopOpacity={0.03} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+              <AreaGradient id="gM" color={metric.color} from={0.4} to={0.03} />
+              <CartesianGrid stroke={C.gridLine} vertical={false} />
               <XAxis dataKey="label" {...axisProps} interval={tickInterval(series.length)} />
               <YAxis {...axisProps} />
               <Tooltip contentStyle={tooltipStyle} />
@@ -304,6 +299,7 @@ export default function MetricDetail({ metric, onClose }) {
                 stroke={metric.color}
                 strokeWidth={2}
                 fill="url(#gM)"
+                dot={false}
               />
             </AreaChart>
           </ResponsiveContainer>

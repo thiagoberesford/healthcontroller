@@ -789,7 +789,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         {chartMode === "macros" ? (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={macroByDay}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+              <CartesianGrid stroke={C.gridLine} vertical={false} />
               <XAxis dataKey="label" {...axisProps} />
               <YAxis {...axisProps} />
               <Tooltip contentStyle={tooltipStyle} />
@@ -802,7 +802,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         ) : chartMode === "water" ? (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={waterByDay}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+              <CartesianGrid stroke={C.gridLine} vertical={false} />
               <XAxis dataKey="label" {...axisProps} />
               <YAxis {...axisProps} unit=" ml" />
               <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} ml`, "Água"]} />
@@ -818,7 +818,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <ComposedChart data={balanceByDay}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+              <CartesianGrid stroke={C.gridLine} vertical={false} />
               <XAxis dataKey="label" {...axisProps} />
               <YAxis {...axisProps} unit=" kcal" />
               <Tooltip

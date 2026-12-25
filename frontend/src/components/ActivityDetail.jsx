@@ -5,8 +5,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -15,7 +13,7 @@ import {
 } from "recharts";
 import { C, axisProps, tickInterval, tooltipStyle } from "../theme.js";
 import { MAP_ATTRIBUTION, mapTiles } from "../lib/mapTiles.js";
-import { Modal } from "./ui.jsx";
+import { AreaGradient, Modal } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import {
   TYPE_LABEL,
@@ -27,7 +25,7 @@ import {
 } from "../lib/garmin.js";
 
 const ZONES = [
-  { label: "Z1 · Recovery", pct: [0, 0.6], color: "#38bdf8" },
+  { label: "Z1 · Recovery", pct: [0, 0.6], color: C.sky },
   { label: "Z2 · Aerobic", pct: [0.6, 0.7], color: C.green },
   { label: "Z3 · Tempo", pct: [0.7, 0.8], color: C.teal },
   { label: "Z4 · Threshold", pct: [0.8, 0.9], color: C.orange },
@@ -43,7 +41,8 @@ function MapCard({ polyline }) {
     const tiles = mapTiles();
     L.tileLayer(tiles.base, { attribution: MAP_ATTRIBUTION, maxZoom: 16 }).addTo(map);
     L.tileLayer(tiles.reference, { maxZoom: 16 }).addTo(map);
-    const line = L.polyline(polyline, { color: C.teal, weight: 3, opacity: 0.9 }).addTo(map);
+    L.polyline(polyline, { color: C.cyan, weight: 8, opacity: 0.16, interactive: false }).addTo(map);
+    const line = L.polyline(polyline, { color: C.cyan, weight: 3, opacity: 0.95 }).addTo(map);
     L.circleMarker(polyline[0], { radius: 5, color: C.green, fillColor: C.green, fillOpacity: 1 }).addTo(map);
     L.circleMarker(polyline[polyline.length - 1], { radius: 5, color: C.red, fillColor: C.red, fillOpacity: 1 }).addTo(map);
     map.fitBounds(line.getBounds(), { padding: [18, 18] });
@@ -63,7 +62,7 @@ function MapCard({ polyline }) {
    Sem dados, o painel não é renderizado — treino indoor não tem GPS/potência. */
 function SeriesPanel({ title, note, children }) {
   return (
-    <div className="rounded-xl p-3" style={{ background: C.card2 }}>
+    <div className="rounded-xl p-3" style={{ background: C.glassStrong }}>
       <h3 className="mb-1 px-1 text-xs font-semibold" style={{ color: C.text }}>{title}</h3>
       {note && (
         <p className="mb-1 px-1 text-[11px]" style={{ color: C.muted }}>{note}</p>
@@ -527,7 +526,7 @@ export default function ActivityDetail({ activity, onClose }) {
 
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {metrics.map((m) => (
-            <div key={m.label} className="rounded-xl p-3" style={{ background: C.card2 }}>
+            <div key={m.label} className="rounded-xl p-3" style={{ background: C.glassStrong }}>
               <div className="text-[11px]" style={{ color: C.muted }}>
                 {m.label}
               </div>
@@ -562,7 +561,7 @@ export default function ActivityDetail({ activity, onClose }) {
         )}
 
         {/* RPE / feeling pós-treino (à Suunto Feeling) */}
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl p-3" style={{ background: C.card2 }}>          <span className="text-xs font-semibold" style={{ color: C.text }}>
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl p-3" style={{ background: C.glassStrong }}>          <span className="text-xs font-semibold" style={{ color: C.text }}>
             Esforço (RPE 1-10):
           </span>
           <select
@@ -587,7 +586,7 @@ export default function ActivityDetail({ activity, onClose }) {
         </div>
 
         {isStrength && (
-          <div className="mb-5 rounded-xl p-4" style={{ background: C.card2 }}>
+          <div className="mb-5 rounded-xl p-4" style={{ background: C.glassStrong }}>
             <h3 className="mb-2 text-xs font-semibold" style={{ color: C.text }}>
               Rotina de força
             </h3>
@@ -728,7 +727,8 @@ export default function ActivityDetail({ activity, onClose }) {
                   <SeriesPanel title="Ritmo no tempo" note="minuto a minuto, a partir da distância">
                     <ResponsiveContainer width="100%" height={180}>
                       <AreaChart data={paceSeries}>
-                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <AreaGradient id="gPace" color={C.orange} from={0.3} to={0} />
+                        <CartesianGrid stroke={C.gridLine} vertical={false} />
                         <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(paceSeries.length)} />
                         <YAxis
                           {...axisProps}
@@ -741,7 +741,7 @@ export default function ActivityDetail({ activity, onClose }) {
                           formatter={(v) => [`${fmtPace(1000 / v)} /km`, "Ritmo"]}
                           labelFormatter={(v) => `${v} min`}
                         />
-                        <Area type="monotone" dataKey="pace" stroke={C.orange} strokeWidth={2} fill={C.orange} fillOpacity={0.12} />
+                        <Area type="monotone" dataKey="pace" stroke={C.orange} strokeWidth={2} fill="url(#gPace)" dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </SeriesPanel>
@@ -751,11 +751,12 @@ export default function ActivityDetail({ activity, onClose }) {
                   <SeriesPanel title="Perfil de elevação" note="altitude ao longo do treino">
                     <ResponsiveContainer width="100%" height={180}>
                       <AreaChart data={elevChart}>
-                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <AreaGradient id="gElev" color={C.blue} from={0.3} to={0} />
+                        <CartesianGrid stroke={C.gridLine} vertical={false} />
                         <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(elevChart.length)} />
                         <YAxis {...axisProps} domain={["dataMin - 10", "dataMax + 10"]} tickFormatter={(v) => Math.round(v)} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} m`, "Altitude"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.blue} strokeWidth={2} fill={C.blue} fillOpacity={0.12} />
+                        <Area type="monotone" dataKey="value" stroke={C.blue} strokeWidth={2} fill="url(#gElev)" dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </SeriesPanel>
@@ -765,11 +766,12 @@ export default function ActivityDetail({ activity, onClose }) {
                   <SeriesPanel title="Cadência" note="passos por minuto">
                     <ResponsiveContainer width="100%" height={180}>
                       <AreaChart data={cadChart}>
-                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <AreaGradient id="gCad" color={C.teal} from={0.3} to={0} />
+                        <CartesianGrid stroke={C.gridLine} vertical={false} />
                         <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(cadChart.length)} />
                         <YAxis {...axisProps} domain={["dataMin - 5", "dataMax + 5"]} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} spm`, "Cadência"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.teal} strokeWidth={2} fill={C.teal} fillOpacity={0.12} />
+                        <Area type="monotone" dataKey="value" stroke={C.teal} strokeWidth={2} fill="url(#gCad)" dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </SeriesPanel>
@@ -779,11 +781,12 @@ export default function ActivityDetail({ activity, onClose }) {
                   <SeriesPanel title="Potência" note={a.avg_power ? `média ${Math.round(a.avg_power)} W` : "watts"}>
                     <ResponsiveContainer width="100%" height={180}>
                       <AreaChart data={powerChart}>
-                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                        <AreaGradient id="gPow" color={C.orange} from={0.3} to={0} />
+                        <CartesianGrid stroke={C.gridLine} vertical={false} />
                         <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(powerChart.length)} />
                         <YAxis {...axisProps} domain={[0, "dataMax + 20"]} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} W`, "Potência"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.orange} strokeWidth={2} fill={C.orange} fillOpacity={0.12} />
+                        <Area type="monotone" dataKey="value" stroke={C.orange} strokeWidth={2} fill="url(#gPow)" dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </SeriesPanel>
@@ -792,13 +795,13 @@ export default function ActivityDetail({ activity, onClose }) {
                 {spo2Chart.length > 1 && (
                   <SeriesPanel title="SpO₂" note="saturação de oxigénio (%)">
                     <ResponsiveContainer width="100%" height={180}>
-                      <LineChart data={spo2Chart}>
-                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                      <AreaChart data={spo2Chart}>
+                        <AreaGradient id="gSpo2" color={C.green} from={0.3} to={0} />
                         <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(spo2Chart.length)} />
                         <YAxis {...axisProps} domain={[85, 100]} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} %`, "SpO₂"]} labelFormatter={(v) => `${v} min`} />
-                        <Line type="monotone" dataKey="value" stroke={C.green} strokeWidth={2} dot={false} />
-                      </LineChart>
+                        <Area type="monotone" dataKey="value" stroke={C.green} strokeWidth={2} fill="url(#gSpo2)" dot={false} />
+                      </AreaChart>
                     </ResponsiveContainer>
                   </SeriesPanel>
                 )}
@@ -806,13 +809,13 @@ export default function ActivityDetail({ activity, onClose }) {
                 {hrvChart.length > 1 && (
                   <SeriesPanel title="HRV" note="variabilidade da FC (ms)">
                     <ResponsiveContainer width="100%" height={180}>
-                      <LineChart data={hrvChart}>
-                        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                      <AreaChart data={hrvChart}>
+                        <AreaGradient id="gHrv" color={C.purple} from={0.3} to={0} />
                         <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(hrvChart.length)} />
                         <YAxis {...axisProps} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} ms`, "HRV"]} labelFormatter={(v) => `${v} min`} />
-                        <Line type="monotone" dataKey="value" stroke={C.purple} strokeWidth={2} dot={false} />
-                      </LineChart>
+                        <Area type="monotone" dataKey="value" stroke={C.purple} strokeWidth={2} fill="url(#gHrv)" dot={false} />
+                      </AreaChart>
                     </ResponsiveContainer>
                   </SeriesPanel>
                 )}
@@ -821,31 +824,26 @@ export default function ActivityDetail({ activity, onClose }) {
 
             <div className="grid gap-5 lg:grid-cols-2">
               {hrChart.length > 1 && (
-                <div className="rounded-xl p-3" style={{ background: C.card2 }}>
+                <div className="rounded-xl p-3" style={{ background: C.glassStrong }}>
                   <h3 className="mb-2 px-1 text-xs font-semibold" style={{ color: C.text }}>
                     FC no tempo {hrAvg && `(média ${hrAvg} bpm)`}
                   </h3>
                   <ResponsiveContainer width="100%" height={200}>
                     <AreaChart data={hrChart}>
-                      <defs>
-                        <linearGradient id="gHR" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={C.red} stopOpacity={0.5} />
-                          <stop offset="100%" stopColor={C.red} stopOpacity={0.03} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                      <AreaGradient id="gHR" color={C.red} from={0.45} to={0.02} />
+                      <CartesianGrid stroke={C.gridLine} vertical={false} />
                       <XAxis dataKey="min" unit="min" stroke={C.muted} fontSize={11} />
                       <YAxis domain={["dataMin - 10", "dataMax + 5"]} stroke={C.muted} fontSize={11} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} bpm`, "FC"]} />
                       {hrAvg && <ReferenceLine y={hrAvg} stroke={C.muted} strokeDasharray="4 4" />}
-                      <Area type="monotone" dataKey="bpm" stroke={C.red} strokeWidth={2} fill="url(#gHR)" />
+                      <Area type="monotone" dataKey="bpm" stroke={C.red} strokeWidth={2} fill="url(#gHR)" dot={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               )}
 
               {structure && (
-                <div className="rounded-xl p-4" style={{ background: C.card2 }}>
+                <div className="rounded-xl p-4" style={{ background: C.glassStrong }}>
                   <h3 className="mb-3 px-1 text-xs font-semibold" style={{ color: C.text }}>
                     Estrutura do treino
                   </h3>
@@ -855,7 +853,7 @@ export default function ActivityDetail({ activity, onClose }) {
                         <span className="w-32 shrink-0 text-xs" style={{ color: C.muted }}>
                           {r.label}
                         </span>
-                        <div className="h-2.5 flex-1 overflow-hidden rounded-full" style={{ background: C.card }}>
+                        <div className="h-2.5 flex-1 overflow-hidden rounded-full" style={{ background: C.track }}>
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${r.pct}%`, background: r.color }}
@@ -874,7 +872,7 @@ export default function ActivityDetail({ activity, onClose }) {
               )}
 
               {zones.length > 0 && (
-                <div className="rounded-xl p-4" style={{ background: C.card2 }}>
+                <div className="rounded-xl p-4" style={{ background: C.glassStrong }}>
                   <h3 className="mb-3 px-1 text-xs font-semibold" style={{ color: C.text }}>
                     Tempo por zona de FC
                   </h3>
@@ -884,7 +882,7 @@ export default function ActivityDetail({ activity, onClose }) {
                         <span className="w-32 shrink-0 text-xs" style={{ color: C.muted }}>
                           {z.label}
                         </span>
-                        <div className="h-2.5 flex-1 overflow-hidden rounded-full" style={{ background: C.card }}>
+                        <div className="h-2.5 flex-1 overflow-hidden rounded-full" style={{ background: C.track }}>
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${z.pct}%`, background: z.color }}

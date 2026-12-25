@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, StatCard } from "./ui.jsx";
+import { AreaGradient, Card, StatCard } from "./ui.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { dayMonth } from "../lib/garmin.js";
@@ -120,20 +120,15 @@ export default function BodyTab({ onSaved, refreshKey }) {
             </h3>
             <ResponsiveContainer width="100%" height={240}>
               <ComposedChart data={data}>
-                <defs>
-                  <linearGradient id="gW" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={C.teal} stopOpacity={0.4} />
-                    <stop offset="100%" stopColor={C.teal} stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                <AreaGradient id="gW" color={C.teal} from={0.4} to={0.03} />
+                <CartesianGrid stroke={C.gridLine} vertical={false} />
                 <XAxis dataKey="label" {...axisProps} />
                 <YAxis yAxisId="l" {...axisProps} domain={["auto", "auto"]} />
                 {latest?.muscle && (
                   <YAxis yAxisId="r" orientation="right" {...axisProps} domain={["auto", "auto"]} />
                 )}
                 <Tooltip contentStyle={tooltipStyle} />
-                <Area yAxisId="l" type="monotone" dataKey="weight" stroke={C.teal} fill="url(#gW)" strokeWidth={2} name="Peso (kg)" />
+                <Area yAxisId="l" type="monotone" dataKey="weight" stroke={C.teal} fill="url(#gW)" strokeWidth={2} dot={false} name="Peso (kg)" />
                 {latest?.muscle && (
                   <Line yAxisId="r" type="monotone" dataKey="muscle" stroke={C.orange} strokeWidth={2} dot={false} name="Músculo (kg)" />
                 )}
@@ -148,13 +143,14 @@ export default function BodyTab({ onSaved, refreshKey }) {
               </h3>
               <ResponsiveContainer width="100%" height={240}>
                 <AreaChart data={data}>
-                  <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                  <AreaGradient id="gFat" color={C.red} from={0.28} to={0} />
+                  <AreaGradient id="gWater" color={C.blue} from={0.2} to={0} />
                   <XAxis dataKey="label" {...axisProps} />
                   <YAxis {...axisProps} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="fat" stroke={C.red} fill={C.red} fillOpacity={0.15} strokeWidth={2} name="Gordura (%)" />
+                  <Area type="monotone" dataKey="fat" stroke={C.red} fill="url(#gFat)" strokeWidth={2} dot={false} name="Gordura (%)" />
                   {latest?.water && (
-                    <Area type="monotone" dataKey="water" stroke={C.blue} fill={C.blue} fillOpacity={0.08} strokeWidth={2} name="Água (%)" />
+                    <Area type="monotone" dataKey="water" stroke={C.blue} fill="url(#gWater)" strokeWidth={2} dot={false} name="Água (%)" />
                   )}
                 </AreaChart>
               </ResponsiveContainer>

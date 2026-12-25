@@ -2,18 +2,18 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, StatCard, Skeleton } from "./ui.jsx";
+import { AreaGradient, Card, StatCard, Skeleton } from "./ui.jsx";
 import { C, axisProps, tooltipStyle, fmtTime } from "../theme.js";
 import { api, SUPABASE_ENABLED } from "../lib/api.js";
 import { RUN_TYPES, TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal, fmtRecord, dayMonth } from "../lib/garmin.js";
@@ -165,7 +165,7 @@ function CalendarView({ planned, onOpenActivity }) {
         >
           <div
             className="w-full max-w-sm rounded-xl p-5"
-            style={{ background: C.card, border: `1px solid ${C.border}` }}
+            style={{ background: C.pop, border: `1px solid ${C.glassBorder}`, backdropFilter: "var(--glass-blur)", boxShadow: "var(--shadow-lift)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
@@ -339,7 +339,7 @@ function SideCalendar({ planned, onOpenActivity }) {
         >
           <div
             className="w-full max-w-sm rounded-xl p-5"
-            style={{ background: C.card, border: `1px solid ${C.border}` }}
+            style={{ background: C.pop, border: `1px solid ${C.glassBorder}`, backdropFilter: "var(--glass-blur)", boxShadow: "var(--shadow-lift)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
@@ -797,7 +797,7 @@ export default function TrainingTab({ refreshKey }) {
             ) : (
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={chart.data}>
-                  <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                  <CartesianGrid stroke={C.gridLine} vertical={false} />
                   <XAxis dataKey="label" {...axisProps} minTickGap={8} />
                   <YAxis {...axisProps} />
                   <Tooltip
@@ -808,7 +808,7 @@ export default function TrainingTab({ refreshKey }) {
                       const prev = idx > 0 ? chart.data[idx - 1] : null;
                       const delta = prev ? +(d.km - prev.km).toFixed(1) : null;
                       return (
-                        <div className="rounded-lg p-2 text-xs" style={{ background: C.card, border: `1px solid ${C.border}` }}>
+                        <div className="rounded-lg p-2 text-xs" style={{ background: C.pop, border: `1px solid ${C.glassBorder}`, backdropFilter: "var(--glass-blur)", boxShadow: "var(--shadow-lift)" }}>
                           <div style={{ color: C.text }}>{d.label}</div>
                           <div style={{ color: C.teal }}>{d.km} km</div>
                           {prev && (
@@ -822,7 +822,7 @@ export default function TrainingTab({ refreshKey }) {
                   />
                   <Bar dataKey="km" radius={[4, 4, 0, 0]}>
                     {chart.data.map((d, i) => (
-                      <Cell key={i} fill={d.km > 0 ? C.blue : C.border} />
+                      <Cell key={i} fill={d.km > 0 ? C.blue : C.track} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -836,16 +836,17 @@ export default function TrainingTab({ refreshKey }) {
                 Evolução do VO₂ máx <span style={{ color: C.muted, fontWeight: 400 }}>({vo2.length} medições)</span>
               </h3>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={vo2}>
-                  <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+                <AreaChart data={vo2}>
+                  <AreaGradient id="gVo2t" color={C.blue} from={0.3} to={0} />
+                  <CartesianGrid stroke={C.gridLine} vertical={false} />
                   <XAxis dataKey="label" {...axisProps} minTickGap={14} />
                   <YAxis {...axisProps} domain={["dataMin - 2", "dataMax + 2"]} />
                   <Tooltip
                     contentStyle={tooltipStyle}
                     formatter={(v) => [`${v} ml/kg/min`, "VO₂"]}
                   />
-                  <Line type="monotone" dataKey="vo2" stroke={C.blue} strokeWidth={2} dot={false} />
-                </LineChart>
+                  <Area type="monotone" dataKey="vo2" stroke={C.blue} strokeWidth={2} fill="url(#gVo2t)" dot={false} />
+                </AreaChart>
               </ResponsiveContainer>
             </Card>
           )}
@@ -1425,7 +1426,7 @@ function RoutesHeatmap({ onClose }) {
     >
       <div
         className="mx-auto max-w-4xl rounded-2xl p-4"
-        style={{ background: C.card, border: `1px solid ${C.border}` }}
+        style={{ background: C.pop, border: `1px solid ${C.glassBorder}`, backdropFilter: "var(--glass-blur)", boxShadow: "var(--shadow-lift)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1579,7 +1580,7 @@ function AnnualReport({ year, onYearChange, prs, shoes, assignments }) {
 
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={r.monthly}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
+              <CartesianGrid stroke={C.gridLine} vertical={false} />
               <XAxis dataKey="label" {...axisProps} />
               <YAxis {...axisProps} unit=" km" />
               <Tooltip contentStyle={tooltipStyle} />
