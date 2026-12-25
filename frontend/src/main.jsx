@@ -12,8 +12,18 @@ class ErrorBoundary extends React.Component {
   static getDerivedStateFromError(err) {
     return { err };
   }
+  componentDidCatch(err, info) {
+    try {
+      localStorage.setItem(
+        "hc-last-error",
+        `${err?.message || err}\n${err?.stack || ""}\n${info?.componentStack || ""}`,
+      );
+    } catch (e) {}
+    console.error(err, info);
+  }
   render() {
     if (this.state.err) {
+      const err = this.state.err;
       return (
         <div
           style={{
@@ -27,11 +37,30 @@ class ErrorBoundary extends React.Component {
             padding: 24,
           }}
         >
-          <div style={{ maxWidth: 480 }}>
+          <div style={{ maxWidth: 560, width: "100%" }}>
             <p style={{ fontWeight: 700, marginBottom: 8 }}>Algo correu mal ao carregar a app.</p>
             <p style={{ fontSize: 13, color: "var(--red)", wordBreak: "break-word" }}>
-              {String(this.state.err?.message || this.state.err)}
+              {String(err?.message || err)}
             </p>
+            {err?.stack && (
+              <pre
+                style={{
+                  marginTop: 8,
+                  maxHeight: 180,
+                  overflow: "auto",
+                  fontSize: 10,
+                  color: "var(--muted)",
+                  background: "var(--card)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  padding: 8,
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-all",
+                }}
+              >
+                {String(err.stack).split("\n").slice(0, 6).join("\n")}
+              </pre>
+            )}
             <button
               onClick={() => location.reload()}
               style={{
@@ -54,6 +83,18 @@ class ErrorBoundary extends React.Component {
     return this.props.children;
   }
 }
+
+/* erros fora do render (effects, eventos, promises) também ficam registados */
+window.addEventListener("error", (e) => {
+  try {
+    localStorage.setItem("hc-last-error", `${e.message}\n${e.error?.stack || ""}`);
+  } catch (err) {}
+});
+window.addEventListener("unhandledrejection", (e) => {
+  try {
+    localStorage.setItem("hc-last-error", `unhandledrejection: ${e.reason?.message || e.reason}\n${e.reason?.stack || ""}`);
+  } catch (err) {}
+});
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -313,7 +313,7 @@ function SideCalendar({ planned, onOpenActivity }) {
             <button
               key={iso}
               onClick={() => (dayActs.length || plan) && setDayModal(iso)}
-              className="mx-auto flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold transition-transform hover:scale-105"
+              className="mx-auto flex aspect-square w-full max-w-12 items-center justify-center rounded-full text-sm font-semibold transition-transform hover:scale-105"
               style={{
                 background: bg,
                 border: `1.5px solid ${isToday ? C.text : border}`,
@@ -715,7 +715,7 @@ export default function TrainingTab({ refreshKey }) {
         <Skeleton lines={4} />
       ) : viewMode === "lista" ? (
         <>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
             <div className="min-w-0 space-y-4">
               <PlannedCard
                 planned={planned}
