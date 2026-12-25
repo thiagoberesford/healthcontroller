@@ -101,6 +101,28 @@ export async function sbSignOut() {
   if (sb) await sb.auth.signOut();
 }
 
+/* fluxo "esqueci a password": o email do Supabase abre o site com
+   #access_token=...&type=recovery no hash. Como usamos detectSessionInUrl:false,
+   tratamos aqui: setSession manual e limpa o hash (tokens não ficam no URL). */
+export async function sbHandleRecoveryHash() {
+  if (typeof window === "undefined") return false;
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  if (h.get("type") !== "recovery" || !h.get("access_token")) return false;
+  const sb = supabase();
+  const { error } = await sb.auth.setSession({
+    access_token: h.get("access_token"),
+    refresh_token: h.get("refresh_token") || "",
+  });
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return !error;
+}
+
+export async function sbUpdatePassword(password) {
+  const sb = supabase();
+  const { error } = await sb.auth.updateUser({ password });
+  return error ? error.message : null;
+}
+
 export async function sbUser() {
   const sb = supabase();
   if (!sb) return null;

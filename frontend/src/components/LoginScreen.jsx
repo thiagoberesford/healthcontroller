@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card } from "./ui.jsx";
 import { C } from "../theme.js";
-import { sbSignIn } from "../lib/api.js";
+import { sbSignIn, sbSignOut, sbHandleRecoveryHash, sbUpdatePassword } from "../lib/api.js";
 
 /* sitekey pública do hCaptcha (VITE_HCAPTCHA_SITEKEY) — se não estiver definida,
    o login funciona sem captcha (o projeto pode não ter Captcha protection ativo) */
@@ -11,7 +11,17 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
+  const [info, setInfo] = useState(null);
+  const [recovery, setRecovery] = useState(false);
+  const [newPw, setNewPw] = useState("");
   const widgetRef = useRef(null);
+
+  /* link de "reset password" do Supabase chega com type=recovery no hash */
+  useEffect(() => {
+    sbHandleRecoveryHash().then((ok) => {
+      if (ok) setRecovery(true);
+    });
+  }, []);
 
   /* carrega o script do hCaptcha uma vez (só quando há sitekey) */
   useEffect(() => {
@@ -44,7 +54,60 @@ export default function LoginScreen() {
     }
   };
 
+  const submitNewPw = async (e) => {
+    e.preventDefault();
+    setError(null);
+    const msg = await sbUpdatePassword(newPw);
+    if (msg) {
+      setError(msg);
+      return;
+    }
+    await sbSignOut();
+    setRecovery(false);
+    setInfo("password alterada — entra com a nova password");
+  };
+
   const inputStyle = { background: C.card2, border: `1px solid ${C.border}`, color: C.text };
+
+  if (recovery) {
+    return (
+      <div className="mx-auto max-w-sm pt-10">
+        <Card className="p-6">
+          <h2 className="mb-1 text-lg font-bold" style={{ color: C.text }}>
+            Nova password
+          </h2>
+          <p className="mb-4 text-xs" style={{ color: C.muted }}>
+            Define a nova password da tua conta.
+          </p>
+          <form onSubmit={submitNewPw} className="space-y-3">
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoFocus
+              placeholder="Nova password"
+              value={newPw}
+              onChange={(e) => setNewPw(e.target.value)}
+              className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+              style={inputStyle}
+            />
+            {error && (
+              <p className="text-xs" style={{ color: C.red }}>
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="w-full rounded-lg py-2 text-sm font-semibold"
+              style={{ background: C.teal, color: C.accentInk }}
+            >
+              Guardar password
+            </button>
+          </form>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-sm pt-10">
@@ -76,6 +139,11 @@ export default function LoginScreen() {
           />
           {HC_SITEKEY && (
             <div ref={widgetRef} className="h-captcha" data-sitekey={HC_SITEKEY} />
+          )}
+          {info && (
+            <p className="text-xs" style={{ color: C.teal }}>
+              {info}
+            </p>
           )}
           {error && (
             <p className="text-xs" style={{ color: C.red }}>
