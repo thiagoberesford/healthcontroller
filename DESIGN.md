@@ -756,3 +756,12 @@ ficava com espaço vazio. Agora a rail tem `overflow-hidden` e
 `gridTemplateRows: auto minmax(0,1fr) (auto)` — a altura da linha é sempre a do
 card da semana; o painel "próximo treino" (`min-h-0`) encolhe e a lista faz clip
 (`overflow-hidden`), mostrando até 6 treinos sem nunca exceder a box.
+
+## 26. Fix v12 (2026-12-25) — semanas uniformes + rail estreita
+
+- Rail do calendário: `216px → 188px`; grelha de semanas `min-w 700 → 740px`
+  (semanas ligeiramente mais largas, menos texto truncado nas pílulas).
+- Alinhamento vertical: a coluna das semanas passou a `flex flex-col` com a grelha
+  `h-full items-stretch` e cada card `well flex h-full flex-col` — todos os cards
+  da semana ficam com a altura exata da linha (definida pela rail), em vez de cada
+  um terminar onde lhe apetece.
