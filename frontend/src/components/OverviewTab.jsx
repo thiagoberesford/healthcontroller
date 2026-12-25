@@ -344,7 +344,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       ) : (
         <>
           {/* ---- linha herói: anel de prontidão + sono + plano de hoje ---- */}
-          <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {/* prontidão: anel grande com glow verde/âmbar/vermelho por estado */}
             <Card tilt className="anim-rise p-4" style={{ animationDelay: "0ms" }}>
               <div className="flex items-start justify-between gap-2">
@@ -534,7 +534,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           <PlanCalendar refreshKey={refreshKey} onOpenTraining={onOpenTraining} />
 
           {/* ---- prova-alvo + carga semanal + corpo ---- */}
-          <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <RaceCountdownCard refreshKey={refreshKey} />
             <WeeklyLoadCard refreshKey={refreshKey} />
             <BodyLoadCard refreshKey={refreshKey} />
@@ -561,7 +561,8 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 }
               />
               {tload.length > 2 ? (
-                <ResponsiveContainer width="100%" height={232}>
+                <div className="min-h-[232px] flex-1">
+                <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={tload.slice(-14).map((r) => ({ ...r, label: dayMonth(r.date) }))} margin={{ top: 6, right: 2, bottom: 0, left: 0 }}>
                     <AreaGradient id="gCtl" color={C.green} from={0.3} to={0} />
                     <AreaGradient id="gAtl" color={C.red} from={0.28} to={0} />
@@ -579,6 +580,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                     <Area type="monotone" dataKey="tsb" stroke={C.blue} strokeWidth={1.6} fill="url(#gTsb)" dot={false} name="TSB" isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
+                </div>
               ) : (
                 <p className="py-6 text-xs" style={{ color: C.muted }}>Sem série de carga suficiente.</p>
               )}

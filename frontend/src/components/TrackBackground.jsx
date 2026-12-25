@@ -24,24 +24,41 @@ const lanePath = (inset) => {
   return `M ${x + r} ${y} H ${x + w - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} H ${x + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
 };
 
-/* corredor: silhueta Material "directions_run", centrada no ponto da
-   animação e sempre direita (sem rotate="auto" — nas curvas o boneco
-   tombava e parecia estranho). Inclina 8º para a frente (lean de corrida)
-   e o bob dá o ressalto do passo. Os "ghosts" atrás (mesma trajetória com
-   begin negativo) fazem o rasto de movimento. */
-const RUN_PATH =
-  "M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z";
+/* corredor com ciclo de corrida real: 3 poses (tronco, 2 braços, 2 pernas —
+   todas com a mesma estrutura M/L/M/L/...) animadas por SMIL no atributo `d`,
+   sincronizadas com o bob (0.5s). Sempre direito (sem rotate="auto"), com
+   lean de 8º para a frente. Os "ghosts" atrás (begin negativo) fazem o rasto. */
+const RUN_POSES = [
+  "M12.4 6.8 L11.8 12.6 M11.9 8.2 L8.2 10.8 M11.9 8.2 L15.8 9.2 M11.8 12.6 L15.4 15.2 M11.8 12.6 L8.6 17.2",
+  "M12.2 6.8 L12.1 12.6 M12.1 8.2 L9.6 11.4 M12.1 8.2 L14.8 11.0 M12.1 12.6 L12.4 17.6 M12.1 12.6 L14.6 15.8",
+  "M12.4 6.8 L12.6 12.6 M12.5 8.2 L16.2 10.8 M12.5 8.2 L8.6 9.2 M12.6 12.6 L9.0 15.2 M12.6 12.6 L15.8 17.2",
+];
 
-function Runner({ color }) {
+function Runner({ color, animate = true }) {
+  const glow = { filter: "drop-shadow(0 0 6px var(--glow-orange))" };
   return (
     <g className="runner-bob">
-      <g transform="scale(1.5) translate(-12 -12)">
+      <g transform="scale(1.7) translate(-12 -12)">
         <g transform="rotate(-8 12 12)">
+          <circle cx="12.6" cy="4.4" r="2.1" fill={color} style={glow} />
           <path
-            d={RUN_PATH}
-            fill={color}
-            style={{ filter: "drop-shadow(0 0 6px var(--glow-orange))" }}
-          />
+            d={RUN_POSES[0]}
+            fill="none"
+            stroke={color}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={glow}
+          >
+            {animate && (
+              <animate
+                attributeName="d"
+                values={`${RUN_POSES[0]};${RUN_POSES[1]};${RUN_POSES[2]};${RUN_POSES[0]}`}
+                dur="0.5s"
+                repeatCount="indefinite"
+              />
+            )}
+          </path>
         </g>
       </g>
     </g>
@@ -105,7 +122,7 @@ export default function TrackBackground() {
             begin negativo = rasto de movimento (motion trail) */}
         {reduced ? (
           <g transform={`translate(${TRACK.x + TRACK.r}, ${TRACK.y})`}>
-            <Runner color={C.orange} />
+            <Runner color={C.orange} animate={false} />
           </g>
         ) : (
           <>
@@ -126,7 +143,7 @@ export default function TrackBackground() {
                     begin={ghost.begin}
                     repeatCount="indefinite"
                   />
-                  <Runner color={C.orange} />
+                  <Runner color={C.orange} animate />
                 </g>
               </g>
             ))}

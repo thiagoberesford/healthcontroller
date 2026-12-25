@@ -294,11 +294,11 @@ body {
   .anim-pop { animation: pop-in .18s ease-out both; }
   .anim-rise { animation: rise-in .45s cubic-bezier(.2,.7,.3,1) both; }
   .anim-pulse { animation: pulse-dot 1.6s ease-in-out infinite; }
-  .runner-bob { animation: runner-bob .45s ease-in-out infinite; }
+  .runner-bob { animation: runner-bob .5s ease-in-out infinite; }
 
-  /* barra superior fixa (pills + settings): fica presa ao topo ao fazer scroll,
-     com vidro fosco por baixo do conteúdo. As margens negativas anulam o
-     padding do contentor para o fundo chegar às bordas. */
+  /* botões do topo fixos (pills + settings): o contentor fica preso ao topo
+     ao fazer scroll, mas sem "linha"/barra — só um fade do fundo para o
+     conteúdo não bater nos botões. Sem border, sem vidro sólido. */
   .topbar {
     position: sticky;
     top: 0;
@@ -306,17 +306,14 @@ body {
     display: flex;
     align-items: center;
     gap: .5rem;
-    background: var(--pop);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border-bottom: 1px solid var(--glass-hair);
+    background: linear-gradient(180deg, var(--bg) 55%, transparent 100%);
     margin: 0 -1rem;
-    padding: .6rem 1rem;
+    padding: .5rem 1rem .9rem;
   }
   @media (min-width: 640px) {
     .topbar {
       margin: 0 -2rem;
-      padding: .6rem 2rem;
+      padding: .5rem 2rem .9rem;
     }
   }
 }
