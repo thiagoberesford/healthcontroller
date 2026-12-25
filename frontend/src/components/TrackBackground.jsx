@@ -39,7 +39,7 @@ function Runner({ color, animate = true }) {
   return (
     <g className="runner-bob">
       <g transform="scale(1.7) translate(-12 -12)">
-        <g transform="rotate(-8 12 12)">
+        <g transform="rotate(8 12 12)">
           <circle cx="12.6" cy="4.4" r="2.1" fill={color} style={glow} />
           <path
             d={RUN_POSES[0]}
