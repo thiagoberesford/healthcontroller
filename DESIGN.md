@@ -864,3 +864,24 @@ Recomendações externas ao código: desativar sign-ups no dashboard do Supabase
 (RLS já o neutraliza, mas evita contas-lixo), rodar `BACKEND_API_TOKEN` novo
 (`openssl rand -hex 32`) em `backend/.env` + `VITE_API_TOKEN` no `frontend/.env`,
 e considerar rodar as edge functions com `verify_jwt = true` no config.
+
+## 32. Re-auditoria pós-hardening + medidas futuras (2026-12-25)
+
+- Estado verificado: deploy 200 com CSP no HTML servido; `npm audit` 0 (prod e
+  dev — vite subiu para ^6.4.6 e esbuild travado em ^0.25.0 via overrides para
+  fechar os advisories de dev server); RLS no banco com 1 uid em allowed_users;
+  edge functions v21/v32 ACTIVE com verify_jwt=true (testadas: 401 sem JWT,
+  401 JWT inválido, CORS default-deny).
+- CI endurecido: deploy usa `npm ci` (build reproduzível a partir do lockfile) e
+  workflow novo `.github/workflows/security-audit.yml` (segundas 08:00 UTC) que
+  corre `npm audit --audit-level=high` no frontend e `pip-audit` no backend —
+  falha o job (e avisa) se aparecer high/critical.
+- `frontend/public/.well-known/security.txt` + `SECURITY.md` na raiz: canal de
+  reporte de vulnerabilidades e âmbito.
+- Recomendado fora do código (dashboard/contas): 2FA na conta GitHub e na conta
+  Supabase; branch protection em `main` (proibir force-push); Dependabot alerts +
+  secret scanning ativos (grátis em repo público); "leaked password protection"
+  (HIBP) e rate limits de auth no Supabase Auth settings; PITR/backups no plano
+  Supabase; rotações periódicas dos tokens/passwords; logs do Supabase (Logs
+  Explorer) revistos de vez em quando; `chmod 600 backend/logs/*` e
+  `backend/data/*` no Mac.

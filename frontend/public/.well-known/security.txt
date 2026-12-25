@@ -1,0 +1,5 @@
+Contact: https://github.com/thiagoberesford/healthcontroller/issues
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: pt, en
+Canonical: https://thiagoberesford.github.io/healthcontroller/.well-known/security.txt
+Policy: https://github.com/thiagoberesford/healthcontroller/blob/main/SECURITY.md
