@@ -90,7 +90,7 @@ export default function ManualWorkoutModal({ date, onClose, onSaved }) {
               Tipo
               <select value={f.type} onChange={set("type")} className={inputCls} style={inputStyle}>
                 {TYPES.map((t) => (
-                  <option key={t} value={t} style={{ color: "#101828" }}>
+                  <option key={t} value={t} style={{ color: "var(--text)" }}>
                     {TYPE_LABEL[t] || t}
                   </option>
                 ))}
