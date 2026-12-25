@@ -213,7 +213,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         />
       </div>
 
-      <div className="mt-3 grid gap-2.5 xl:grid-cols-[minmax(0,1fr)_188px]">
+      <div className="mt-3 grid gap-2.5 xl:relative xl:grid-cols-[minmax(0,1fr)_188px]">
         {/* ---- grelha de sessões: estica até à altura da linha (rail) ---- */}
         <div className="flex min-w-0 flex-col">
           <div className="flex-1 overflow-x-auto pb-1">
@@ -279,27 +279,12 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             </div>
           </div>
 
-          {/* legenda por tipo */}
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {typesShown.map((t) => (
-              <span key={t} className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
-                <span
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ background: solid(PLAN_TYPES[t].solid) }}
-                />
-                {PLAN_TYPES[t].label}
-              </span>
-            ))}
-            <span className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
-              <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.orangeInk }} />
-              em atraso
-            </span>
-          </div>
         </div>
 
-        {/* ---- rail: atrasos, próximo, sugestão — estica até à altura da semana ---- */}
+        {/* ---- rail: absolute no track dos 188px — não define a altura da linha,
+               cola à altura exata dos cards da semana (clipa o que exceder) ---- */}
         <div
-          className="grid gap-2.5 overflow-hidden"
+          className="grid gap-2.5 overflow-hidden max-xl:mt-2.5 xl:absolute xl:inset-y-0 xl:right-0 xl:w-[188px]"
           style={{ gridTemplateRows: suggestion ? "auto minmax(0,1fr) auto" : "auto minmax(0,1fr)" }}
         >
           <RailPanel
@@ -357,6 +342,23 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             </RailPanel>
           )}
         </div>
+      </div>
+
+      {/* legenda por tipo (fora da grelha, para alinhar com os cards da semana) */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {typesShown.map((t) => (
+          <span key={t} className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
+            <span
+              className="inline-block h-1.5 w-1.5 rounded-full"
+              style={{ background: solid(PLAN_TYPES[t].solid) }}
+            />
+            {PLAN_TYPES[t].label}
+          </span>
+        ))}
+        <span className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
+          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.orangeInk }} />
+          em atraso
+        </span>
       </div>
 
       {/* ---- faixa dos próximos 7 dias ---- */}
