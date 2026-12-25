@@ -155,6 +155,51 @@ def _workout_start(w) -> str | None:
     return str(st)[:19].replace("T", " ")
 
 
+def _first(w: dict, *names: str):
+    """Primeiro valor não nulo entre vários nomes possíveis da API.
+
+    A Sports-Tracker não é estável nos nomes (nome muda com o tipo de
+    treino e com a versão do backend) — tentamos os candidatos em ordem.
+    """
+    for n in names:
+        v = w.get(n)
+        if v not in (None, "", 0, 0.0, False):
+            return v
+    return None
+
+
+def _bpm(v):
+    """FC: a API devolve Hz nalguns feeds (1.4 Hz = 84 bpm)."""
+    if v is None:
+        return None
+    v = float(v)
+    return int(round(v * 60)) if v < 5 else int(round(v))
+
+
+def _spm(v):
+    """Cadência: Hz -> passos/min (mesma convenção dos laps: ×120)."""
+    if v is None:
+        return None
+    v = float(v)
+    return round(v * 120, 1) if v < 5 else round(v, 1)
+
+
+def _hr_max(hrdata: dict):
+    """FC máxima DO TREINO.
+
+    `hrdata.max` é a FC máx do utilizador (userMaxHR, ex. 184) e não a do
+    treino; a do treino vem em workoutMaxHR/hrmax. Só usamos `max` se não
+    houver as outras e se não coincidir com a máxima do utilizador.
+    """
+    for k in ("workoutMaxHR", "hrmax"):
+        if hrdata.get(k):
+            return _bpm(hrdata[k])
+    mx = hrdata.get("max")
+    if mx and hrdata.get("userMaxHR") not in (None, mx):
+        return _bpm(mx)
+    return None
+
+
 def map_workout(w: dict) -> dict | None:
     key = w.get("key") or w.get("workoutKey")
     start = _workout_start(w)
@@ -171,6 +216,11 @@ def map_workout(w: dict) -> dict | None:
     wtype = TYPE_MAP.get(raw_type, "other")
     # TSS oficial do Suunto (método HR)
     tss = (w.get("tss") or {}).get("trainingStressScore")
+    # velocidade média: a lista de treinos não traz avgSpeed; derivamos de
+    # distância/tempo quando há distância (é o valor que a app Suunto mostra)
+    avg_speed = _first(w, "avgSpeed", "averageSpeed", "avgSpeedInMetersPerSecond")
+    if avg_speed is None and dist and dur:
+        avg_speed = float(dist) / float(dur)
     return {
         "source": "suunto",
         "source_key": str(key),
@@ -182,6 +232,20 @@ def map_workout(w: dict) -> dict | None:
         "kcal": int(kcal) if kcal else None,
         "avg_hr": int(hr) if hr else None,
         "tss": round(float(tss), 1) if tss else None,
+        # --- detalhe de treino (task 1) ---
+        "max_hr": _hr_max(hrdata),
+        "min_hr": _bpm(_first(hrdata, "min", "workoutMinHR", "hrmin")),
+        "avg_speed": round(float(avg_speed), 3) if avg_speed else None,
+        "max_speed": round(float(v), 3) if (v := _first(w, "maxSpeed", "maximumSpeed")) else None,
+        "ascent": _first(w, "totalAscent", "ascent"),
+        "descent": _first(w, "totalDescent", "descent"),
+        "max_altitude": _first(w, "maxAltitude", "maxAltitudeInMeters"),
+        "avg_cadence": _spm(_first(w, "avgCadence", "cadenceAvg", "cadence")),
+        "max_cadence": _spm(_first(w, "maxCadence", "cadenceMax")),
+        "avg_power": _first(w, "avgPower", "powerAvg"),
+        "max_power": _first(w, "maxPower", "powerMax"),
+        "steps": _first(w, "stepCount", "steps"),
+        "notes": _first(w, "notes", "note", "description", "comment"),
     }
 
 
@@ -256,16 +320,36 @@ def upsert(conn, workouts: list[dict], daily: list[dict]) -> None:
         cur.executemany(
             """
             insert into public.activities
-                (source, source_key, name, type, start, distance_km, duration_s, kcal, avg_hr, tss)
-            values ('suunto', %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                (source, source_key, name, type, start, distance_km, duration_s, kcal, avg_hr, tss,
+                 max_hr, min_hr, avg_speed, max_speed, ascent, descent, max_altitude,
+                 avg_cadence, max_cadence, avg_power, max_power, steps, notes)
+            values ('suunto', %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             on conflict (source, source_key) do update set
                 name = excluded.name, type = excluded.type, start = excluded.start,
                 distance_km = excluded.distance_km, duration_s = excluded.duration_s,
-                kcal = excluded.kcal, avg_hr = excluded.avg_hr, tss = excluded.tss
+                kcal = excluded.kcal, avg_hr = excluded.avg_hr, tss = excluded.tss,
+                max_hr = coalesce(excluded.max_hr, public.activities.max_hr),
+                min_hr = coalesce(excluded.min_hr, public.activities.min_hr),
+                avg_speed = coalesce(excluded.avg_speed, public.activities.avg_speed),
+                max_speed = coalesce(excluded.max_speed, public.activities.max_speed),
+                ascent = coalesce(excluded.ascent, public.activities.ascent),
+                descent = coalesce(excluded.descent, public.activities.descent),
+                max_altitude = coalesce(excluded.max_altitude, public.activities.max_altitude),
+                avg_cadence = coalesce(excluded.avg_cadence, public.activities.avg_cadence),
+                max_cadence = coalesce(excluded.max_cadence, public.activities.max_cadence),
+                avg_power = coalesce(excluded.avg_power, public.activities.avg_power),
+                max_power = coalesce(excluded.max_power, public.activities.max_power),
+                steps = coalesce(excluded.steps, public.activities.steps),
+                notes = coalesce(excluded.notes, public.activities.notes)
             """,
             [
                 (w["source_key"], w["name"], w["type"], w["start"], w["distance_km"],
-                 w["duration_s"], w["kcal"], w["avg_hr"], w["tss"])
+                 w["duration_s"], w["kcal"], w["avg_hr"], w["tss"],
+                 w.get("max_hr"), w.get("min_hr"), w.get("avg_speed"), w.get("max_speed"),
+                 w.get("ascent"), w.get("descent"), w.get("max_altitude"),
+                 w.get("avg_cadence"), w.get("max_cadence"), w.get("avg_power"),
+                 w.get("max_power"), w.get("steps"), w.get("notes"))
                 for w in workouts
             ],
         )

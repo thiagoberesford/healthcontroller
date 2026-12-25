@@ -405,14 +405,38 @@ export default function ActivityDetail({ activity, onClose }) {
     ? Math.round(cadenceParts.reduce((s, l) => s + l.cadence, 0) / cadenceParts.length)
     : null;
 
+  /* detalhe do treino vindo do Suunto (activities.avg_speed/max_speed em m/s);
+     fallback: distância/duração e a elevação somada dos splits */
+  const avgSpeedMs =
+    a.avg_speed || (a.distance_km > 0 && a.duration_s ? (a.distance_km * 1000) / a.duration_s : null);
+  const maxSpeedMs = a.max_speed || null;
+  const ascentM = a.ascent || (elevGain ? Math.round(elevGain) : null);
+  const cadenceAvg = a.avg_cadence ? Math.round(a.avg_cadence) : cadence;
+  const speedLabel = isRun ? "Ritmo médio" : "Vel. média";
+
   const metrics = [
     { label: "Distância", value: a.distance_km ? a.distance_km.toFixed(2) : "—", unit: "km" },
     { label: "Duração", value: fmtDuration(a.duration_s), unit: "" },
-    ...(isRun ? [{ label: "Ritmo médio", value: pace ? fmtPace(1000 / pace) : "—", unit: "/km" }] : []),
+    ...(isRun
+      ? [{ label: speedLabel, value: avgSpeedMs ? fmtPace(avgSpeedMs) : "—", unit: "/km" }]
+      : a.distance_km
+        ? [{ label: speedLabel, value: avgSpeedMs ? (avgSpeedMs * 3.6).toFixed(1) : "—", unit: "km/h" }]
+        : []),
+    ...(isRun && maxSpeedMs ? [{ label: "Ritmo máx", value: fmtPace(maxSpeedMs), unit: "/km" }] : []),
     { label: "FC média", value: a.avg_hr ?? "—", unit: "bpm" },
+    ...(a.max_hr ? [{ label: "FC máx", value: a.max_hr, unit: "bpm" }] : []),
     { label: "Calorias", value: a.kcal ?? "—", unit: "kcal" },
-    ...(elevGain ? [{ label: "Elevação +", value: Math.round(elevGain), unit: "m" }] : []),
-    ...(cadence ? [{ label: "Cadência média", value: cadence, unit: "spm" }] : []),
+    ...(ascentM
+      ? [{
+          label: "Elevação +",
+          value: Math.round(ascentM),
+          unit: a.descent ? `m · −${Math.round(a.descent)}` : "m",
+        }]
+      : []),
+    ...(cadenceAvg ? [{ label: "Cadência média", value: cadenceAvg, unit: "spm" }] : []),
+    ...(a.avg_power
+      ? [{ label: "Potência média", value: Math.round(a.avg_power), unit: a.max_power ? `W · máx ${Math.round(a.max_power)}` : "W" }]
+      : []),
   ];
 
   return (
