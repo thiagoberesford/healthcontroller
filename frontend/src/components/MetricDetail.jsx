@@ -31,17 +31,24 @@ const CMP = {
   weight: { key: "weight", label: "Peso", color: C.orange, unit: "kg", decimals: true },
   load7: { key: "load7", label: "Carga semanal", color: C.blue, unit: "TSS" },
   balance: { key: "balance", label: "Balanço calórico", color: C.green, unit: "kcal" },
+  sleep_score: { key: "sleep_score", label: "Score de sono", color: C.blue, unit: "/100" },
+  spo2: { key: "spo2_avg", label: "SpO₂", color: C.green, unit: "%", decimals: true },
+  body_resources: { key: "body_resources", label: "Recursos corporais", color: C.teal, unit: "/100" },
   steps: { key: "steps", label: "Passos", color: C.blue, unit: "" },
   active: { key: "active_kcal", label: "Calorias ativas", color: C.orange, unit: "kcal" },
 };
 const PRESETS = [
   { id: "hrv_load", label: "HRV vs. carga", a: "hrv", b: "load7" },
   { id: "bal_weight", label: "Balanço vs. peso", a: "balance", b: "weight" },
+  { id: "sleep_score", label: "Sono vs. score", a: "sleep_hours", b: "sleep_score" },
 ];
 
 /* carrega uma série por chave (data -> valor) */
 async function loadMetric(key, start, end) {
-  if (["sleep_hours", "hrv", "resting_hr", "steps", "active_kcal"].includes(key)) {
+  if (
+    ["sleep_hours", "hrv", "resting_hr", "steps", "active_kcal",
+      "sleep_score", "spo2_avg", "body_resources"].includes(key)
+  ) {
     const daily = await api.listGarminDaily(start, end);
     const m = {};
     for (const d of daily) if (d[key] != null) m[d.date] = d[key];

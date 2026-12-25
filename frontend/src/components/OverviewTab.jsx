@@ -28,7 +28,74 @@ const METRICS = {
   activeCalories: { key: "active_kcal", title: "Calorias ativas", unit: "kcal", color: C.orange },
   sleepHours: { key: "sleep_hours", title: "Sono", unit: "horas", color: C.purple, decimals: true },
   hrv: { key: "hrv", title: "HRV noite", unit: "ms", color: C.teal },
+  sleepScore: { key: "sleep_score", title: "Score de sono", unit: "0-100", color: C.blue },
+  spo2: { key: "spo2_avg", title: "SpO₂", unit: "%", color: C.green, decimals: true },
+  bodyResources: { key: "body_resources", title: "Recursos corporais", unit: "0-100", color: C.teal },
 };
+
+/* estágios de sono (minutos) — ordem do mais profundo ao acordado */
+const SLEEP_STAGES = [
+  { key: "deepMin", label: "Profundo", color: C.blue },
+  { key: "lightMin", label: "Leve", color: C.teal },
+  { key: "remMin", label: "REM", color: C.purple },
+  { key: "awakeMin", label: "Acordado", color: C.orange },
+];
+
+const fmtMinutes = (m) =>
+  `${Math.floor(m / 60)}h${String(Math.round(m) % 60).padStart(2, "0")}`;
+
+/* barra empilhada dos estágios + score/eficiência da última noite */
+function SleepStages({ day }) {
+  const stages = SLEEP_STAGES.map((s) => ({ ...s, min: day[s.key] || 0 }));
+  const total = stages.reduce((s, x) => s + x.min, 0);
+  if (!total) return null;
+  return (
+    <div className="mt-1">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span style={{ color: C.muted }}>
+          Estágios do sono · {fmtMinutes(total)}
+        </span>
+        <span style={{ color: C.muted }}>
+          {day.sleepScore ? (
+            <>
+              score <b style={{ color: C.text }}>{Math.round(day.sleepScore)}</b>
+            </>
+          ) : null}
+          {day.sleepEfficiency ? ` · eficiência ${Math.round(day.sleepEfficiency)}%` : ""}
+        </span>
+      </div>
+      <div
+        className="mt-1.5 flex h-2.5 overflow-hidden rounded-full"
+        style={{ background: C.card2 }}
+        role="img"
+        aria-label={stages.map((s) => `${s.label} ${fmtMinutes(s.min)}`).join(", ")}
+      >
+        {stages
+          .filter((s) => s.min > 0)
+          .map((s) => (
+            <div
+              key={s.key}
+              style={{ width: `${(s.min / total) * 100}%`, background: s.color }}
+              title={`${s.label}: ${fmtMinutes(s.min)}`}
+            />
+          ))}
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+        {stages
+          .filter((s) => s.min > 0)
+          .map((s) => (
+            <span key={s.key} className="flex items-center gap-1" style={{ color: C.muted }}>
+              <span
+                className="inline-block h-1.5 w-1.5 rounded-full"
+                style={{ background: s.color }}
+              />
+              {s.label} {fmtMinutes(s.min)}
+            </span>
+          ))}
+      </div>
+    </div>
+  );
+}
 import { TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal } from "../lib/garmin.js";
 
 export default function OverviewTab({ meals, refreshKey }) {
@@ -49,7 +116,10 @@ export default function OverviewTab({ meals, refreshKey }) {
       const start = addDays(dateKey(today), -90);
       const list = await api.listGarminDaily(start, dateKey(today));
       const mapped = list
-        .filter((d) => d.steps || d.sleep_hours || d.hrv || d.vo2max)
+        .filter(
+          (d) =>
+            d.steps || d.sleep_hours || d.hrv || d.vo2max || d.spo2_avg || d.body_resources,
+        )
         .map((d) => ({
           label: dayMonth(d.date),
           date: d.date,
@@ -61,6 +131,14 @@ export default function OverviewTab({ meals, refreshKey }) {
           vo2max: d.vo2max,
           intenseMin: d.intense_min,
           caloriesBurned: d.total_kcal,
+          sleepScore: d.sleep_score,
+          sleepEfficiency: d.sleep_efficiency,
+          deepMin: d.deep_min,
+          lightMin: d.light_min,
+          remMin: d.rem_min,
+          awakeMin: d.awake_min,
+          spo2: d.spo2_avg,
+          bodyResources: d.body_resources,
         }));
       if (!alive) return;
       setDaily(mapped.slice(-14));
@@ -188,6 +266,14 @@ export default function OverviewTab({ meals, refreshKey }) {
               )}
               {tsbState && ` · forma: ${tsbState.txt}`}
             </p>
+            {sleepLast && <SleepStages day={sleepLast} />}
+            {(last?.spo2 || last?.bodyResources) && (
+              <p className="text-xs" style={{ color: C.muted }}>
+                {last?.spo2 ? `SpO₂ ${last.spo2.toLocaleString("pt-PT")}%` : ""}
+                {last?.spo2 && last?.bodyResources ? " · " : ""}
+                {last?.bodyResources ? `recursos corporais ${Math.round(last.bodyResources)}/100` : ""}
+              </p>
+            )}
           </div>
         </div>
       </Card>
@@ -213,6 +299,26 @@ export default function OverviewTab({ meals, refreshKey }) {
             </div>
           ))}
         </div>
+        {(last.sleepScore || last.spo2 || last.bodyResources) && (
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[
+              last.sleepScore ? { m: METRICS.sleepScore, value: last.sleepScore, display: Math.round(last.sleepScore), max: 100 } : null,
+              last.spo2 ? { m: METRICS.spo2, value: last.spo2, display: last.spo2.toLocaleString("pt-PT"), max: 100 } : null,
+              last.bodyResources ? { m: METRICS.bodyResources, value: last.bodyResources, display: Math.round(last.bodyResources), max: 100 } : null,
+            ]
+              .filter(Boolean)
+              .map(({ m, ...ringProps }) => (
+                <div
+                  key={m.key}
+                  onClick={() => setDetail(m)}
+                  className="cursor-pointer rounded-xl transition-transform hover:scale-105"
+                  title={`Ver evolução de ${m.title}`}
+                >
+                  <Ring {...ringProps} label={m.title} color={m.color} size={84} />
+                </div>
+              ))}
+          </div>
+        )}
       </Card>
       </>
       )}

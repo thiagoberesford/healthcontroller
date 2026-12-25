@@ -249,9 +249,23 @@ def map_workout(w: dict) -> dict | None:
     }
 
 
+def _pct(v):
+    """Frações 0..1 -> percentagem (quality, balance, maxSpo2)."""
+    if v is None:
+        return None
+    v = float(v)
+    return round(v * 100, 1) if v <= 1.5 else round(v, 1)
+
+
+def _hours_to_min(s):
+    return round(float(s) / 60) if s else None
+
+
 def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
-    """Une wellness activity/sleep/recovery por dia."""
+    """Une wellness activity/sleep/recovery/sleepstages por dia."""
     by_day: dict[str, dict] = {}
+    spo2: dict[str, list[float]] = {}
+    balance: dict[str, list[float]] = {}
     # wellness 'activity': entradas a cada ~10min com valores POR
     # INTERVALO (stepCount e energyConsumption em joules) -> SOMAR o dia
     for e in entries.get("activity", []):
@@ -264,6 +278,14 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
             row["_energy_j"] = (row.get("_energy_j") or 0) + energy
         if data.get("ascentMeters"):
             row["floors"] = (row.get("floors") or 0) + data["ascentMeters"]
+        # SpO2: só os relógios que medem o fazem; média do dia
+        o2 = _first(data, "spo2", "averageSpo2", "spo2Avg", "maxSpo2", "oxygenSaturation")
+        if o2 is not None:
+            spo2.setdefault(d, []).append(_pct(o2))
+        # FC mínima do dia (HRExt.Min em Hz); fallback no sono noturno abaixo
+        hr_min = _bpm(_first(data, "HRExt.Min", "hrExtMin", "hrMin", "minHr"))
+        if hr_min:
+            row["hr_min"] = min(row["hr_min"], hr_min) if row.get("hr_min") else hr_min
     # A API devolve cada sono duplicado e, por vezes, em DUAS versões com
     # o mesmo sleepId: um segmento parcial (isNap=True, curto) e a noite
     # completa (isNap=False). Por sleepId guardamos a versão MAIS LONGA.
@@ -298,15 +320,73 @@ def map_daily(entries: dict[str, list[dict]]) -> list[dict]:
         # HRV noturna vem no feed sleep (avgHrv, ms), não no recovery
         if data.get("avgHrv"):
             row["hrv"] = data.get("avgHrv")
+        # --- estágios de sono (task 3): o feed sleep já traz as durações ---
+        deep = data.get("deepSleepDuration")
+        light = data.get("lightSleepDuration")
+        rem = data.get("remSleepDuration")
+        if deep:
+            row["deep_min"] = _hours_to_min(deep)
+        if light:
+            row["light_min"] = _hours_to_min(light)
+        if rem:
+            row["rem_min"] = _hours_to_min(rem)
+        asleep_s = (deep or 0) + (light or 0) + (rem or 0)
+        awake_s = data.get("wakeAfterSleepOnsetDuration")
+        if asleep_s and dur_s and not awake_s:
+            awake_s = max(0.0, dur_s - asleep_s)
+        if awake_s:
+            row["awake_min"] = _hours_to_min(awake_s)
+        if asleep_s and awake_s:
+            total_s = asleep_s + awake_s
+            row["sleep_efficiency"] = round(asleep_s / total_s * 100, 1) if total_s else None
+        # score de sono: 'quality' é fração 0..1 nos feeds reais
+        score = _first(data, "quality", "sleepQualityScore", "sleepScore")
+        if score is not None:
+            row["sleep_score"] = _pct(score)
+        onset = data.get("sleepOnsetLatencyDuration")
+        if onset:
+            row["sleep_onset_min"] = _hours_to_min(onset)
+        # FC mínima: primeiro valor do dia; o do feed activity (HRExt.Min)
+        # prevalece, o do sono noturno serve de fallback
+        if data.get("hrMin") and not row.get("hr_min"):
+            row["hr_min"] = _bpm(data["hrMin"])
     for nd, nh in nap_hours.items():
         nrow = by_day.setdefault(nd, {"date": nd, "source": "suunto"})
         nrow["sleep_hours"] = round((nrow.get("sleep_hours") or 0) + nh, 1)
+    # sleepstages: alternativa quando o feed sleep não traz os estágios
+    # (só tem stage+duration e timestamp, sem sleepId -> agregado por dia)
+    stages: dict[str, dict[str, float]] = {}
+    for e in entries.get("sleepstages", []):
+        d = (e.get("timestamp") or "")[:10]
+        data = e.get("entryData") or {}
+        stage = str(data.get("stage") or "").upper()
+        dur = data.get("duration")
+        if not d or not dur:
+            continue
+        bucket = stages.setdefault(d, {})
+        bucket[stage] = bucket.get(stage, 0.0) + dur
+    for d, bucket in stages.items():
+        row = by_day.setdefault(d, {"date": d, "source": "suunto"})
+        for key, stage in (("deep_min", "DEEP"), ("light_min", "LIGHT"),
+                           ("rem_min", "REM"), ("awake_min", "AWAKE")):
+            if row.get(key) is None and bucket.get(stage):
+                row[key] = _hours_to_min(bucket[stage])
     for e in entries.get("recovery", []):
         d = (e.get("timestamp") or e.get("date") or "")[:10]
         data = e.get("entryData") or {}
         row = by_day.setdefault(d, {"date": d, "source": "suunto"})
         row["hrv"] = data.get("hrv") or data.get("hrvMs") or row.get("hrv")
         row["stress_avg"] = data.get("stress") or row.get("stress_avg")
+        # body_resources: equilíbrio de recuperação (0..1) -> média do dia 0..100
+        bal = _pct(data.get("balance"))
+        if bal is not None:
+            balance.setdefault(d, []).append(bal)
+    for d, vals in spo2.items():
+        if vals:
+            by_day[d]["spo2_avg"] = round(sum(vals) / len(vals), 1)
+    for d, vals in balance.items():
+        if vals:
+            by_day[d]["body_resources"] = round(sum(vals) / len(vals))
     for r in by_day.values():
         if r.get("_energy_j"):
             r["active_kcal"] = round(r.pop("_energy_j") / 4186)
@@ -357,8 +437,11 @@ def upsert(conn, workouts: list[dict], daily: list[dict]) -> None:
             """
             insert into public.daily
                 (date, source, steps, active_kcal, total_kcal, resting_hr, hrv,
-                 sleep_hours, stress_avg, floors)
-            values (%s, 'suunto', %s, %s, %s, %s, %s, %s, %s, %s)
+                 sleep_hours, stress_avg, floors,
+                 spo2_avg, hr_min, sleep_score, sleep_efficiency,
+                 deep_min, light_min, rem_min, awake_min, sleep_onset_min, body_resources)
+            values (%s, 'suunto', %s, %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             on conflict (date, source) do update set
                 steps = coalesce(excluded.steps, public.daily.steps),
                 active_kcal = coalesce(excluded.active_kcal, public.daily.active_kcal),
@@ -367,12 +450,26 @@ def upsert(conn, workouts: list[dict], daily: list[dict]) -> None:
                 hrv = coalesce(excluded.hrv, public.daily.hrv),
                 sleep_hours = coalesce(excluded.sleep_hours, public.daily.sleep_hours),
                 stress_avg = coalesce(excluded.stress_avg, public.daily.stress_avg),
-                floors = coalesce(excluded.floors, public.daily.floors)
+                floors = coalesce(excluded.floors, public.daily.floors),
+                spo2_avg = coalesce(excluded.spo2_avg, public.daily.spo2_avg),
+                hr_min = coalesce(excluded.hr_min, public.daily.hr_min),
+                sleep_score = coalesce(excluded.sleep_score, public.daily.sleep_score),
+                sleep_efficiency = coalesce(excluded.sleep_efficiency, public.daily.sleep_efficiency),
+                deep_min = coalesce(excluded.deep_min, public.daily.deep_min),
+                light_min = coalesce(excluded.light_min, public.daily.light_min),
+                rem_min = coalesce(excluded.rem_min, public.daily.rem_min),
+                awake_min = coalesce(excluded.awake_min, public.daily.awake_min),
+                sleep_onset_min = coalesce(excluded.sleep_onset_min, public.daily.sleep_onset_min),
+                body_resources = coalesce(excluded.body_resources, public.daily.body_resources)
             """,
             [
                 (d["date"], d.get("steps"), d.get("active_kcal"), d.get("total_kcal"),
                  d.get("resting_hr"), d.get("hrv"), d.get("sleep_hours"),
-                 d.get("stress_avg"), d.get("floors"))
+                 d.get("stress_avg"), d.get("floors"),
+                 d.get("spo2_avg"), d.get("hr_min"), d.get("sleep_score"),
+                 d.get("sleep_efficiency"), d.get("deep_min"), d.get("light_min"),
+                 d.get("rem_min"), d.get("awake_min"), d.get("sleep_onset_min"),
+                 d.get("body_resources"))
                 for d in daily
             ],
         )
@@ -418,8 +515,8 @@ def main() -> None:
         except ValueError:
             sleep_since = since
         entries = {
-            kind: fetch_wellness(kind, sleep_since if kind == "sleep" else since)
-            for kind in ("activity", "sleep", "recovery")
+            kind: fetch_wellness(kind, sleep_since if kind in ("sleep", "sleepstages") else since)
+            for kind in ("activity", "sleep", "recovery", "sleepstages")
         }
         daily = map_daily(entries)
         bad = [w for w in workouts if w["start"][:10] < CUTOFF.isoformat()]
