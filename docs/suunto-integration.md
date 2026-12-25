@@ -20,11 +20,88 @@ Comandos relevantes para o sync:
 |---|---|
 | Autenticar | `suuntool login --email ... --password-stdin` (sessão em `~/.config/suuntool/session.json`) |
 | Atividades | `suuntool workouts list --since 7d` (JSON/NDJSON, `--stream` pagina) |
-| Detalhe/FIT | `suuntool workouts get wk_...`, `workouts fit wk_... -o out.fit` |
+| Detalhe/FIT | `suuntool workouts get wk_...`, `workouts sml wk_...`, `workouts fit wk_... -o out.fit` |
 | Diário (passos) | `suuntool wellness activity --since 1d` (`.entryData.stepCount`, kcal etc.) |
-| Sono | `suuntool wellness sleep --since 7d` (qualidade, FC média, sestas) |
+| Sono | `suuntool wellness sleep --since 7d` (qualidade, estágios, FC, HRV) |
 | Recuperação | `suuntool wellness recovery`, `wellness sleepstages` |
 | Diagnóstico | `suuntool doctor` |
+
+## Campos mapeados e unidades (verificados no payload real)
+
+O `suuntool wellness --help` documenta as armadilhas de unidades do backend
+Sports-Tracker: `hrAvg`/`hrMin` vêm em **Hz** (×60 para bpm), durações em
+segundos, e `quality`/`maxSpo2`/`balance` são frações **0..1** (×100 para %).
+Tudo isto é convertido no `map_daily`.
+
+### `workouts list` → `activities` (`map_workout`)
+
+| Campo Suunto | Coluna | Nota |
+|---|---|---|
+| `hrdata.avg` / `workoutAvgHR` | `avg_hr` | bpm |
+| `hrdata.workoutMaxHR` / `hrmax` | `max_hr` | **`hrdata.max` é a FC máx do utilizador** (184), não a do treino — só é usada se não coincidir com `userMaxHR` |
+| `hrdata.min` / `workoutMinHR` | `min_hr` | não vem no payload atual: o valor real vem do `Summary` do SML (`sml_hr_range`) |
+| `avgSpeed` (ou distância ÷ duração) | `avg_speed` | **m/s** (mesma unidade do SML, `fmtPace` lê m/s) |
+| `maxSpeed` | `max_speed` | m/s |
+| `totalAscent` / `totalDescent` | `ascent` / `descent` | m |
+| `maxAltitude` | `max_altitude` | m |
+| `avgCadence` / `maxCadence` | `avg_cadence` / `max_cadence` | spm (Hz → ×120; valores >5 são assumidos já em spm) |
+| `avgPower` / `maxPower` | `avg_power` / `max_power` | W |
+| `stepCount` | `steps` | ausente nos treinos de ginásio |
+| `notes`/`description`/`comment` | `notes` | não existe no payload atual; os comentários estão em `workouts comments` (não usados) |
+
+`coalesce(excluded.x, activities.x)` no upsert: um campo ausente numa
+re-sincronização não apaga o valor já guardado.
+
+### `workouts sml` → `activity_details.data` (`parse_sml`)
+
+Amostras (`Data.Samples[].Attributes["suunto/sml"].Sample`), nomes confirmados
+num SML real (`workouts sml <key>`): `HR` (Hz), `Latitude`/`Longitude`
+(**radianos**), `Distance` (m), `Altitude` (m), `Speed` (m/s), `Power` (W),
+`Cadence` (Hz), `VerticalSpeed`, `Temperature`, `AbsPressure`,
+`SeaLevelPressure`, `GroundContactTime`, `VerticalOscillation`,
+`Left/RightGroundContactBalance`, `ContactTimeRatio`.
+
+Séries gravadas no `jsonb` (1 ponto a cada ~2 s, `[[t_s, valor], …]`):
+`polyline` (≤400 pts), `hr`, `splits`, `gear`, `dist_series`, e — só quando há
+amostras — `speed`, `power`, `cadence`, `elevation`, `hrv`, `spo2`. `hrv` e
+`spo2` não aparecem em todos os relógios, por isso o frontend mostra o gráfico
+apenas se a chave existir.
+
+O `Summary` do SML (`Windows[].HR.Min/Max`, também em Hz) alimenta
+`activities.min_hr/max_hr` quando estão a NULL.
+
+### `wellness` feeds → `daily` (`map_daily`)
+
+| Feed | Campos | Coluna |
+|---|---|---|
+| `activity` | `stepCount` (soma do dia), `energyConsumption` (J → kcal), `hr` | `steps`, `active_kcal`, — |
+| `activity` | `spo2`/`averageSpo2`/`maxSpo2` (se existirem) | `spo2_avg` (média do dia) |
+| `activity` | `HRExt.Min`/`hrMin` (se existirem) | `hr_min` |
+| `sleep` | `duration`, `hrAvg`, `hrMin`, `avgHrv` | `sleep_hours`, `resting_hr`, `hr_min` (fallback), `hrv` |
+| `sleep` | `deepSleepDuration`, `lightSleepDuration`, `remSleepDuration`, `wakeAfterSleepOnsetDuration` | `deep_min`, `light_min`, `rem_min`, `awake_min` |
+| `sleep` | `quality` (0..1) | `sleep_score` (0..100) |
+| `sleep` | derivado: acordado ÷ (dormido + acordado) | `sleep_efficiency` (%) |
+| `sleep` | `sleepOnsetLatencyDuration` | `sleep_onset_min` |
+| `sleepstages` | `stage`+`duration` por dia | fallback de `deep/light/rem/awake_min` |
+| `recovery` | `balance` (0..1) | `body_resources` (média do dia, 0..100) |
+
+Verificado no feed real: `deep + light + rem + awake = duration` (a diferença
+que sobra é o tempo acordado). `spo2_avg` e as variantes `HRExt.*` **não**
+existem no payload atual — o código lê-as de forma tolerante e deixa NULL
+quando o relógio não as mede.
+
+## Plano e automações
+
+- `guides list` / `guides download` (via `suunto_guides_sync`) continuam a ser
+  os treinos que estão **no relógio**.
+- Após cada sync, `auto_match_planned` fecha (`planned_done.done=true`,
+  `auto=true`) os treinos planeados com atividade no mesmo dia e tipo
+  compatível. Nunca altera linhas existentes: um `done=false` do utilizador
+  mantém-se.
+- `training_load_sync.suggest_easy_swap` escreve uma sugestão
+  (`planned_overrides.suggested=true`) quando a prontidão do dia < 50 e o
+  treino é duro. **Nada é enviado para o relógio automaticamente** — o fluxo
+  "→ relógio" continua manual.
 
 ## Plano técnico
 

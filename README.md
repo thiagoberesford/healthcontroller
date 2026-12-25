@@ -24,6 +24,10 @@ no fundo e modais como bottom sheets), login obrigatório.
   zonas Z1-Z5, estrutura do treino em texto ("aquecimento + 10 intervalos de 2m + desaquecimento"),
   **RPE/feeling pós-treino** editável e **rotinas de força** (séries × reps × peso, com
   lembrete do último treino)
+- **Métricas de treino ricas** (Suunto): FC máx/mín, ritmo médio e máximo (ou km/h fora de
+  corrida), elevação com desnível, cadência e potência médias no cabeçalho; e os gráficos
+  por série do SML — **perfil de elevação, ritmo no tempo, cadência, potência, SpO₂ e HRV**
+  (~2 s de resolução, gráfico só quando o sensor grava a série)
 - **Melhores marcas oficiais** (1 km, 1 milha, 5/10 km, meia, maratona) — cards clicáveis
 - **Mapa de percursos** (todas as polylines num único mapa, filtros por período/tipo) e
   **Relatório anual** (km, sessões, consistência, km por sapatilha, recordes do ano)
@@ -48,6 +52,10 @@ no fundo e modais como bottom sheets), login obrigatório.
 - Guias construídas a partir dos segmentos estruturados do Treinus (aquecimento,
   repetições N×, arrefecimento) com contagem decrescente e voltas automáticas
 - Treinos executados seguem a guia no relógio; o site compara plano vs. feito
+- **Automações do plano**: o sync fecha sozinho os treinos cumpridos (mesma data e tipo
+  compatível — nunca sobrepõe uma marcação manual) e sugere trocar por um treino fácil
+  quando a prontidão está abaixo de 50 com treino duro marcado. **Tudo manual até ao
+  relógio**: a sugestão é só um badge no cartão do plano
 
 ### Ginásio (plano ABC → relógio)
 - Treinos A/B/C (7 exercícios, 45s trabalho / 75s descanso, bike final) como guias
@@ -87,7 +95,13 @@ no fundo e modais como bottom sheets), login obrigatório.
 
 ### Visão geral
 - **Morning Report** no topo: readiness + noite (sono, HRV, FC repouso) + treino planeado
-  de hoje + sugestão de ação
+  de hoje + sugestão de ação, com **estágios de sono** (profundo/leve/REM/acordado),
+  score de sono, eficiência, SpO₂ e recursos corporais
+- **Bento "um ecrã"**: progresso do plano ("X de Y sessões planeadas feitas" + atrasos +
+  badge de sugestão do sync), **contagem decrescente para a prova alvo** (timeline dos
+  treinos até lá + previsões Riegel), **carga dos últimos 7 dias** em barras empilhadas por
+  tipo, **carga por zona corporal** (silhueta frente/costas, estimativa a partir do tipo de
+  treino e das séries de força, claramente rotulada) e mini-mapa do último percurso
 - Últimos 14 dias **com dados reais** (rotulados com a data): passos, calorias ativas,
   sono (HH:MM, sempre a última noite completa), HRV vs. banda pessoal, FC repouso,
   VO₂máx, gasto diário (BMR + ativas)
@@ -110,6 +124,8 @@ no fundo e modais como bottom sheets), login obrigatório.
 │    body_metrics · meals · foods · hydration
 │    shoes · shoe_assignments
 │    planned_workouts (plano Treinus + push_status) · guide_push_queue
+│    planned_done (feito manual/auto) · planned_overrides (remarcar/sugestão)
+│    race_targets (prova alvo: countdown + previsões)
 │
 ├─ Edge Functions (Deno)
 │    parse-meal   → Mistral + FatSecret/OFF (keys em secrets)
