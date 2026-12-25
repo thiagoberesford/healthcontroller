@@ -731,3 +731,19 @@ prop `style`).
   positivo é horário → `rotate(8 12 12)` inclina a cabeça para a frente, no
   sentido do movimento. O flip horizontal da reta inferior continua a espelhar
   o lean corretamente.
+
+## 24. Fix v10 (2026-12-25) — topbar sem fundo, rail cheia, sem void na Forma
+
+- **Topbar**: o contentor sticky ficou transparente (sem retângulo). As pills e o
+  botão de settings têm `background: var(--bg)` opaco (a ativa com
+  `var(--glass-strong)` por cima) — visualmente são "a cor da página", mas a
+  linha da pista pára neles em vez de os atravessar.
+- **Rail do calendário**: `gridTemplateRows: auto 1fr (auto)` faz a rail esticar
+  até à altura do card da semana; "próximo treino" passou a lista (até 6 treinos,
+  `flex-1 overflow-hidden`) em vez de um único item — o espaço abaixo desaparece.
+- **Secção Forma**: o gráfico passou a full-width (sem coluna ao lado que ficava
+  com void); abaixo fica uma linha `sm:grid-cols-2 lg:grid-cols-3` com o mini card
+  FORMA + Hidratação + Check-in. Atenção: `ResponsiveContainer height="100%"`
+  dentro de `flex-1` com altura auto não resolve (gráfico sai vazio) — usa-se
+  altura fixa explícita (250). Eixo Y com `domain` dinâmico + `tickCount={5}` e sem
+  `allowDataOverflow` para os ticks ficarem ordenados dentro do domínio.
