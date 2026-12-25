@@ -44,6 +44,9 @@ export default function App() {
   const [meals, setMeals] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [exportMsg, setExportMsg] = useState(null);
+  const [importMsg, setImportMsg] = useState(null);
+  const importInputRef = useRef(null);
 
   /* E4: theme-color dinâmica ao alternar tema */
   useEffect(() => {
@@ -112,9 +115,6 @@ export default function App() {
     </IconButton>
   );
 
-  const [exportMsg, setExportMsg] = useState(null);
-  const [importMsg, setImportMsg] = useState(null);
-  const importInputRef = useRef(null);
   const doExport = async (kind) => {
     setExportMsg("a exportar…");
     try {
