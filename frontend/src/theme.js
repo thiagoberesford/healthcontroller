@@ -25,6 +25,9 @@ export const C = {
   get greenSoft() { return cssVar("--green-soft"); },
   get orangeSoft() { return cssVar("--orange-soft"); },
   get redSoft() { return cssVar("--red-soft"); },
+  /* grelha dos gráficos e fundo das barras de progresso */
+  get gridLine() { return cssVar("--grid-line"); },
+  get track() { return cssVar("--track"); },
 };
 
 export const axisProps = {
@@ -46,11 +49,12 @@ export const tickInterval = (n) => {
 };
 
 export const tooltipStyle = {
-  get background() { return C.card2; },
+  get background() { return C.card; },
   get border() { return `1px solid ${C.border}`; },
-  borderRadius: 10,
+  borderRadius: 8,
   get color() { return C.text; },
   fontSize: 12,
+  boxShadow: "none",
 };
 
 export const fmtTime = (s) => {

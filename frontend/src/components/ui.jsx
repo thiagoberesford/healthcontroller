@@ -2,18 +2,216 @@ import React from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { C, fmtTime } from "../theme.js";
 
+/* Superfície base. Sem sombra: a hierarquia vem da border hairline e do
+   espaçamento (regra adoptada do Hallmark — nada de cartões-em-cartões). */
 export function Card({ children, style, className = "" }) {
   return (
     <div
-      className={`${className}`}
-      style={{
-        background: C.card,
-        border: `1px solid ${C.border}`,
-        borderRadius: "var(--radius-card)",
-        ...style,
-      }}
+      className={`tile ${className}`}
+      style={{ boxShadow: "var(--shadow-card)", ...style }}
     >
       {children}
+    </div>
+  );
+}
+
+/* etiqueta micro em caixa alta — 11px, tracking largo, cor mutada */
+export function Micro({ children, className = "", style }) {
+  return (
+    <span className={`micro ${className}`} style={style}>
+      {children}
+    </span>
+  );
+}
+
+/* chip de estado: a única forma de cor "cheia" permitida em texto */
+export function Chip({ tone = "neutral", children }) {
+  const map = {
+    ok: [C.greenSoft, C.green],
+    warn: [C.orangeSoft, C.orange],
+    bad: [C.redSoft, C.red],
+    accent: [C.tealSoft, C.teal],
+    neutral: [C.card2, C.muted],
+  };
+  const [bg, fg] = map[tone] || map.neutral;
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold"
+      style={{ background: bg, color: fg }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/* Barra de progresso fina: um "well" e um preenchimento, sem borda. */
+export function ProgressTrack({ pct, color = C.teal, height = 4, label }) {
+  const p = Math.min(100, Math.max(0, pct || 0));
+  return (
+    <div
+      className="w-full overflow-hidden rounded-full"
+      style={{ background: C.track, height }}
+      role={label ? "img" : undefined}
+      aria-label={label ? `${label}: ${Math.round(p)}%` : undefined}
+      aria-hidden={label ? undefined : "true"}
+    >
+      <div
+        className="h-full rounded-full"
+        style={{ width: `${p}%`, background: color, transition: "width .4s ease" }}
+      />
+    </div>
+  );
+}
+
+/* Sparkline decorativa (o valor já está escrito no tile). */
+export function Sparkline({ series, color = C.teal, height = 30, fill = true }) {
+  const gid = `sp${String(React.useId()).replace(/:/g, "")}`;
+  const data = (series || []).map((v) => ({ v }));
+  if (data.length < 2) return <div style={{ height }} aria-hidden="true" />;
+  return (
+    <div aria-hidden="true">
+      <ResponsiveContainer width="100%" height={height}>
+        <AreaChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.16} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <Area
+            type="monotone"
+            dataKey="v"
+            stroke={color}
+            strokeWidth={1.25}
+            fill={fill ? `url(#${gid})` : "none"}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* Tile denso: etiqueta micro, numeral grande, unidade discreta e
+   sparkline opcional. É o bloco de construção de toda a visão geral. */
+export function Tile({
+  label,
+  value,
+  unit,
+  hint,
+  chip,
+  series,
+  color = C.teal,
+  onClick,
+  ariaLabel,
+  children,
+  className = "",
+  bodyClass = "px-3 pb-2 pt-2.5",
+}) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      onClick={onClick}
+      aria-label={ariaLabel}
+      title={onClick ? ariaLabel : undefined}
+      className={`tile group flex flex-col text-left ${
+        onClick ? "transition-colors hover:border-[color:var(--muted)]" : ""
+      } ${className}`}
+    >
+      <div className={`flex flex-1 flex-col ${bodyClass}`}>
+        <div className="flex items-start justify-between gap-2">
+          <Micro className="truncate">{label}</Micro>
+          {chip}
+        </div>
+        {value !== undefined && (
+          <div className="mt-1.5 flex items-baseline gap-1">
+            <span className="numeral" style={{ fontSize: 28, lineHeight: 1 }}>
+              {value}
+            </span>
+            {unit && (
+              <span className="text-[11px]" style={{ color: C.muted }}>
+                {unit}
+              </span>
+            )}
+          </div>
+        )}
+        {hint && (
+          <p className="mt-1 truncate text-[11px]" style={{ color: C.muted }}>
+            {hint}
+          </p>
+        )}
+        {children}
+      </div>
+      {series && series.length > 1 && (
+        <div className="-mt-0.5 px-1.5 pb-1.5">
+          <Sparkline series={series} color={color} height={28} />
+        </div>
+      )}
+    </Tag>
+  );
+}
+
+/* Cabeçalho de secção: título 13px + ação à direita. Usado para agrupar
+   tiles sem os embrulhar noutro cartão. */
+export function SectionHead({ title, aside, className = "" }) {
+  return (
+    <div className={`mb-2 flex items-baseline justify-between gap-3 ${className}`}>
+      <h2 className="text-[13px] font-semibold" style={{ color: C.text }}>
+        {title}
+      </h2>
+      {aside}
+    </div>
+  );
+}
+
+/* Tabela de dados: cabeçalho micro, hairline entre linhas, números
+   tabulares alinhados à direita. Substitui as grelhas de cartõezinhos. */
+export function DataTable({ columns, rows, empty = "sem dados" }) {
+  if (!rows || !rows.length) {
+    return (
+      <p className="py-3 text-xs" style={{ color: C.muted }}>
+        {empty}
+      </p>
+    );
+  }
+  return (
+    <div className="-mx-1 overflow-x-auto">
+      <table className="w-full min-w-full border-collapse text-xs">
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th
+                key={c.label}
+                scope="col"
+                className="micro whitespace-nowrap px-1 pb-1.5 font-semibold"
+                style={{ textAlign: c.align || "left", width: c.width }}
+              >
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} style={{ borderTop: `1px solid ${C.border}` }}>
+              {r.cells.map((cell, i) => (
+                <td
+                  key={i}
+                  className="whitespace-nowrap px-1 py-2"
+                  style={{
+                    textAlign: columns[i]?.align || "left",
+                    color: i === 0 ? C.text : C.muted,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -21,22 +219,22 @@ export function Card({ children, style, className = "" }) {
 /* skeleton pulsante para estados de loading (D2) */
 export function Skeleton({ lines = 3, className = "" }) {
   return (
-    <Card className={`p-5 ${className}`}>
+    <Card className={`p-4 ${className}`}>
       <div className="animate-pulse space-y-3">
         {Array.from({ length: lines }).map((_, i) => (
           <div
             key={i}
-            className="rounded-lg"
+            className="rounded-md"
             style={{
-              height: 14,
+              height: 12,
               width: `${i === 0 ? 40 : 65 + ((i * 13) % 30)}%`,
               background: C.card2,
             }}
           />
         ))}
-        <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 rounded-xl" style={{ background: C.card2 }} />
+            <div key={i} className="h-20 rounded-md" style={{ background: C.card2 }} />
           ))}
         </div>
       </div>
@@ -97,61 +295,8 @@ export function Modal({ onClose, labelledBy, children }) {
   );
 }
 
-/* Anel de progresso. O numeral cresce com o anel (2026-10: 20px era pequeno
-   demais nos anéis de 120px) e usa numerais tabulares para não "dançar". */
-export function Ring({ value, max, label, unit, color, size = 120, icon, display }) {
-  const safeMax = max || 1;
-  const pct = Math.min(1, Math.max(0, (value || 0) / safeMax));
-  const r = size / 2 - 9;
-  const circ = 2 * Math.PI * r;
-  const numeralSize = Math.round(Math.min(34, Math.max(15, size * 0.26)));
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
-          <circle cx={size / 2} cy={size / 2} r={r} stroke={C.border} strokeWidth="9" fill="none" />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={color}
-            strokeWidth="9"
-            fill="none"
-            strokeDasharray={circ}
-            strokeDashoffset={circ * (1 - pct)}
-            strokeLinecap="round"
-            style={{ transition: "stroke-dashoffset .8s ease" }}
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span
-            className="font-bold leading-none"
-            style={{
-              color: C.text,
-              fontSize: numeralSize,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {display ?? Math.round(value || 0).toLocaleString("pt-PT")}
-          </span>
-          {unit && (
-            <span className="mt-0.5 text-xs" style={{ color: C.muted }}>
-              {unit}
-            </span>
-          )}
-          {icon}
-        </div>
-      </div>
-      <span className="text-xs font-medium" style={{ color: C.muted }}>
-        {label}
-      </span>
-    </div>
-  );
-}
-
-/* Cartão de estatística com sparkline opcional (últimos 14 dias).
-   A sparkline é decorativa: os valores já estão no cartão, por isso
-   aria-hidden e sem eixos nem tooltip. */
+/* Compatibilidade: cartão de estatística = tile. Mantido com o mesmo nome
+   porque BodyTab/TrainingTab ainda o usam em grelhas de 4. */
 export function StatCard({
   label,
   value,
@@ -163,66 +308,23 @@ export function StatCard({
   series,
 }) {
   const positive = delta ? delta.startsWith("+") : false;
-  const gid = `spark${String(React.useId()).replace(/:/g, "")}`;
-  const data = (series || []).map((v) => ({ v }));
   return (
-    <div
-      className="p-4"
-      style={{
-        background: C.card,
-        border: `1px solid ${C.border}`,
-        borderRadius: "var(--radius-card)",
-      }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium" style={{ color: C.muted }}>
-          {label}
-        </span>
-        {icon && <span style={{ color }}>{icon}</span>}
-      </div>
-      <div className="mt-2 flex items-baseline gap-1">
-        <span
-          className="text-2xl font-bold leading-none"
-          style={{ color: C.text, fontVariantNumeric: "tabular-nums" }}
-        >
-          {value}
-        </span>
-        {unit && (
-          <span className="text-xs" style={{ color: C.muted }}>
-            {unit}
-          </span>
-        )}
-      </div>
-      {delta && (
-        <div className="mt-1 text-xs">
-          <span style={{ color: positive ? C.green : C.red }}>{delta}</span>{" "}
-          <span style={{ color: C.muted }}>{deltaLabel}</span>
-        </div>
-      )}
-      {data.length > 1 && (
-        <div className="mt-2" aria-hidden="true">
-          <ResponsiveContainer width="100%" height={30}>
-            <AreaChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-                  <stop offset="100%" stopColor={color} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <Area
-                type="monotone"
-                dataKey="v"
-                stroke={color}
-                strokeWidth={1.5}
-                fill={`url(#${gid})`}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </div>
+    <Tile
+      label={label}
+      value={value}
+      unit={unit}
+      series={series}
+      color={color}
+      chip={icon}
+      hint={
+        delta ? (
+          <>
+            <span style={{ color: positive ? C.green : C.red }}>{delta}</span>{" "}
+            {deltaLabel}
+          </>
+        ) : null
+      }
+    />
   );
 }
 

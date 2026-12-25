@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, Ring } from "./ui.jsx";
+import { Card, Micro, ProgressTrack } from "./ui.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth, fmtDate } from "../lib/garmin.js";
@@ -411,7 +411,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                   </span>
                 </button>
               ))}
-              <div className="px-3 py-1.5 text-center text-[10px]" style={{ color: C.muted }}>
+              <div className="px-3 py-1.5 text-center text-[11px]" style={{ color: C.muted }}>
                 {query ? `${suggestions.length} resultados` : `mostrando 20 de ${foods.length} — escreve para filtrar`}
               </div>
             </div>
@@ -709,18 +709,42 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         )}
       </Card>
 
-      <Card className="p-6">
-        <p className="mb-3 text-center text-xs" style={{ color: C.muted }}>
+      <Card className="p-4">
+        <p className="mb-3 text-[11px]" style={{ color: C.muted }}>
           Metas de perda de peso: {goals.kcal} kcal · P{goals.protein}g · C{goals.carbs}g · G{goals.fat}g
           {weight ? ` (peso atual ${weight} kg)` : ""}
         </p>
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-          <Ring value={todayTotals.kcal} max={goals.kcal} label={`Ingerido (${goals.kcal})`} unit="kcal" color={C.teal} />
-          <Ring value={todayTotals.protein} max={goals.protein} label={`Proteína (${goals.protein}g)`} unit="g" color={C.orange} />
-          <Ring value={todayTotals.carbs} max={goals.carbs} label={`Carboidrato (${goals.carbs}g)`} unit="g" color={C.blue} />
-          <Ring value={todayTotals.fat} max={goals.fat} label={`Gordura (${goals.fat}g)`} unit="g" color={C.purple} />
+        <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+          {[
+            { label: "Calorias", v: todayTotals.kcal, max: goals.kcal, unit: "kcal", c: C.teal },
+            { label: "Proteína", v: todayTotals.protein, max: goals.protein, unit: "g", c: C.orange },
+            { label: "Carboidrato", v: todayTotals.carbs, max: goals.carbs, unit: "g", c: C.blue },
+            { label: "Gordura", v: todayTotals.fat, max: goals.fat, unit: "g", c: C.purple },
+          ].map((m) => (
+            <div key={m.label}>
+              <div className="flex items-baseline justify-between gap-2">
+                <Micro>{m.label}</Micro>
+                <span className="text-[12px]" style={{ color: C.text }}>
+                  <span className="numeral">{Math.round(m.v || 0)}</span>
+                  <span style={{ color: C.muted }}>
+                    {" / "}
+                    {m.max}
+                    {m.unit === "g" ? "g" : ""}
+                  </span>
+                </span>
+              </div>
+              <div className="mt-1.5">
+                <ProgressTrack
+                  pct={(m.v / (m.max || 1)) * 100}
+                  color={m.v > m.max ? C.orange : m.c}
+                  height={4}
+                  label={m.label}
+                />
+              </div>
+            </div>
+          ))}
         </div>
-        <p className="mt-4 text-center text-xs" style={{ color: C.muted }}>
+        <p className="mt-4 text-[11px]" style={{ color: C.muted }}>
           Balanço de hoje (ingeridas − ativas):{" "}
           <span style={{ color: todayTotals.kcal - (burnedToday || 0) < 0 ? C.green : C.red }}>
             {(todayTotals.kcal - (burnedToday || 0)).toLocaleString("pt-PT")} kcal

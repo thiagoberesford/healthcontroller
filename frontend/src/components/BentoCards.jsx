@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card } from "./ui.jsx";
+import { Card, ProgressTrack, SectionHead } from "./ui.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { TYPE_COLOR, TYPE_LABEL, addDays, dateKey, dayMonth, fmtDate, fmtRecord } from "../lib/garmin.js";
@@ -29,25 +29,13 @@ export function plannedIsDone(p, datesWithActivity) {
   return datesWithActivity?.has(p.date) || false;
 }
 
-/* barra fina de progresso (sem borda: um "well" dentro do cartão) */
+/* barra fina de progresso (primitivo partilhado) */
 function ProgressBar({ pct, color = C.teal }) {
-  return (
-    <div className="h-2 overflow-hidden rounded-full" style={{ background: C.card2 }}>
-      <div
-        className="h-full rounded-full"
-        style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color, transition: "width .4s ease" }}
-      />
-    </div>
-  );
+  return <ProgressTrack pct={pct} color={color} height={4} />;
 }
 
 function CardTitle({ children, aside }) {
-  return (
-    <div className="mb-3 flex items-start justify-between gap-2">
-      <h3 className="text-sm font-semibold" style={{ color: C.text }}>{children}</h3>
-      {aside}
-    </div>
-  );
+  return <SectionHead title={children} aside={aside} />;
 }
 
 /* ---- plano: "X de Y sessões planeadas feitas" ---- */
@@ -91,14 +79,14 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
 
   if (planned === null) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
       </Card>
     );
   }
   if (!stats.total) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <CardTitle>Plano de treinos</CardTitle>
         <p className="text-xs" style={{ color: C.muted }}>
           Sem treinos planeados no plano atual (Treinus).
@@ -115,7 +103,7 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
     : null;
 
   return (
-    <Card className="p-5">
+    <Card className="p-4">
       <CardTitle
         aside={
           onOpenTraining ? (
@@ -132,21 +120,20 @@ export function PlanProgressCard({ refreshKey, onOpenTraining }) {
         Plano de treinos
       </CardTitle>
 
-      <p className="text-sm" style={{ color: C.muted }}>
-        <span
-          className="text-3xl font-bold"
-          style={{ color: C.text, fontVariantNumeric: "tabular-nums" }}
-        >
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="numeral" style={{ fontSize: 30, lineHeight: 1 }}>
           {num(stats.done)}
-        </span>{" "}
-        de {num(stats.total)} sessões planeadas feitas
-      </p>
+        </span>
+        <span className="text-[12px]" style={{ color: C.muted }}>
+          de {num(stats.total)} sessões planeadas feitas
+        </span>
+      </div>
 
       <div className="mt-3">
         <ProgressBar pct={pct} color={stats.late ? C.orange : C.teal} />
       </div>
 
-      <p className="mt-2 text-xs" style={{ color: C.muted }}>
+      <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
         {stats.late
           ? `${stats.late} ${stats.late === 1 ? "sessão em atraso" : "sessões em atraso"}`
           : "nenhuma sessão em atraso"}
@@ -235,7 +222,7 @@ export function RaceCountdownCard({ refreshKey }) {
 
   if (target === undefined) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
       </Card>
     );
@@ -245,7 +232,7 @@ export function RaceCountdownCard({ refreshKey }) {
 
   if (!target || editing) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <CardTitle>Prova-alvo</CardTitle>
         {!target && (
           <p className="mb-3 text-xs" style={{ color: C.muted }}>
@@ -315,7 +302,7 @@ export function RaceCountdownCard({ refreshKey }) {
   const predicted = load?.[nearest.key];
 
   return (
-    <Card className="p-5">
+    <Card className="p-4">
       <CardTitle
         aside={
           <button
@@ -333,16 +320,19 @@ export function RaceCountdownCard({ refreshKey }) {
         Prova-alvo
       </CardTitle>
 
-      <p className="text-sm" style={{ color: C.muted }}>
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
         <span
-          className="text-3xl font-bold"
-          style={{ color: days != null && days <= 14 ? C.orange : C.text, fontVariantNumeric: "tabular-nums" }}
+          className="numeral"
+          style={{ fontSize: 30, lineHeight: 1, color: days != null && days <= 14 ? C.orange : C.text }}
         >
           {Math.max(0, days)}
-        </span>{" "}
-        {days === 1 ? "dia para" : "dias para"} <b style={{ color: C.text }}>{target.name}</b>
-      </p>
-      <p className="mt-1 text-xs" style={{ color: C.muted }}>
+        </span>
+        <span className="text-[12px]" style={{ color: C.muted }}>
+          {days === 1 ? "dia para" : "dias para"}{" "}
+          <b style={{ color: C.text }}>{target.name}</b>
+        </span>
+      </div>
+      <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
         {fmtDate(target.race_date)} · {num(target.distance_km)} km
         {predicted ? ` · previsão ${fmtRecord(predicted)}` : ""}
       </p>
@@ -367,7 +357,7 @@ export function RaceCountdownCard({ refreshKey }) {
           );
         })}
       </div>
-      <p className="mt-2 text-xs" style={{ color: C.muted }}>
+      <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
         Riegel a partir dos PRs, ajustado pelo VO₂máx atual
       </p>
     </Card>
@@ -453,7 +443,7 @@ export function WeeklyLoadCard({ refreshKey }) {
 
   if (acts === null) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
       </Card>
     );
@@ -463,17 +453,18 @@ export function WeeklyLoadCard({ refreshKey }) {
   const ctl = tload.length ? tload[tload.length - 1].ctl : null;
 
   return (
-    <Card className="p-5">
+    <Card className="p-4">
       <CardTitle>
         Carga dos últimos 7 dias
       </CardTitle>
-      <p className="text-sm" style={{ color: C.muted }}>
-        <span className="text-3xl font-bold" style={{ color: C.text, fontVariantNumeric: "tabular-nums" }}>
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="numeral" style={{ fontSize: 30, lineHeight: 1 }}>
           {num(Math.round(weekTss || total))}
-        </span>{" "}
-        TSS
-        {ctl ? ` · forma (CTL) ${num(Math.round(ctl))}` : ""}
-      </p>
+        </span>
+        <span className="text-[12px]" style={{ color: C.muted }}>
+          TSS{ctl ? ` · forma (CTL) ${num(Math.round(ctl))}` : ""}
+        </span>
+      </div>
 
       <div className="mt-3">
         <ResponsiveContainer width="100%" height={150}>
@@ -504,7 +495,7 @@ export function WeeklyLoadCard({ refreshKey }) {
       {types.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
           {types.map((t) => (
-            <span key={t} className="flex items-center gap-1 text-xs" style={{ color: C.muted }}>
+            <span key={t} className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
               <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLOR[t] || C.muted }} />
               {TYPE_LABEL[t] || t}
             </span>
@@ -560,14 +551,14 @@ export function MapThumbCard({ refreshKey }) {
 
   if (entry === undefined) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
       </Card>
     );
   }
   if (!entry) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <CardTitle>Último percurso</CardTitle>
         <p className="text-xs" style={{ color: C.muted }}>
           Sem treino com GPS nos últimos 45 dias.
@@ -577,14 +568,14 @@ export function MapThumbCard({ refreshKey }) {
   }
 
   return (
-    <Card className="overflow-hidden p-5">
+    <Card className="overflow-hidden p-4">
       <CardTitle>Último percurso</CardTitle>
-      <p className="mb-2 text-xs" style={{ color: C.muted }}>
+      <p className="mb-2 text-[11px]" style={{ color: C.muted }}>
         {entry.name} · {fmtDate(String(entry.start).slice(0, 10))}
         {entry.distance_km ? ` · ${num(entry.distance_km)} km` : ""}
       </p>
       <ThumbMap polyline={entry.polyline} />
-      <p className="mt-2 text-xs" style={{ color: C.muted }}>{MAP_ATTRIBUTION}</p>
+      <p className="mt-2 text-[11px]" style={{ color: C.muted }}>{MAP_ATTRIBUTION}</p>
     </Card>
   );
 }
@@ -709,7 +700,7 @@ export function BodyLoadCard({ refreshKey }) {
 
   if (state === null) {
     return (
-      <Card className="p-5">
+      <Card className="p-4">
         <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
       </Card>
     );
@@ -722,28 +713,26 @@ export function BodyLoadCard({ refreshKey }) {
     .slice(0, 4);
 
   return (
-    <Card className="p-5">
+    <Card className="p-4">
       <CardTitle>Carga por zona corporal</CardTitle>
-      <p className="text-sm" style={{ color: C.text }}>{loadSentence(zones)}</p>
-      <p className="mb-1 text-xs" style={{ color: C.muted }}>
-        estimativa pelos últimos 7 dias — tipo de treino, séries de força e TSS
+      <p className="text-[13px]" style={{ color: C.text }}>{loadSentence(zones)}</p>
+      <p className="mb-1 text-[11px]" style={{ color: C.muted }}>
+        estimativa 7d — tipo de treino, séries de força e TSS
       </p>
 
       <Silhouette zones={zones} />
 
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: C.muted }}>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.green }} />
-          pouca
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.orange }} />
-          média
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.red }} />
-          alta
-        </span>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {[
+          ["pouca", C.green],
+          ["média", C.orange],
+          ["alta", C.red],
+        ].map(([t, c]) => (
+          <span key={t} className="flex items-center gap-1 text-[11px]" style={{ color: C.muted }}>
+            <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: c }} />
+            {t}
+          </span>
+        ))}
       </div>
 
       {ranked.length > 0 && (

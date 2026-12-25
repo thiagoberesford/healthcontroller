@@ -36,8 +36,8 @@ no fundo e modais como bottom sheets), login obrigatório.
 - **TSS oficial do Suunto** por atividade; TRIMP de Banister para o arquivo Garmin
 - **CTL (42d) / ATL (7d) / TSB** + rácio agudo:crónico com zona de risco — gráfico
   "Forma" na Visão Geral (14d visíveis, cálculo sobre todo o histórico)
-- **Readiness diário** (sono + HRV + TSB + carga aguda) com anel e mensagem
-  ("dia para treino forte" / "moderado" / "recuperação") no **Morning Report**
+- **Readiness diário** (sono + HRV + TSB + carga aguda) como numeral herói + sparkline
+  e mensagem ("dia para treino forte" / "moderado" / "recuperação") no cartão "hoje"
 - **Banda pessoal de HRV** (baseline 60d recalculada no sync) com estado colorido
 - **Race predictor** (Riegel + VO₂máx): 5k/10k/meia/maratona, com evolução temporal
 - Streak de dias ativos + **meta mensal de km** editável
@@ -94,21 +94,29 @@ no fundo e modais como bottom sheets), login obrigatório.
   recordes e plano Treinus — responde com os números reais, nunca inventa
 
 ### Visão geral
-- **Morning Report** no topo: readiness + noite (sono, HRV, FC repouso) + treino planeado
-  de hoje + sugestão de ação, com **estágios de sono** (profundo/leve/REM/acordado),
-  score de sono, eficiência, SpO₂ e recursos corporais
+- **Shell de dashboard**: sidebar de navegação em desktop (bottom tab bar em mobile),
+  título de página próprio e conteúdo full-bleed — sem pílulas no topo
+- **Faixa de 8 tiles** (prontidão, sono, HRV, FC repouso, passos, calorias ativas,
+  score de sono, recursos corporais): etiqueta micro, numeral de 28px e sparkline de
+  14 dias em cada um; clicáveis para o detalhe com período e comparação
+- **Cartão "hoje"**: readiness numeral + mensagem, **estágios de sono**
+  (profundo/leve/REM/acordado) em barra fina, score/eficiência, SpO₂, recursos
+  corporais e o treino planeado; ao lado, **forma** (CTL/ATL/TSB), sequência e meta
+  mensal de km
 - **Bento "um ecrã"**: progresso do plano ("X de Y sessões planeadas feitas" + atrasos +
   badge de sugestão do sync), **contagem decrescente para a prova alvo** (timeline dos
   treinos até lá + previsões Riegel), **carga dos últimos 7 dias** em barras empilhadas por
   tipo, **carga por zona corporal** (silhueta frente/costas, estimativa a partir do tipo de
   treino e das séries de força, claramente rotulada) e mini-mapa do último percurso
-- Últimos 14 dias **com dados reais** (rotulados com a data): passos, calorias ativas,
-  sono (HH:MM, sempre a última noite completa), HRV vs. banda pessoal, FC repouso,
-  VO₂máx, gasto diário (BMR + ativas)
+- **Tabelas de dados** (atividades recentes, preditor de prova) com cabeçalho micro,
+  hairline e numerais tabulares alinhados à direita
+- Séries de 14 dias em gráficos grandes só onde há leitura a fazer (forma CTL/ATL/TSB,
+  sono vs. FC repouso); o resto vive nas sparklines dos tiles
 - **Todos os cards clicáveis** → modal com gráfico do período e **comparação de métricas**
   (eixos duplos, presets guardados)
-- **Tema claro/escuro** com ícone; auto-refresh a cada 60s; mobile: bottom tab bar,
-  conta colapsada num ícone, `theme-color` dinâmica
+- **Tema claro/escuro** com ícone (base neutra; acentos só com significado, ver
+  `DESIGN.md`); auto-refresh a cada 60s; mobile: bottom tab bar, conta colapsada num
+  ícone, `theme-color` dinâmica
 
 ## Arquitetura
 

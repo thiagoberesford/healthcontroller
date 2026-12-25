@@ -42,14 +42,19 @@ onde literais são legais.)
 
 | Token | Papel | Escuro | Claro |
 |---|---|---|---|
-| `--bg` | fundo da página | `#0e1116` | `#f2f5f9` |
-| `--card` | superfície do cartão | `#171c24` | `#ffffff` |
-| `--card2` | poço dentro do cartão (sem borda) | `#1e242f` | `#e9edf3` |
-| `--border` | hairline / eixo de gráfico | `#2a3140` | `#d3dbe6` |
-| `--text` | texto principal e numerais | `#e7ecf3` | `#16202e` |
-| `--muted` | texto secundário, legendas | `#8b97a8` | `#5c6b7e` |
+| `--bg` | fundo da página | `#0d0e10` | `#f4f5f7` |
+| `--card` | superfície do tile/cartão | `#15171a` | `#ffffff` |
+| `--card2` | poço dentro do cartão (sem borda) | `#1d2024` | `#f2f3f5` |
+| `--border` | hairline / eixo de gráfico | `#272b30` | `#e4e6ea` |
+| `--text` | texto principal e numerais | `#e9ebee` | `#14161a` |
+| `--muted` | texto secundário, legendas | `#8a929c` | `#6b7480` |
+| `--grid-line` | grelha dos gráficos (mais fraca que a hairline) | `rgba(255,255,255,.07)` | `rgba(16,24,40,.08)` |
+| `--track` | poço das barras de progresso | `= --card2` | `= --card2` |
 | `--overlay` | véu atrás de modais/sheets | `rgba(5,8,12,.72)` | `rgba(20,28,40,.42)` |
 | `--focus` | anel de foco (`:focus-visible`) | `#7cc7ff` | `#0b63c5` |
+
+A base é **neutra a preto-e-branco** (grafite no escuro, cinza-papel no claro):
+a cor não decora, informa. Um ecrã em que tudo tem cor não tem hierarquia.
 
 ### 2.2 Acentos (semânticos, não decorativos)
 
@@ -71,8 +76,11 @@ componentes): `--teal-soft`, `--green-soft`, `--orange-soft`, `--red-soft`, e
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--radius-card` | `12px` | cartões, modais, painéis de gráfico |
-| `--radius-pill` | `999px` | chips de estado |
+| `--radius-card` | `10px` | tiles, cartões, modais |
+| `--radius-sm` | `7px` | poços, inputs, botões |
+| `--radius-pill` | `999px` | barras de progresso e pills |
+| `--sidebar-w` | `212px` | largura da sidebar em desktop |
+| `--shadow-card` | `none` | **sem sombra**: a profundidade vem da hairline |
 
 Escala de espaçamento em uso (Tailwind v3): `2/4/8/12/16/24/32` px
 (`gap-1 … gap-8`, `p-3/p-4/p-5/p-6`). Um corte novo escolhe um destes valores;
@@ -97,8 +105,17 @@ Proibido: gradientes roxo→azul (ou roxo→rosa, ou ciano sobre escuro),
 
 ## 4. Tipografia
 
-Família única do sistema (`ui-sans-serif, system-ui, …`), três pesos:
-400 (corpo), 600 (títulos e etiquetas), 700 (numerais grandes).
+Família única do sistema (`ui-sans-serif, system-ui, …`), pesos:
+400/450 (corpo), 600 (títulos, etiquetas e numerais), 700 (só o wordmark).
+
+Duas classes utilitárias (definidas em `index.css`, `@layer components`)
+substituem combinações repetidas de Tailwind:
+
+- `.micro` — 10.5px, 600, `letter-spacing .07em`, uppercase, `--muted`. É a
+  **única** forma sancionada de caixa alta no produto, e só para etiquetas de
+  dado (nomes de métrica, cabeçalhos de tabela, unidades de contexto).
+- `.numeral` — tabular, `letter-spacing -.02em`, 600, `--text`. Todo o número
+  que é herói de um tile ou célula de tabela usa esta classe, não `font-bold`.
 
 | Passo | px | Uso |
 |---|---|---|
@@ -107,14 +124,16 @@ Família única do sistema (`ui-sans-serif, system-ui, …`), três pesos:
 | `text-sm` | 14 | corpo de cartão, itens de lista, botões |
 | `text-base` | 16 | **inputs em mobile** (abaixo disto o iOS faz zoom) |
 | `text-lg` | 18 | título de modal |
-| `text-3xl` | 30 | numeral herói do bento (dias para a prova, sessões feitas) |
-| `Ring` | 15–34 (derivado) | numeral dentro do anel: `size × 0.26` |
+| `text-[13px]` | 13 | título de cartão (`SectionHead`) e navegação lateral |
+| `text-[26px]` | 26 | título de página (h1) |
+| `28–30px` | — | numeral herói de tile e de cartão (`fontSize` inline em `.numeral`) |
 
 Regras:
 
-- **Sem `uppercase` + tracking em texto ≤15px.** Etiquetas, cabeçalhos de
-  tabela e chips são sentence case, sem tracking. (Custou uma passagem em
-  `OverviewTab`, `ActivityDetail` e `MetricDetail`.)
+- **Caixa alta só via `.micro`.** A regra anterior (banir uppercase + tracking
+  em ≤15px) foi substituída: a referência de produto usa etiquetas micro-caps e
+  sem elas a grelha fica sem hierarquia. Fica restrita: `.micro` para etiquetas
+  de dado, nunca para frases, títulos de cartão ou botões.
 - Numerais que se comparam levam `font-variant-numeric: tabular-nums`
   (`body` já o define por omissão).
 - Datas e números em pt-PT via `toLocaleString("pt-PT")` / helpers de
@@ -135,7 +154,8 @@ espaço branco → hairline (--border) → poço tingido (--card2, sem borda) �
 - **Nunca cartão dentro de cartão.** Um agrupamento dentro de um cartão é um
   poço tingido sem borda (foi assim que os painéis do detalhe do treino e do
   preditor deixaram de ser caixas com borda dentro de caixas com borda).
-- Borda **ou** sombra, nunca as duas.
+- **Sem sombras em cartões** (`--shadow-card: none`). Borda **ou** sombra,
+  nunca as duas; a sombra só sobrevive no véu dos modais.
 - Profundidade vem de passos de luminosidade, não de filtros.
 
 ## 6. Componentes
@@ -153,17 +173,48 @@ devolve o foco ao fechar. Em mobile cola ao fundo (`max-sm:`), com pega e scroll
 próprio. Qualquer novo modal usa este componente — não voltar a montar
 `fixed inset-0` à mão.
 
-### `Ring`
-`value`/`max` (o `max` nunca é 0 — é normalizado), `label`, `unit`, `color`,
-`size`. O numeral deriva do `size`. `display` sobrepõe o valor formatado
-(útil para `9:59` ou `—`). Nunca pôr dois anéis a competir na mesma linha com
-o mesmo peso: o herói é o da prontidão.
+### `Tile` — o bloco de construção de tudo
+`label` (micro-caps), `value` (numeral 28px), `unit`, `hint` (11px, uma linha,
+`truncate`), `chip` (estado), `series` (sparkline opcional de 28px). Com
+`onClick` renderiza `<button>` (ganha foco, teclado e hover de hairline); sem
+`onClick` renderiza `<div>`. `bodyClass` permite afinar o padding quando o tile
+é sobretudo gráfico.
+
+Grelha: `grid-cols-2 md:grid-cols-3 xl:grid-cols-4`, `gap-2.5`. Nunca mais de
+quatro por linha — acima disso o numeral e a sparkline competem.
+
+### `Sparkline`
+Área de 28–44px, traço 1.25px, preenchimento 16%→0. Decorativa
+(`aria-hidden`): o número no tile é que informa. Nunca usar para séries que o
+utilizador tem de ler em detalhe — para isso há `MetricDetail`.
+
+### `Chip`
+A única forma de cor "cheia" em texto. Tons: `ok`, `warn`, `bad`, `accent`,
+`neutral`. Um chip diz estado, não decora — no máximo dois por cartão.
+
+### `ProgressTrack`
+Barra de 4px (5px em hidratação), `--track` de poço. `label` gera
+`role="img"` + `aria-label` com a percentagem; sem `label` é `aria-hidden`.
+Substitui as barras de 8–12px e os anéis de progresso de metas.
+
+### `DataTable`
+`columns` (label + align) e `rows` (`cells[]`). Cabeçalho `.micro`, hairline
+entre linhas, `tabular-nums`, colunas numéricas à direita. É o formato para
+listas de números comparáveis (atividades recentes, preditor, splits).
+
+### `Micro`, `SectionHead`
+`Micro` é a etiqueta micro-caps; `SectionHead` é o cabeçalho de cartão
+(título 13px + ação à direita). Não escrever `<h3 className="text-sm font-semibold">`
+noutro sítio.
 
 ### `StatCard`
-Quatro por linha no máximo (`grid-cols-2 lg:grid-cols-4`). `series` opcional
-desenha uma sparkline de 30px dos últimos 14 dias — decorativa
-(`aria-hidden`), o número é que conta. `delta` só quando há período de
-comparação explícito em `deltaLabel`.
+Fachada fina sobre `Tile` (mantida para as grelhas de 4 em `BodyTab`/`TrainingTab`).
+`delta` só quando há período de comparação explícito em `deltaLabel`.
+
+### `Ring` — removido
+Os anéis de progresso foram eliminados em 2026-12-25: o numeral + sparkline
+carrega a mesma informação com menos tinta e alinha com a grelha. Restos de
+`Ring` no código são regressão.
 
 ### Cartões do bento (`BentoCards.jsx`)
 - `PlanProgressCard` — numeral herói `X` + "de Y sessões planeadas feitas",
@@ -176,8 +227,10 @@ comparação explícito em `deltaLabel`.
   relativa, legenda verde→laranja→vermelho, **rotulada como estimativa**.
 - `MapThumbCard` — Leaflet 150px, sem controlos, atribuição visível.
 
-Ordem no ecrã: Morning Report → bento (2 colunas ≥1024px) → anéis do dia →
-restantes cartões. Em mobile tudo empilha a 1 coluna.
+Ordem no ecrã (2026-12-25): faixa de KPI (8 tiles) → cartão "hoje" + "forma" →
+plano | prova → carga 7d | zona corporal → forma 14d | hidratação →
+preditor | atividades recentes → sono vs FC | mapa → VO₂ máx.
+Em mobile tudo empilha a 1 coluna e os modais são bottom sheets.
 
 ---
 
@@ -220,7 +273,7 @@ restantes cartões. Em mobile tudo empilha a 1 coluna.
 2. Sem gradientes roxo→azul/rosa, sem gradiente em texto, sem halos (Floor 11).
 3. Sem cartão dentro de cartão: uma camada de contenção (Floor 4).
 4. Sem emoji como ícone: SVG ou tipografia (Floor 30a).
-5. Sem `uppercase`/tracking em labels ≤15px — sentence case, sem tracking.
+5. Caixa alta só na etiqueta micro (`.micro`), nunca em texto corrido.
 6. Escadas de espaçamento discretas; nada de nudges inventados.
 7. Escada de superfícies (espaço → hairline → poço → cartão) usada com variedade.
 8. Antes de publicar: passar os gates — tokens, slop, alvos de toque, foco,
@@ -249,8 +302,10 @@ restantes cartões. Em mobile tudo empilha a 1 coluna.
 | 80 palavras/ecrã, hero, um CTA | é uma app, não uma landing | `--scope app`: densidade e números primeiro. |
 | Tokens para tudo (inclusive cada nudge) | o repo tem muitos valores próximos | Tokens só para valores semânticos e reutilizáveis; px únicos em layout são aceitáveis. |
 | Tipografia com duas famílias | UI interna pt-PT, PWA leve | Uma só família do sistema; hierarquia por peso/tamanho. |
-| Etiquetas em caps (convenção nalguns produtos) | Hallmark 67 é Floor | sentence case em todas as etiquetas pequenas. |
-| Mais movimento/ambição visual | é um painel de saúde, não um portefólio | Restraint: hierarquia, anéis e barras. Nada de "bolder". |
+| Etiquetas em caps (convenção nalguns produtos) | Hallmark 67 é Floor | **exceção assumida**: `.micro` (10.5px, tracking .07em) só para etiquetas de dado. É a gramática da referência de produto e sem ela a grelha perde hierarquia. Aplicada com parcimónia: nunca em frases, títulos ou botões. |
+| Mais movimento/ambição visual | é um painel de saúde, não um portefólio | Restraint: hierarquia, numerais, sparklines e barras. Nada de "bolder". |
+| Sidebar de navegação (padrão dos dashboards da referência) | a app nasceu com pílulas no topo + bottom bar | sidebar em desktop (`--sidebar-w`), bottom bar mantida em mobile. Pílulas removidas. |
+| Base monocromática (papel/carvão) | tema do projeto era azul-marinho com 6 acentos | fundo e superfícies neutras; acentos só como estado e em séries que carregam informação (sono, zonas do corpo, carga). |
 | Datas/números no formato da skill | UI é pt-PT | `toLocaleString("pt-PT")` em todo o lado; nunca swaps manuais de `,`/`.`. |
 
 ## 13. Drift conhecido (por migrar)
@@ -258,14 +313,19 @@ restantes cartões. Em mobile tudo empilha a 1 coluna.
 Estes pontos ainda violam as regras acima e estão fora do âmbito da passagem
 de 2026-10 (mexer neles é um trabalho à parte, ficheiro a ficheiro):
 
-- `TrainingTab.jsx`, `NutritionTab.jsx`, `ShoesTab.jsx`, `BodyTab.jsx`,
-  `CoachChat.jsx`, `LoginScreen.jsx`: `text-[10px]`, `uppercase tracking-wide`
-  em cabeçalhos de tabela e `rgba(…)` literais em badges. (`#04141a` já foi
-  substituído por `C.accentInk` em todos os componentes.)
+- ~~`text-[10px]`~~ — migrado para 11px em 2026-12-25 (`sed` global em
+  `frontend/src`), incluindo os badges das abas. O que resta abaixo de 11px é
+  só `.micro` (10.5px), que é intencional.
+- ~~`uppercase tracking-wide`~~ — substituído por `.micro` onde era etiqueta.
 - Inputs com `text-xs` (12px) fora dos formulários novos — em iOS provocam zoom
   ao focar. Corrigir para `text-base sm:text-xs` à medida que cada formulário
-  for tocado.
-- `Ring` com `size` fixo em pontos antigos (o numeral já escala sozinho).
+  for tocado (o formulário da prova-alvo já o faz).
+- `TrainingTab.jsx` mantém cabeçalhos de tabela a 11px com `font-semibold` em
+  vez de `.micro`; trocar à medida que cada tabela for tocada.
+- `BodyTab`, `NutritionTab`, `ShoesTab`, `CoachChat`, `LoginScreen` ainda têm
+  grelhas de 4 `StatCard`/`Card` com paddings antigos; herdam tokens e
+  primitivos, mas não passaram pela grelha densa.
+- `Ring` foi removido; se reaparecer num ficheiro antigo é regressão.
 
 ## 14. Audit 2026-10 — antes/depois
 
@@ -308,3 +368,65 @@ preflight, `--days` e validações do countdown).
 `npm run build`; não houve render em browser (nem captura nos oito larguras que
 o Hallmark pede). Os itens 9–14 são verificáveis por inspeção; o aspeto visual
 final do bento em ambos os temas merece uma passagem manual.
+
+## 15. Camada visual v2 (2026-12-25) — a grelha densa
+
+Motivo: as tarefas 1–7 tinham entrado como **conteúdo** (plano, prova-alvo,
+carga 7d, corpo, sono, mapa) sobre o sistema antigo. O pedido era a *gramática
+do ecrã*: shell com sidebar, grelha densa de tiles, numerais como herói, base
+neutra. Ficou registado como um erro de leitura do brief — "polish com
+restraint" não justificava manter 8 anéis a cores num ecrã.
+
+### O que mudou
+
+| Antes | Depois |
+|---|---|
+| Header + pílulas teal, `max-w-6xl` centrado | shell `flex`: sidebar de 212px (desktop) + conteúdo full-bleed; bottom bar só em mobile |
+| Página sem título próprio | h1 de 26px com o nome do separador + subtítulo de 11px |
+| 8 anéis grandes a cores como herói | faixa de 8 tiles: `.micro` + numeral 28px + sparkline de 28px + chip de estado |
+| 4–6 cartões grandes empilhados | grelha de 2/3/4 colunas com `gap-2.5`, tudo no mesmo ritmo |
+| 6 acentos a preencher anéis, barras e progressos | base neutra (carvão/papel); cor só em chips de estado e séries que distinguem dados |
+| `Card` com radius 12px | `10px`, sem sombra; a hierarquia é a hairline + espaçamento |
+| Listas com "cartõezinhos" dentro de cartões | `DataTable` (cabeçalho micro, hairline, tabular-nums à direita) |
+| Barras de progresso de 8–12px | `ProgressTrack` de 4px em poço `--track` |
+| Sparkline só em `StatCard` | sparkline em qualquer `Tile` e no rodapé do VO₂ máx |
+
+### Números que definem o ritmo
+
+- `.micro` 10.5px/600/tracking .07em; `.numeral` 28px nos tiles, 30px nos
+  cartões herói (plano, prova, carga), 20px nos sub-numerais (CTL/ATL/TSB).
+- Tiles: `px-3 pt-2.5 pb-2` de corpo + 28px de sparkline com `px-1.5 pb-1.5`.
+- Grelhas: `gap-2.5` entre tiles, `space-y-5` entre blocos.
+- Sidebar: nav 13px, item ativo `--card` + hairline, inativo 450/`--muted`.
+
+### Audit v2 (impeccable) — antes/depois
+
+Feito por leitura de código + build + **render do CSS compilado num harness
+headless** (Chrome, 1400×1000, tema claro e escuro) para inspecionar densidade,
+hierarquia e contraste sem sessão autenticada.
+
+| # | Sev | Achado | Correção |
+|---|---|---|---|
+| 1 | P1 | Hierarquia: 8 elementos com o mesmo peso visual (anéis), nada era o herói | um só herói por bloco: faixa de tiles + cartões com numeral dominante |
+| 2 | P1 | Densidade: 4 cartões por ecrã, muito espaço morto, grelha inconsistente | grelha de 2/3/4 colunas, `gap-2.5`, sem cartões de 500px para uma métrica |
+| 3 | P1 | Cor como decoração: 6 hues a preencher superfícies | base neutra; acento e cores semânticas só onde distinguem estado/série |
+| 4 | P1 | Texto a 10px em badges e cabeçalhos (abaixo do mínimo AA de legibilidade prática) | 11px em todo o `frontend/src`; `.micro` a 10.5px só para etiquetas de caixa alta |
+| 5 | P1 | Sidebar inexistente: navegação escondida em pílulas com cor de marca | nav persistente, item ativo com superfície + hairline, `aria-current` |
+| 6 | P1 | Subtítulo da sidebar truncado ("TREINOS · SONO · CO…") | encurtado para "painel pessoal" |
+| 7 | P2 | Anéis duplicavam informação (valor + arco) sem acrescentar leitura | `Ring` removido; `ProgressTrack` só onde há meta real |
+| 8 | P2 | Tabelas feitas de `div` com chips e bordas internas | `DataTable` semântica (`<table>`, `<th scope="col">`) |
+| 9 | P2 | Hint dos tiles repetia a data em três métricas | hint passou a dizer o que interessa (média 7d, base, total) |
+| 10 | P3 | Radius 12px + poços de 8–12px, sem escala | `10px` cartões, `7px` poços, `999px` trilhos |
+
+Mantido deliberadamente: grelha de 2 colunas no bento em <1024px, bottom sheet
+dos modais em mobile, e o `Modal` como única porta para detalhe de métrica.
+
+### Verificação
+
+- `cd frontend && npm run build` — OK.
+- Harness headless com o CSS compilado, temas claro e escuro — densidade,
+  hierarquia e hairline verificadas.
+- **Não verificado**: render da app real com dados (exige sessão Supabase). A
+  grelha foi validada com conteúdo sintético; o comportamento com séries
+  vazias (ginásio sem GPS, dias sem sono) é garantido por código, não por
+  observação.

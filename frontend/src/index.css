@@ -2,54 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
-/* tema: dark por omissão; classe 'light' no <html> troca as vars */
+/* tema: dark por omissão; classe 'light' no <html> troca as vars.
+   Base neutra (grafite/cinza) com um único acento (teal): a cor só entra
+   quando carrega informação (estado, séries semânticas). */
 :root {
-  --bg: #0e1116;
-  --card: #171c24;
-  --card2: #1e242f;
-  --border: #2a3140;
-  --text: #e7ecf3;
-  --muted: #8b97a8;
+  --bg: #0d0e10;
+  --card: #15171a;
+  --card2: #1d2024;
+  --border: #272b30;
+  --text: #e9ebee;
+  --muted: #8a929c;
+
+  /* acento único (seleção, foco, série principal) */
   --teal: #00b4b3;
-  --blue: #3b82f6;
-  --orange: #ff5d1f;
-  --green: #4ade80;
-  --purple: #a78bfa;
-  --red: #f87171;
-  /* tinta por cima de um preenchimento de acento (nunca #04141a à mão) */
+  /* séries semânticas: só onde a cor distingue dados (sono, zonas, carga) */
+  --blue: #4b8ff0;
+  --orange: #e8743b;
+  --green: #3fb96b;
+  --purple: #9079e6;
+  --red: #e0574f;
   --accent-ink: #04141a;
-  /* tints semânticos: fundo suave das etiquetas de estado */
-  --teal-soft: rgba(0, 180, 179, .14);
-  --green-soft: rgba(74, 222, 128, .15);
-  --orange-soft: rgba(255, 93, 31, .15);
-  --red-soft: rgba(248, 113, 113, .15);
+
+  /* tints de estado (chips) */
+  --teal-soft: rgba(0, 180, 179, .13);
+  --green-soft: rgba(63, 185, 107, .14);
+  --orange-soft: rgba(232, 116, 59, .14);
+  --red-soft: rgba(224, 87, 79, .14);
+
   --focus: #7cc7ff;
-  /* véu por trás de modais/bottom sheets */
   --overlay: rgba(5, 8, 12, .72);
-  --radius-card: 12px;
+  /* linha de grelha dos gráficos e "well" das barras de progresso */
+  --grid-line: rgba(255, 255, 255, .07);
+  --track: var(--card2);
+
+  --radius-card: 10px;
+  --radius-sm: 7px;
   --radius-pill: 999px;
+  --sidebar-w: 212px;
+  --shadow-card: none;
 }
 
 :root.light {
-  --bg: #f2f5f9;
+  --bg: #f4f5f7;
   --card: #ffffff;
-  --card2: #e9edf3;
-  --border: #d3dbe6;
-  --text: #16202e;
-  --muted: #5c6b7e;
-  --teal: #009493;
-  --blue: #2563eb;
-  --orange: #e04e12;
-  --green: #15803d;
-  --purple: #7c3aed;
-  --red: #dc2626;
+  --card2: #f2f3f5;
+  --border: #e4e6ea;
+  --text: #14161a;
+  --muted: #6b7480;
+
+  --teal: #0b8f8c;
+  --blue: #2f6fd0;
+  --orange: #c9541a;
+  --green: #17803d;
+  --purple: #6d4fd0;
+  --red: #c4342c;
   --accent-ink: #04141a;
-  --teal-soft: rgba(0, 148, 147, .12);
-  --green-soft: rgba(21, 128, 61, .12);
-  --orange-soft: rgba(224, 78, 18, .12);
-  --red-soft: rgba(220, 38, 38, .12);
+
+  --teal-soft: rgba(11, 143, 140, .10);
+  --green-soft: rgba(23, 128, 61, .10);
+  --orange-soft: rgba(201, 84, 26, .11);
+  --red-soft: rgba(196, 52, 44, .10);
+
   --focus: #0b63c5;
   --overlay: rgba(20, 28, 40, .42);
+  --grid-line: rgba(16, 24, 40, .08);
 }
 
 /* clip (não hidden): mantém sticky/fixed a funcionar; evita scroll lateral
@@ -65,6 +81,40 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  /* etiqueta micro: caixa alta, tracking largo, sempre secundária.
+     Substitui o par text-xs + uppercase repetido pelos componentes. */
+  .micro {
+    font-size: 10.5px;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* numeral: tabular e com tracking negativo — o herói dos tiles */
+  .numeral {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+  }
+
+  /* superfície de dados dentro de um tile (well), sem segunda moldura */
+  .well {
+    background: var(--card2);
+    border-radius: var(--radius-sm);
+  }
 }
 
 /* foco sempre visível e imediato (sem fade-in) */

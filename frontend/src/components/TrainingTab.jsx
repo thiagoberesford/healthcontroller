@@ -113,7 +113,7 @@ function CalendarView({ planned, onOpenActivity }) {
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {WEEKDAYS.map((w) => (
-          <div key={w} className="pb-1 text-[10px] font-semibold" style={{ color: C.muted }}>
+          <div key={w} className="pb-1 text-[11px] font-semibold" style={{ color: C.muted }}>
             {w}
           </div>
         ))}
@@ -151,7 +151,7 @@ function CalendarView({ planned, onOpenActivity }) {
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-3 text-[10px]" style={{ color: C.muted }}>
+      <div className="mt-3 flex flex-wrap gap-3 text-[11px]" style={{ color: C.muted }}>
         <span><span style={{ color: C.green }}>✓</span> plano cumprido</span>
         <span><span style={{ color: C.teal }}>●</span> planeado</span>
         <span><span style={{ color: C.orange }}>●</span> treino sem plano</span>
@@ -274,15 +274,15 @@ function SideCalendar({ planned, onOpenActivity }) {
       <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl py-2 text-center" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
         <div>
           <p className="text-sm font-bold" style={{ color: C.teal }}>{activeDays.size}</p>
-          <p className="text-[10px]" style={{ color: C.muted }}>dias ativos</p>
+          <p className="text-[11px]" style={{ color: C.muted }}>dias ativos</p>
         </div>
         <div>
           <p className="text-sm font-bold" style={{ color: C.text }}>{km.toFixed(0)}</p>
-          <p className="text-[10px]" style={{ color: C.muted }}>km</p>
+          <p className="text-[11px]" style={{ color: C.muted }}>km</p>
         </div>
         <div>
           <p className="text-sm font-bold" style={{ color: C.text }}>{hours.toFixed(1)}</p>
-          <p className="text-[10px]" style={{ color: C.muted }}>horas</p>
+          <p className="text-[11px]" style={{ color: C.muted }}>horas</p>
         </div>
       </div>
 
@@ -771,13 +771,13 @@ export default function TrainingTab({ refreshKey }) {
                     style={{ background: C.card2, border: `1px solid ${C.border}` }}
                     title={p.activity_key ? "Ver atividade do recorde" : ""}
                   >
-                    <div className="text-[10px] uppercase tracking-wide" style={{ color: C.muted }}>
+                    <div className="micro" style={{ color: C.muted }}>
                       {p.label}
                     </div>
                     <div className="mt-1 text-lg font-bold" style={{ color: C.teal }}>
                       {fmtRecord(p.value_s)}
                     </div>
-                    <div className="text-[10px]" style={{ color: C.muted }}>
+                    <div className="text-[11px]" style={{ color: C.muted }}>
                       {p.date ? fmtDate(p.date) : ""}
                     </div>
                   </div>
@@ -881,7 +881,7 @@ export default function TrainingTab({ refreshKey }) {
                           {a.name || TYPE_LABEL[a.type] || "Atividade"}
                           {a.source === "suunto" && (
                             <span
-                              className="ml-2 rounded-md px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase"
+                              className="ml-2 rounded-md px-1.5 py-0.5 align-middle text-[11px] font-bold uppercase"
                               style={{ background: C.card, color: C.orange }}
                             >
                               Suunto
@@ -994,19 +994,19 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
     const st = p.push_status || pushing[p.id];
     if (st === "watch")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
           no relógio
         </span>
       );
     if (st === "queued")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
           a enviar…
         </span>
       );
     if (st === "error")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.red, color: "#fff" }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: "#fff" }}>
           erro
         </span>
       );
@@ -1016,7 +1016,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
           e.stopPropagation();
           push(p);
         }}
-        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors"
+        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
         style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
         title="Enviar esta guia para o relógio (worker no Mac, ~5 min)"
       >
@@ -1032,7 +1032,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
       </h3>
       <div style={{ borderTop: `1px solid ${C.border}` }}>
         {late.length > 0 && (
-          <p className="px-1 py-1.5 text-[10px] font-semibold uppercase" style={{ color: C.orange }}>
+          <p className="px-1 py-1.5 text-[11px] font-semibold uppercase" style={{ color: C.orange }}>
             em atraso — não feitos ({late.length})
           </p>
         )}
@@ -1052,7 +1052,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
                   {p.name}
                   {p.rescheduled_from && (
                     <span
-                      className="ml-1 rounded-full px-1.5 py-0.5 text-[10px]"
+                      className="ml-1 rounded-full px-1.5 py-0.5 text-[11px]"
                       style={{ background: "rgba(0,180,179,.12)", color: C.teal }}
                       title={`remarcado de ${fmtDate(p.rescheduled_from)}`}
                     >
@@ -1090,7 +1090,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
                       e.stopPropagation();
                       toggleDone(p);
                     }}
-                    className="rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                    className="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors"
                     style={{
                       background: p.done ? "rgba(74,222,128,.15)" : C.card,
                       color: p.done ? C.green : C.muted,
@@ -1106,7 +1106,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
                         e.stopPropagation();
                         setResched(resched?.p?.id === p.id ? null : { p, date: "" });
                       }}
-                      className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                      className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                       style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}
                       title="Remarcar este treino para outro dia"
                     >
@@ -1228,19 +1228,19 @@ function GymCard({ refreshKey }) {
     const st = queue.SCHEDULE || pushing.SCHEDULE;
     if (st === "done")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
           agendado no relógio
         </span>
       );
     if (st === "pending")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
           a enviar…
         </span>
       );
     if (st === "error")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.red, color: "#fff" }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: "#fff" }}>
           erro
         </span>
       );
@@ -1248,7 +1248,7 @@ function GymCard({ refreshKey }) {
       <button
         onClick={pushSchedule}
         disabled={!days.length}
-        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors disabled:opacity-40"
+        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-40"
         style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
         title="Criar guias datadas (rotação A→B→C) nos dias escolhidos, 4 semanas"
       >
@@ -1261,26 +1261,26 @@ function GymCard({ refreshKey }) {
     const st = queue[w.key] || pushing[w.key];
     if (st === "done")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
           no relógio
         </span>
       );
     if (st === "pending")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
           a enviar…
         </span>
       );
     if (st === "error")
       return (
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.red, color: "#fff" }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: "#fff" }}>
           erro
         </span>
       );
     return (
       <button
         onClick={() => push(w.key)}
-        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors"
+        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
         style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
         title="Enviar esta guia para o relógio (worker no Mac, ~5 min)"
       >
@@ -1341,7 +1341,7 @@ function GymCard({ refreshKey }) {
             <button
               key={lbl}
               onClick={() => setDays((ds) => (on ? ds.filter((x) => x !== i) : [...ds, i]))}
-              className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors"
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
               style={{
                 background: on ? C.teal : C.card,
                 color: on ? C.accentInk : C.muted,

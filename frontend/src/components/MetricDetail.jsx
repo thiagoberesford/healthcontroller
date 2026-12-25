@@ -232,7 +232,7 @@ export default function MetricDetail({ metric, onClose }) {
             <button
               key={p.id}
               onClick={() => setCmpKey(p.b)}
-              className="rounded-lg px-2 py-1 text-[10px] font-semibold"
+              className="rounded-lg px-2 py-1 text-[11px] font-semibold"
               style={{ background: C.card2, border: `1px solid ${C.border}`, color: C.muted }}
               title={`${CMP[p.a].label} vs. ${CMP[p.b].label}`}
             >

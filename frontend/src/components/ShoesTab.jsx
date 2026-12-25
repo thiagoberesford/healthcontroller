@@ -155,7 +155,7 @@ export default function ShoesTab({ refreshKey }) {
             Adicionar
           </button>
         </div>
-        <p className="mt-1 text-[10px]" style={{ color: C.muted }}>
+        <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
           A data de início filtra as corridas no popup: um par só pode receber corridas desde que
           entrou em uso. Foto: usa fotografias tuas dos ténis (sem copyright de terceiros).
         </p>
@@ -191,17 +191,17 @@ export default function ShoesTab({ refreshKey }) {
                         {s.name}
                       </span>
                       {s.is_current && (
-                        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
                           em uso
                         </span>
                       )}
                       {s.retired && (
-                        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
                           retirado
                         </span>
                       )}
                       {warn && (
-                        <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: "rgba(251,146,60,.15)", color: C.orange }}>
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "rgba(251,146,60,.15)", color: C.orange }}>
                           altura de trocar
                         </span>
                       )}

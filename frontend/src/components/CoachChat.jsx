@@ -128,14 +128,14 @@ export default function CoachChat() {
                   {m.text || (busy && i === msgs.length - 1 ? "…" : "")}
                   {m.tools?.length > 0 && (
                     <div
-                      className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px]"
+                      className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px]"
                       style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}
                     >
                       consultou: {m.tools.join(", ")}
                     </div>
                   )}
                   {m.error && (
-                    <div className="mt-1 text-[10px]" style={{ color: C.orange }}>
+                    <div className="mt-1 text-[11px]" style={{ color: C.orange }}>
                       {m.error}
                     </div>
                   )}
