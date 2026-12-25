@@ -798,7 +798,7 @@ A legenda por tipo saiu da coluna esquerda e ficou depois da grelha.
   glow estava aplicado ao `<circle>` de progresso (elemento SVG); filtros CSS
   em elementos SVG são cortados à *filter region* (bbox +10%), o que deixava
   ver a aresta quadrada do recorte. O glow passou para um wrapper HTML à volta
-  do `<svg>` (em HTML o filtro não é cortado), e oFade continua igual.
+  do `<svg>` (em HTML o filtro não é cortado), e o fade continua igual.
 - **Boneco acompanha a direção da pista**: o `animateMotion` + flip por
   `animateTransform` (keyTimes sem terminar em 1 — inválido, o flip nunca
   acontecia) foi substituído por um loop rAF com `getPointAtLength`: o avatar
