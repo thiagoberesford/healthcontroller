@@ -42,14 +42,42 @@ onde literais são legais.)
 
 | Token | Papel | Escuro | Claro |
 |---|---|---|---|
-| `--bg` | fundo da página | `#0d0e10` | `#f4f5f7` |
+| `--bg` | fundo da página | `#0d0e10` | `#eceff4` |
 | `--card` | superfície do tile/cartão | `#15171a` | `#ffffff` |
 | `--card2` | poço dentro do cartão (sem borda) | `#1d2024` | `#f2f3f5` |
 | `--border` | hairline / eixo de gráfico | `#272b30` | `#e4e6ea` |
 | `--text` | texto principal e numerais | `#e9ebee` | `#14161a` |
 | `--muted` | texto secundário, legendas | `#8a929c` | `#6b7480` |
 | `--grid-line` | grelha dos gráficos (mais fraca que a hairline) | `rgba(255,255,255,.07)` | `rgba(16,24,40,.08)` |
-| `--track` | poço das barras de progresso | `= --card2` | `= --card2` |
+| `--track` | poço das barras de progresso | `rgba(255,255,255,.05)` | `rgba(16,24,40,.045)` |
+
+### 2.1b Camada de vidro
+
+As superfícies do produto são translúcidas sobre um fundo com dois halos
+(`.app-glow`). O vidro existe para dar profundidade entre camadas, não como
+efeito: se um cartão precisar de silêncio visual, é um `.tile`; se precisar de
+opacidade absoluta (modais, menus, dropdowns), é `--card`.
+
+| Token | Papel | Escuro | Claro |
+|---|---|---|---|
+| `--glass` | fundo de tile/cartão | `rgba(255,255,255,.045)` | `rgba(255,255,255,.80)` |
+| `--glass-strong` | poço interno, hover, botão secundário | `rgba(255,255,255,.075)` | `rgba(16,24,40,.05)` |
+| `--glass-border` | hairline do cartão | `rgba(255,255,255,.09)` | `rgba(16,24,40,.08)` |
+| `--glass-hair` | divisor dentro de um cartão | `rgba(255,255,255,.07)` | `rgba(16,24,40,.07)` |
+| `--glass-blur` | filtro (`saturate + blur 16px`) | idem | idem |
+| `--shadow-card` | realce interno (`inset 0 1px 0`) | idem | sombra mínima `0 1px 2px` |
+| `--glow-a` / `--glow-b` | halos do fundo, usados **uma vez** | teal .20 / azul .15 | teal .10 / azul .09 |
+
+Regras do vidro:
+
+1. `backdrop-filter` só em `.tile` e `.well`. Nunca em elementos que scrollam
+   por cima de tudo (o custo de composição não compensa).
+2. No tema claro a hairline é **escura** (`rgba(16,24,40,.08)`): branco sobre
+   branco não tem rebordo e os poços desaparecem.
+3. O halo do fundo é um pseudo-elemento fixo com `z-index:-1`, não um
+   gradiente decorativo: existe para o blur ter o que desfocar.
+4. Proibido: vidro sobre vidro sobre vidro. Máximo duas camadas translúcidas
+   (cartão + poço).
 | `--overlay` | véu atrás de modais/sheets | `rgba(5,8,12,.72)` | `rgba(20,28,40,.42)` |
 | `--focus` | anel de foco (`:focus-visible`) | `#7cc7ff` | `#0b63c5` |
 
@@ -430,3 +458,41 @@ dos modais em mobile, e o `Modal` como única porta para detalhe de métrica.
   grelha foi validada com conteúdo sintético; o comportamento com séries
   vazias (ginásio sem GPS, dias sem sono) é garantido por código, não por
   observação.
+
+## 16. Calendário do plano (2026-12-25)
+
+O plano deixou de ser um cartão de progresso e passou a ser o **calendário de
+sessões** (`components/PlanCalendar.jsx`), que é o herói do ecrã:
+
+- 6 colunas = semanas (2 antes da atual, a atual, 3 à frente), cada semana num
+  `.well`; 7 linhas = dias, com as iniciais e o dia do mês.
+- Cada sessão é uma pílula: cor pelo tipo (`lib/planTypes.js`), preenchida com
+  ✓ quando feita, laranja quando está em atraso.
+- O dia de hoje tem hairline e fundo de acento; a semana mostra a contagem.
+- Legenda por tipo + "em atraso" (a cor nunca é o único sinal: a pílula também
+  tem ✓/posição e o `title` diz "feito" / "em atraso").
+- Rail lateral (`.well`s): em atraso (até 4), próximo treino, sugestão do sync.
+- Faixa inferior: próximos 7 dias (`grid-cols-4 sm:grid-cols-7`).
+- Abaixo de `xl` o rail cai para baixo da grelha; abaixo de 700px a grelha
+  faz scroll horizontal (nunca comprime as pílulas até ficarem ilegíveis).
+
+Classificação de tipo: heurística sobre `name` + `data.genre` +
+`data.course_type`, sem acentos, com ordem fixa (natação → bike → força →
+plyo → corrida). Quando nada casa, "Outro". É uma etiqueta de leitura, não um
+dado: nada no backend depende dela.
+
+### Audit v3 (impeccable) — vidro e calendário
+
+| # | Sev | Achado | Correção |
+|---|---|---|---|
+| 1 | P1 | No tema claro o cartão branco sobre fundo claro perdia o rebordo | hairline escura (`rgba(16,24,40,.08)`) e fundo da página a `#eceff4` |
+| 2 | P1 | Poços internos invisíveis no claro (branco sobre branco) | `--glass-strong` passou a tinta escura a 5% no tema claro |
+| 3 | P1 | A grelha de sessões comprimia as pílulas em ecrãs estreitos | `min-w-[700px]` + scroll horizontal; rail cai para baixo de `xl` |
+| 4 | P2 | Estado "feito" só se distinguia pela cor | ✓ em SVG + `title` com "feito"/"em atraso"; laranja para atraso |
+| 5 | P2 | Duplicação do "X de Y sessões" (cartão de plano + calendário) | `PlanProgressCard` removido; o calendário assume o número e os atrasos |
+| 6 | P3 | Faixa dos próximos 7 dias ilegível no telemóvel | `grid-cols-4 sm:grid-cols-7` |
+
+**Não verificado:** leitura com dados reais de `planned_workouts` (sessão
+Supabase). A grelha foi validada com o CSS compilado e sessões sintéticas; a
+classificação por tipo é heurística e pode precisar de ajuste quando aparecerem
+nomes novos do Treinus.

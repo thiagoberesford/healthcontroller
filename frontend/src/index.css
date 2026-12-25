@@ -29,21 +29,34 @@
   --orange-soft: rgba(232, 116, 59, .14);
   --red-soft: rgba(224, 87, 79, .14);
 
+  --blue-soft: rgba(75, 143, 240, .14);
+  --purple-soft: rgba(144, 121, 230, .14);
+
   --focus: #7cc7ff;
   --overlay: rgba(5, 8, 12, .72);
   /* linha de grelha dos gráficos e "well" das barras de progresso */
   --grid-line: rgba(255, 255, 255, .07);
-  --track: var(--card2);
+  --track: rgba(255, 255, 255, .05);
+
+  /* camada de vidro: superfícies translúcidas sobre o fundo com gradiente */
+  --glass: rgba(255, 255, 255, .045);
+  --glass-strong: rgba(255, 255, 255, .075);
+  --glass-border: rgba(255, 255, 255, .09);
+  --glass-hair: rgba(255, 255, 255, .07);
+  --glass-blur: saturate(130%) blur(16px);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .04);
+  /* halos do fundo (usados uma vez, no layer fixo do body) */
+  --glow-a: rgba(0, 180, 179, .20);
+  --glow-b: rgba(75, 143, 240, .15);
 
   --radius-card: 10px;
   --radius-sm: 7px;
   --radius-pill: 999px;
   --sidebar-w: 212px;
-  --shadow-card: none;
 }
 
 :root.light {
-  --bg: #f4f5f7;
+  --bg: #eceff4;
   --card: #ffffff;
   --card2: #f2f3f5;
   --border: #e4e6ea;
@@ -63,9 +76,24 @@
   --orange-soft: rgba(201, 84, 26, .11);
   --red-soft: rgba(196, 52, 44, .10);
 
+  --blue-soft: rgba(47, 111, 208, .10);
+  --purple-soft: rgba(109, 79, 208, .10);
+
   --focus: #0b63c5;
   --overlay: rgba(20, 28, 40, .42);
   --grid-line: rgba(16, 24, 40, .08);
+  --track: rgba(16, 24, 40, .045);
+
+  /* vidro no claro: branco leitoso, mas com hairline escura — senão o cartão
+     branco sobre fundo claro perde o rebordo e os "wells" desaparecem */
+  --glass: rgba(255, 255, 255, .80);
+  --glass-strong: rgba(16, 24, 40, .05);
+  --glass-border: rgba(16, 24, 40, .08);
+  --glass-hair: rgba(16, 24, 40, .07);
+  --glass-blur: saturate(120%) blur(16px);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .05);
+  --glow-a: rgba(0, 148, 147, .10);
+  --glow-b: rgba(47, 111, 208, .09);
 }
 
 /* clip (não hidden): mantém sticky/fixed a funcionar; evita scroll lateral
@@ -104,7 +132,17 @@ body {
     color: var(--text);
   }
 
+  /* tile de vidro: translúcido, hairline clara, blur do que está por baixo.
+     --card fica para as superfícies que têm de ser opacas (modais, menus). */
   .tile {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+
+  .tile-solid {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
@@ -112,8 +150,21 @@ body {
 
   /* superfície de dados dentro de um tile (well), sem segunda moldura */
   .well {
-    background: var(--card2);
+    background: var(--glass-strong);
     border-radius: var(--radius-sm);
+  }
+
+  /* céu do fundo: dois halos muito fracos, fixos, para o vidro ter o que
+     desfocar. Não é decoração: é o que dá profundidade às camadas. */
+  .app-glow::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(1100px 620px at 12% -10%, var(--glow-a), transparent 62%),
+      radial-gradient(900px 560px at 88% 4%, var(--glow-b), transparent 60%);
   }
 }
 

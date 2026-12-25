@@ -25,6 +25,13 @@ export const C = {
   get greenSoft() { return cssVar("--green-soft"); },
   get orangeSoft() { return cssVar("--orange-soft"); },
   get redSoft() { return cssVar("--red-soft"); },
+  get blueSoft() { return cssVar("--blue-soft"); },
+  get purpleSoft() { return cssVar("--purple-soft"); },
+  /* camada de vidro */
+  get glass() { return cssVar("--glass"); },
+  get glassStrong() { return cssVar("--glass-strong"); },
+  get glassBorder() { return cssVar("--glass-border"); },
+  get hair() { return cssVar("--glass-hair"); },
   /* grelha dos gráficos e fundo das barras de progresso */
   get gridLine() { return cssVar("--grid-line"); },
   get track() { return cssVar("--track"); },

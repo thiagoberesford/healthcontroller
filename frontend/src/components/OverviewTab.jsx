@@ -27,12 +27,12 @@ import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
 import MetricDetail from "./MetricDetail.jsx";
 import {
-  PlanProgressCard,
   RaceCountdownCard,
   WeeklyLoadCard,
   MapThumbCard,
   BodyLoadCard,
 } from "./BentoCards.jsx";
+import PlanCalendar from "./PlanCalendar.jsx";
 
 /* métricas detalháveis: key = coluna em daily */
 const fmtSleep = (h) => {
@@ -113,7 +113,7 @@ function SleepStages({ day }) {
 }
 import { TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal } from "../lib/garmin.js";
 
-export default function OverviewTab({ meals, refreshKey }) {
+export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const [daily, setDaily] = useState(null);
   const [recent, setRecent] = useState([]);
   const [detail, setDetail] = useState(null);
@@ -468,14 +468,12 @@ export default function OverviewTab({ meals, refreshKey }) {
             </Card>
           </div>
 
-          {/* ---- bento: plano, prova ---- */}
-          <div className="grid gap-2.5 lg:grid-cols-2">
-            <PlanProgressCard refreshKey={refreshKey} />
-            <RaceCountdownCard refreshKey={refreshKey} />
-          </div>
+          {/* ---- plano: calendário de sessões (herói do ecrã) ---- */}
+          <PlanCalendar refreshKey={refreshKey} onOpenTraining={onOpenTraining} />
 
-          {/* ---- carga semanal + corpo ---- */}
-          <div className="grid gap-2.5 lg:grid-cols-2">
+          {/* ---- prova-alvo + carga semanal + corpo ---- */}
+          <div className="grid gap-2.5 lg:grid-cols-2 xl:grid-cols-3">
+            <RaceCountdownCard refreshKey={refreshKey} />
             <WeeklyLoadCard refreshKey={refreshKey} />
             <BodyLoadCard refreshKey={refreshKey} />
           </div>

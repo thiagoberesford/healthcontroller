@@ -116,7 +116,7 @@ export function Tile({
       aria-label={ariaLabel}
       title={onClick ? ariaLabel : undefined}
       className={`tile group flex flex-col text-left ${
-        onClick ? "transition-colors hover:border-[color:var(--muted)]" : ""
+        onClick ? "transition-colors hover:bg-[var(--glass-strong)]" : ""
       } ${className}`}
     >
       <div className={`flex flex-1 flex-col ${bodyClass}`}>

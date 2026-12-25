@@ -111,7 +111,7 @@ export default function App() {
   );
 
   return (
-    <div className="flex min-h-screen" style={{ background: C.bg }}>
+    <div className="app-glow flex min-h-screen" style={{ background: C.bg }}>
       {/* ---- sidebar (desktop) ---- */}
       <aside
         className="sticky top-0 hidden h-screen shrink-0 flex-col border-r px-3 py-4 lg:flex"
@@ -227,7 +227,13 @@ export default function App() {
           </div>
         </header>
 
-        {tab === "overview" && <OverviewTab meals={meals} refreshKey={refreshKey} />}
+        {tab === "overview" && (
+          <OverviewTab
+            meals={meals}
+            refreshKey={refreshKey}
+            onOpenTraining={() => setTab("training")}
+          />
+        )}
         {tab === "training" && <TrainingTab refreshKey={refreshKey} />}
         {tab === "body" && <BodyTab onSaved={() => setRefreshKey((k) => k + 1)} refreshKey={refreshKey} />}
         {tab === "nutrition" && (
