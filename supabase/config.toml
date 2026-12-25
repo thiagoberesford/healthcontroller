@@ -1,0 +1,9 @@
+project_id = "rtrjthhvvjxvsfkbmlay"
+
+# As functions já verificam o JWT no código (auth/v1/user); isto é a segunda
+# camada — o gateway rejeita pedidos sem JWT antes de correr a function.
+[functions.coach-chat]
+verify_jwt = true
+
+[functions.parse-meal]
+verify_jwt = true
