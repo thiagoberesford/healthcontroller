@@ -12,34 +12,58 @@ export const C = {
   get border() { return cssVar("--border"); },
   get text() { return cssVar("--text"); },
   get muted() { return cssVar("--muted"); },
+  get cyan() { return cssVar("--cyan"); },
   get teal() { return cssVar("--teal"); },
+  get sky() { return cssVar("--sky"); },
   get blue() { return cssVar("--blue"); },
   get orange() { return cssVar("--orange"); },
   get green() { return cssVar("--green"); },
   get purple() { return cssVar("--purple"); },
+  get pink() { return cssVar("--pink"); },
   get red() { return cssVar("--red"); },
-  /* texto por cima de um preenchimento de acento (teal, green, …) */
+  /* texto por cima de um preenchimento de acento vívido (teal, green, …) */
   get accentInk() { return cssVar("--accent-ink"); },
   /* fundos suaves das etiquetas de estado */
+  get cyanSoft() { return cssVar("--cyan-soft"); },
   get tealSoft() { return cssVar("--teal-soft"); },
+  get skySoft() { return cssVar("--sky-soft"); },
   get greenSoft() { return cssVar("--green-soft"); },
   get orangeSoft() { return cssVar("--orange-soft"); },
   get redSoft() { return cssVar("--red-soft"); },
   get blueSoft() { return cssVar("--blue-soft"); },
   get purpleSoft() { return cssVar("--purple-soft"); },
+  get pinkSoft() { return cssVar("--pink-soft"); },
+  /* glow (drop-shadow) de anéis e numerais herói — par por acento */
+  get glowCyan() { return cssVar("--glow-cyan"); },
+  get glowTeal() { return cssVar("--glow-teal"); },
+  get glowSky() { return cssVar("--glow-sky"); },
+  get glowBlue() { return cssVar("--glow-blue"); },
+  get glowGreen() { return cssVar("--glow-green"); },
+  get glowOrange() { return cssVar("--glow-orange"); },
+  get glowPink() { return cssVar("--glow-pink"); },
+  get glowRed() { return cssVar("--glow-red"); },
   /* camada de vidro */
   get glass() { return cssVar("--glass"); },
   get glassStrong() { return cssVar("--glass-strong"); },
   get glassBorder() { return cssVar("--glass-border"); },
   get hair() { return cssVar("--glass-hair"); },
+  /* superfície pop (tooltip, menu, modal) */
+  get pop() { return cssVar("--pop"); },
   /* grelha dos gráficos e fundo das barras de progresso */
   get gridLine() { return cssVar("--grid-line"); },
   get track() { return cssVar("--track"); },
 };
 
+/* glow de um acento por nome ("green" -> C.glowGreen), para anéis/numerais */
+export const glowOf = (name) =>
+  C[`glow${name[0].toUpperCase()}${name.slice(1)}`] || C.glowTeal;
+
 export const axisProps = {
-  get stroke() { return C.muted; },
   fontSize: 11,
+  /* sem linhas de eixo pesadas: só os ticks, a muted */
+  axisLine: false,
+  tickLine: false,
+  get tick() { return { fill: C.muted, fontSize: 11 }; },
   /* E4: menos ticks no eixo X em mobile (<640px); desktop mantém o
      auto-thinning do Recharts (preserveEnd) — interval=0 forçava todos */
   get interval() {
@@ -55,13 +79,17 @@ export const tickInterval = (n) => {
   return Math.max(1, Math.ceil((n || 1) / 5) - 1);
 };
 
+/* tooltip de vidro: superfície pop translúcida + blur, hairline clara */
 export const tooltipStyle = {
-  get background() { return C.card; },
-  get border() { return `1px solid ${C.border}`; },
-  borderRadius: 8,
+  get background() { return C.pop; },
+  get border() { return `1px solid ${C.glassBorder}`; },
+  borderRadius: "var(--radius-sm)",
   get color() { return C.text; },
   fontSize: 12,
-  boxShadow: "none",
+  get boxShadow() { return "var(--shadow-lift)"; },
+  get backdropFilter() { return "var(--glass-blur)"; },
+  WebkitBackdropFilter: "var(--glass-blur)",
+  padding: "8px 10px",
 };
 
 export const fmtTime = (s) => {

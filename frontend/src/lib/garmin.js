@@ -19,16 +19,16 @@ export const TYPE_LABEL = {
 
 export const TYPE_COLOR = {
   running: C.blue,
-  treadmill_running: "#60a5fa",
+  treadmill_running: C.sky,
   trail_running: C.teal,
   strength_training: C.orange,
   indoor_cycling: C.green,
   cycling: C.green,
-  swimming: C.blue,
-  lap_swimming: C.blue,
-  open_water_swimming: C.blue,
+  swimming: C.cyan,
+  lap_swimming: C.cyan,
+  open_water_swimming: C.cyan,
   walking: C.muted,
-  other: C.purple,
+  other: C.pink,
 };
 
 export const fmtDate = (iso) => {

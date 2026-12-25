@@ -2,98 +2,146 @@
 @tailwind components;
 @tailwind utilities;
 
-/* tema: dark por omissão; classe 'light' no <html> troca as vars.
-   Base neutra (grafite/cinza) com um único acento (teal): a cor só entra
-   quando carrega informação (estado, séries semânticas). */
+/* tema: dark navy por omissão; classe 'light' no <html> troca as vars.
+   Base azul-marinho profundo (referência do reel), cartões de vidro
+   translúcido com blur, acentos vívidos como tokens semânticos.
+   REGRA DURA: nenhum literal de cor fora destes dois blocos :root. */
 :root {
-  --bg: #0d0e10;
-  --card: #15171a;
-  --card2: #1d2024;
-  --border: #272b30;
-  --text: #e9ebee;
-  --muted: #8a929c;
+  /* base azul-marinho profundo (não cinza) */
+  --bg: #060a14;
+  --card: #0c1322;
+  --card2: #131c31;
+  --border: #1d2942;
+  --text: #e9effc;
+  --muted: #8d9bbd;
 
-  /* acento único (seleção, foco, série principal) */
-  --teal: #00b4b3;
-  /* séries semânticas: só onde a cor distingue dados (sono, zonas, carga) */
-  --blue: #4b8ff0;
-  --orange: #e8743b;
-  --green: #3fb96b;
-  --purple: #9079e6;
-  --red: #e0574f;
-  --accent-ink: #04141a;
+  /* acentos vívidos (reel): ciano/elétrico, teal, sky, azul, verde, laranja,
+     roxo, rosa, vermelho */
+  --cyan: #22d3ee;
+  --teal: #2dd4bf;
+  --sky: #38bdf8;
+  --blue: #3b82f6;
+  --green: #4ade80;
+  --orange: #fb923c;
+  --purple: #a78bfa;
+  --pink: #f472b6;
+  --red: #f87171;
+  --accent-ink: #071018;
 
-  /* tints de estado (chips) */
-  --teal-soft: rgba(0, 180, 179, .13);
-  --green-soft: rgba(63, 185, 107, .14);
-  --orange-soft: rgba(232, 116, 59, .14);
-  --red-soft: rgba(224, 87, 79, .14);
+  /* tints de estado (chips, pills de sessão) */
+  --cyan-soft: rgba(34, 211, 238, .14);
+  --teal-soft: rgba(45, 212, 191, .13);
+  --sky-soft: rgba(56, 189, 248, .14);
+  --blue-soft: rgba(59, 130, 246, .16);
+  --green-soft: rgba(74, 222, 128, .13);
+  --orange-soft: rgba(251, 146, 60, .14);
+  --purple-soft: rgba(167, 139, 250, .15);
+  --pink-soft: rgba(244, 114, 182, .14);
+  --red-soft: rgba(248, 113, 113, .13);
 
-  --blue-soft: rgba(75, 143, 240, .14);
-  --purple-soft: rgba(144, 121, 230, .14);
+  /* glow: drop-shadow suave de anéis e numerais herói (reel) */
+  --glow-cyan: rgba(34, 211, 238, .5);
+  --glow-teal: rgba(45, 212, 191, .5);
+  --glow-sky: rgba(56, 189, 248, .5);
+  --glow-blue: rgba(59, 130, 246, .45);
+  --glow-green: rgba(74, 222, 128, .55);
+  --glow-orange: rgba(251, 146, 60, .55);
+  --glow-pink: rgba(244, 114, 182, .55);
+  --glow-red: rgba(248, 113, 113, .55);
 
-  --focus: #7cc7ff;
-  --overlay: rgba(5, 8, 12, .72);
-  /* linha de grelha dos gráficos e "well" das barras de progresso */
-  --grid-line: rgba(255, 255, 255, .07);
-  --track: rgba(255, 255, 255, .05);
+  --focus: #7dd3fc;
+  --overlay: rgba(4, 8, 18, .7);
+  /* linha de grelha dos gráficos e poço das barras de progresso */
+  --grid-line: rgba(148, 163, 184, .1);
+  --track: rgba(255, 255, 255, .06);
 
-  /* camada de vidro: superfícies translúcidas sobre o fundo com gradiente */
-  --glass: rgba(255, 255, 255, .045);
-  --glass-strong: rgba(255, 255, 255, .075);
-  --glass-border: rgba(255, 255, 255, .09);
-  --glass-hair: rgba(255, 255, 255, .07);
-  --glass-blur: saturate(130%) blur(16px);
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .04);
+  /* camada de vidro: translúcido sobre o fundo azul com halos, blur 14px,
+     hairline clara, radius grande, sombra suave */
+  --glass: rgba(255, 255, 255, .05);
+  --glass-strong: rgba(255, 255, 255, .085);
+  --glass-border: rgba(255, 255, 255, .11);
+  --glass-hair: rgba(255, 255, 255, .08);
+  --glass-blur: saturate(150%) blur(14px);
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, .55),
+    inset 0 1px 0 rgba(255, 255, 255, .06);
+  --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
+    inset 0 1px 0 rgba(255, 255, 255, .09);
+  /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
+  --pop: rgba(10, 16, 30, .82);
   /* halos do fundo (usados uma vez, no layer fixo do body) */
-  --glow-a: rgba(0, 180, 179, .20);
-  --glow-b: rgba(75, 143, 240, .15);
+  --glow-a: rgba(34, 211, 238, .14);
+  --glow-b: rgba(59, 130, 246, .13);
+  --glow-c: rgba(244, 114, 182, .07);
 
-  --radius-card: 10px;
-  --radius-sm: 7px;
+  --radius-card: 18px;
+  --radius-sm: 10px;
   --radius-pill: 999px;
-  --sidebar-w: 212px;
+  --sidebar-w: 216px;
 }
 
 :root.light {
-  --bg: #eceff4;
+  --bg: #edf1f8;
   --card: #ffffff;
-  --card2: #f2f3f5;
-  --border: #e4e6ea;
-  --text: #14161a;
-  --muted: #6b7480;
+  --card2: #eef1f7;
+  --border: #dde3ee;
+  --text: #101828;
+  --muted: #5d6b85;
 
-  --teal: #0b8f8c;
-  --blue: #2f6fd0;
-  --orange: #c9541a;
-  --green: #17803d;
-  --purple: #6d4fd0;
-  --red: #c4342c;
-  --accent-ink: #04141a;
+  /* acentos um tom mais profundos para contraste sobre branco */
+  --cyan: #0891b2;
+  --teal: #0d9488;
+  --sky: #0284c7;
+  --blue: #2563eb;
+  --green: #16a34a;
+  --orange: #ea580c;
+  --purple: #7c3aed;
+  --pink: #db2777;
+  --red: #dc2626;
+  --accent-ink: #071018;
 
-  --teal-soft: rgba(11, 143, 140, .10);
-  --green-soft: rgba(23, 128, 61, .10);
-  --orange-soft: rgba(201, 84, 26, .11);
-  --red-soft: rgba(196, 52, 44, .10);
+  --cyan-soft: rgba(8, 145, 178, .1);
+  --teal-soft: rgba(13, 148, 136, .1);
+  --sky-soft: rgba(2, 132, 199, .1);
+  --blue-soft: rgba(37, 99, 235, .1);
+  --green-soft: rgba(22, 163, 74, .1);
+  --orange-soft: rgba(234, 88, 12, .11);
+  --purple-soft: rgba(124, 58, 237, .1);
+  --pink-soft: rgba(219, 39, 119, .1);
+  --red-soft: rgba(220, 38, 38, .1);
 
-  --blue-soft: rgba(47, 111, 208, .10);
-  --purple-soft: rgba(109, 79, 208, .10);
+  --glow-cyan: rgba(8, 145, 178, .4);
+  --glow-teal: rgba(13, 148, 136, .4);
+  --glow-sky: rgba(2, 132, 199, .4);
+  --glow-blue: rgba(37, 99, 235, .4);
+  --glow-green: rgba(22, 163, 74, .42);
+  --glow-orange: rgba(234, 88, 12, .42);
+  --glow-pink: rgba(219, 39, 119, .42);
+  --glow-red: rgba(220, 38, 38, .42);
 
   --focus: #0b63c5;
-  --overlay: rgba(20, 28, 40, .42);
-  --grid-line: rgba(16, 24, 40, .08);
-  --track: rgba(16, 24, 40, .045);
+  --overlay: rgba(20, 28, 40, .35);
+  --grid-line: rgba(15, 23, 42, .08);
+  --track: rgba(15, 23, 42, .06);
 
-  /* vidro no claro: branco leitoso, mas com hairline escura — senão o cartão
-     branco sobre fundo claro perde o rebordo e os "wells" desaparecem */
-  --glass: rgba(255, 255, 255, .80);
-  --glass-strong: rgba(16, 24, 40, .05);
-  --glass-border: rgba(16, 24, 40, .08);
-  --glass-hair: rgba(16, 24, 40, .07);
-  --glass-blur: saturate(120%) blur(16px);
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, .05);
-  --glow-a: rgba(0, 148, 147, .10);
-  --glow-b: rgba(47, 111, 208, .09);
+  /* vidro no claro: branco leitoso com hairline escura e sombra suave */
+  --glass: rgba(255, 255, 255, .72);
+  --glass-strong: rgba(15, 23, 42, .05);
+  --glass-border: rgba(15, 23, 42, .1);
+  --glass-hair: rgba(15, 23, 42, .08);
+  --glass-blur: saturate(130%) blur(14px);
+  --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, .18),
+    inset 0 1px 0 rgba(255, 255, 255, .7);
+  --shadow-lift: 0 16px 38px -14px rgba(15, 23, 42, .26),
+    inset 0 1px 0 rgba(255, 255, 255, .8);
+  --pop: rgba(255, 255, 255, .92);
+  --glow-a: rgba(8, 145, 178, .1);
+  --glow-b: rgba(37, 99, 235, .09);
+  --glow-c: rgba(219, 39, 119, .06);
+
+  --radius-card: 18px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --sidebar-w: 216px;
 }
 
 /* clip (não hidden): mantém sticky/fixed a funcionar; evita scroll lateral
@@ -112,14 +160,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: var(--teal-soft);
+  color: var(--text);
+}
+
 @layer components {
-  /* etiqueta micro: caixa alta, tracking largo, sempre secundária.
-     Substitui o par text-xs + uppercase repetido pelos componentes. */
+  /* etiqueta micro: caixa alta, tracking largo (look do reel), sempre
+     secundária. É a única forma sancionada de caixa alta no produto. */
   .micro {
-    font-size: 10.5px;
-    line-height: 1.2;
+    font-size: 10px;
+    line-height: 1.25;
     font-weight: 600;
-    letter-spacing: .07em;
+    letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--muted);
   }
@@ -128,18 +181,29 @@ body {
   .numeral {
     font-variant-numeric: tabular-nums;
     letter-spacing: -.02em;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text);
   }
 
-  /* tile de vidro: translúcido, hairline clara, blur do que está por baixo.
-     --card fica para as superfícies que têm de ser opacas (modais, menus). */
+  /* tile de vidro: translúcido, hairline clara, blur do que está por baixo,
+     radius grande e sombra suave; hover levanta 2px (só transform/opacity) */
   .tile {
     background: var(--glass);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-card);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-card);
+    transition:
+      transform 0.22s ease,
+      box-shadow 0.22s ease,
+      background-color 0.22s ease,
+      border-color 0.22s ease;
+  }
+
+  .tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
   }
 
   .tile-solid {
@@ -154,8 +218,8 @@ body {
     border-radius: var(--radius-sm);
   }
 
-  /* céu do fundo: dois halos muito fracos, fixos, para o vidro ter o que
-     desfocar. Não é decoração: é o que dá profundidade às camadas. */
+  /* céu do fundo: três halos fracos, fixos, para o vidro ter o que desfocar.
+     Não é decoração: é o que dá profundidade às camadas de vidro. */
   .app-glow::before {
     content: "";
     position: fixed;
@@ -164,7 +228,8 @@ body {
     pointer-events: none;
     background:
       radial-gradient(1100px 620px at 12% -10%, var(--glow-a), transparent 62%),
-      radial-gradient(900px 560px at 88% 4%, var(--glow-b), transparent 60%);
+      radial-gradient(900px 560px at 88% 4%, var(--glow-b), transparent 60%),
+      radial-gradient(1000px 700px at 50% 115%, var(--glow-c), transparent 65%);
   }
 }
 
