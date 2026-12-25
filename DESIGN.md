@@ -702,3 +702,22 @@ prop `style`).
 - **Calendário alinhado ao píxel**: rail com `gap-2.5` (igual à grelha de
   semanas), linha do dia com `h-[16px]` e números `tabular-nums`, pílulas de
   sessão com `height: 22` fixa, hairlines de dias vazios com o mesmo `mt-1`.
+
+## 22. Polish v8 (2026-12-25) — zero gaps, botões fixos sem barra, corrida real
+
+- **Gaps eliminados**: as grelhas herói e prova/carga/zona usavam
+  `md:grid-cols-2 xl:grid-cols-3` — entre 1024 e 1280px o 3.º card fazia wrap e
+  deixava um buraco. Passaram a `sm:grid-cols-2 lg:grid-cols-3`. O gráfico da
+  Forma envolve-se agora num `div flex-1 min-h-[232px]` com
+  `ResponsiveContainer height="100%"`: o gráfico estica para absorver a altura
+  do card, nunca sobra void debaixo.
+- **Botões fixos, sem a "linha"**: `.topbar` deixou de ter border e vidro sólido —
+  é `position: sticky; top: 0` puro com um fade
+  `linear-gradient(180deg, var(--bg) 55%, transparent)`. A engrenagem fica com
+  `h-[34px]` (igual às pills) para alinhar ao píxel na mesma linha.
+- **Corredor com movimento de corrida real**: o ícone estático Material foi
+  substituído por uma figura de 3 poses (tronco, 2 braços, 2 pernas — todas com a
+  mesma estrutura de path `M/L`) animadas por SMIL no atributo `d`
+  (`values=pose1;pose2;pose3;pose1`, 0.5s, sincronizado com o bob de 0.5s), com
+  lean de 8º para a frente. Flip na reta inferior e ghosts (rasto) mantidos;
+  com `prefers-reduced-motion` mostra só a pose estática.
