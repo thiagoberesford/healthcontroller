@@ -299,8 +299,8 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
 
         {/* ---- rail: atrasos, próximo, sugestão — estica até à altura da semana ---- */}
         <div
-          className="grid gap-2.5"
-          style={{ gridTemplateRows: suggestion ? "auto 1fr auto" : "auto 1fr" }}
+          className="grid gap-2.5 overflow-hidden"
+          style={{ gridTemplateRows: suggestion ? "auto minmax(0,1fr) auto" : "auto minmax(0,1fr)" }}
         >
           <RailPanel
             title="em atraso"
@@ -309,7 +309,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             {model.late.length === 0 ? (
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>nada em atraso</p>
             ) : (
-              <ul className="mt-1.5 space-y-1">
+              <ul className="mt-1.5 min-h-0 flex-1 space-y-1 overflow-hidden">
                 {model.late.slice(0, 6).map((p) => (
                   <li key={p.id} className="flex items-baseline justify-between gap-1">
                     <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
@@ -324,7 +324,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             )}
           </RailPanel>
 
-          <RailPanel title="próximo treino" className="flex h-full flex-col">
+          <RailPanel title="próximo treino" className="flex h-full min-h-0 flex-col">
             {upcoming.length === 0 ? (
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>sem treinos futuros</p>
             ) : (
