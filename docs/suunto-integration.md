@@ -33,6 +33,25 @@ Sports-Tracker: `hrAvg`/`hrMin` vêm em **Hz** (×60 para bpm), durações em
 segundos, e `quality`/`maxSpo2`/`balance` são frações **0..1** (×100 para %).
 Tudo isto é convertido no `map_daily`.
 
+### Tipos (`activityId` → `type`)
+
+Ids verificados na tabela oficial do Suunto, via
+`suuntool mcp` → ferramenta `activity_type_name` (`{id:23,name:GYM}`):
+
+| id | Suunto | `activities.type` |
+|---|---|---|
+| 0 | `WALKING` | `walking` |
+| 1 | `RUNNING` | `running` |
+| 2 | `CYCLING` | `cycling` |
+| 11 | `HIKING` | `walking` |
+| 21 | `SWIMMING` | `swimming` |
+| 22 | `TRAIL_RUNNING` | `trail_running` |
+| 23 | `GYM` | `strength_training` |
+
+Os restantes ids (17 `INDOOR`, 32 `FITNESS_CLASS`, …) continuam a cair em
+`other`. O MCP também enriquece `workouts get` com `activityName`, que o CLI
+`workouts list` não devolve — daí o mapa numérico no `suunto_sync.py`.
+
 ### `workouts list` → `activities` (`map_workout`)
 
 | Campo Suunto | Coluna | Nota |

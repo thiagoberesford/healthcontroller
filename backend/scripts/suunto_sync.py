@@ -134,11 +134,15 @@ def fetch_wellness(kind: str, since_iso: str) -> list[dict]:
     return ndjson(out)
 
 
-# tipos numéricos Sports-Tracker (activityId) + strings
+# Tipos numéricos Sports-Tracker (activityId) + strings.
+# Ids verificados na tabela oficial do Suunto (suuntool mcp -> activity_type_name):
+# 0 WALKING · 1 RUNNING · 2 CYCLING · 11 HIKING · 17 INDOOR · 21 SWIMMING ·
+# 22 TRAIL_RUNNING · 23 GYM
 TYPE_MAP = {
-    0: "walking", 1: "running", 2: "indoor_cycling", 11: "walking", 22: "trail_running",
+    0: "walking", 1: "running", 2: "cycling", 11: "walking",
+    21: "swimming", 22: "trail_running", 23: "strength_training",
     "RUNNING": "running", "TREADMILL_RUNNING": "treadmill_running", "TRAIL_RUNNING": "trail_running",
-    "WALKING": "walking", "HIKING": "walking", "CYCLING": "indoor_cycling",
+    "WALKING": "walking", "HIKING": "walking", "CYCLING": "cycling",
     "GYM": "strength_training", "GYM_AND_FITNESS": "strength_training",
     "STRENGTH_TRAINING": "strength_training",
     # natação: distingue-se das restantes para a carga por zona corporal (ombros)

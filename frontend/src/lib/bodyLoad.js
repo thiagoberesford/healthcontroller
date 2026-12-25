@@ -22,6 +22,7 @@ const TYPE_ZONES = {
   trail_running: { pernas: 1, gluteos: 0.6, core: 0.25 },
   treadmill_running: { pernas: 1, gluteos: 0.4, core: 0.15 },
   indoor_cycling: { pernas: 0.9, gluteos: 0.5, core: 0.1 },
+  cycling: { pernas: 0.9, gluteos: 0.5, core: 0.1 },
   walking: { pernas: 0.35, gluteos: 0.1 },
   strength_training: { core: 0.4, pernas: 0.3, costas: 0.3, peito: 0.3, ombros: 0.2, bracos: 0.3 },
   gym: { core: 0.4, pernas: 0.3, costas: 0.3, peito: 0.3, ombros: 0.2, bracos: 0.3 },
