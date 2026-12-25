@@ -216,6 +216,36 @@ function json(body: unknown, req: Request, status = 200) {
   });
 }
 
+/* ---------- segurança do handler ---------- */
+
+/* valida o JWT no Auth do Supabase (equivalente a supabase.auth.getUser(token)) */
+async function verifyUser(token: string): Promise<{ id: string } | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !token) return null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+    });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return u?.id ? (u as { id: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/* rate limit em memória (por instância da function): 30 pedidos/min por user */
+const RL_MAX = 30;
+const RL_WINDOW_MS = 60_000;
+const rlHits = new Map<string, number[]>();
+function rateLimited(uid: string): boolean {
+  const now = Date.now();
+  const arr = (rlHits.get(uid) ?? []).filter((t) => now - t < RL_WINDOW_MS);
+  if (arr.length >= RL_MAX) return true;
+  arr.push(now);
+  rlHits.set(uid, arr);
+  return false;
+}
+
 /* ---------- lookup na base foods (PostgREST com o JWT do user; RLS aplica) ---------- */
 
 const normFn = (x: unknown) =>
@@ -509,17 +539,26 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders(req) });
   }
   const auth = req.headers.get("Authorization") ?? "";
-  if (!auth.startsWith("Bearer ")) {
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const user = await verifyUser(token);
+  if (!user) {
     return json({ error: "não autenticado" }, req, 401);
+  }
+  if (rateLimited(user.id)) {
+    return json({ error: "limite de pedidos excedido" }, req, 429);
   }
   const key = Deno.env.get("MISTRAL_API_KEY");
   if (!key) {
     return json({ error: "MISTRAL_API_KEY não configurado (Edge Function secrets)" }, req, 500);
   }
 
+  const rawBody = await req.text();
+  if (rawBody.length > 100_000) {
+    return json({ error: "body demasiado grande" }, req, 413);
+  }
   let text = "";
   try {
-    const body = await req.json();
+    const body = JSON.parse(rawBody);
     text = String(body?.text ?? "").slice(0, 500);
   } catch {
     return json({ error: "body inválido" }, req, 400);
@@ -724,5 +763,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  return json({ items, _debug: { fatsecret: fsDebug, openfoodfacts: offDebug } }, req);
+  // sem _debug: não vazar estados internos dos upstreams para o cliente
+  return json({ items }, req);
 });

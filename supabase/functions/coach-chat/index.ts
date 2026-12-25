@@ -24,6 +24,43 @@ function corsHeaders(req: Request): Record<string, string> {
   };
 }
 
+/* ---------- segurança do handler ---------- */
+
+/* valida o JWT no Auth do Supabase (equivalente a supabase.auth.getUser(token)):
+   sem isto, qualquer "Bearer x" falso chegava ao Mistral e gastava a chave */
+async function verifyUser(token: string): Promise<{ id: string } | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !token) return null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+    });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return u?.id ? (u as { id: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/* rate limit em memória (por instância da function): 20 pedidos/min por user */
+const RL_MAX = 20;
+const RL_WINDOW_MS = 60_000;
+const rlHits = new Map<string, number[]>();
+function rateLimited(uid: string): boolean {
+  const now = Date.now();
+  const arr = (rlHits.get(uid) ?? []).filter((t) => now - t < RL_WINDOW_MS);
+  if (arr.length >= RL_MAX) return true;
+  arr.push(now);
+  rlHits.set(uid, arr);
+  return false;
+}
+
+/* sanitização dos argumentos das ferramentas (quem controla estes valores é o modelo) */
+const safeDate = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
+const safeWord = (v: unknown) => (/^[a-z_]{1,40}$/.test(String(v ?? "")) ? String(v) : null);
+/* valor entre aspas para filtros PostgREST (escapa " duplicando) */
+const pgq = (v: unknown) => `"${String(v).replaceAll('"', '""')}"`;
+
 const SYSTEM = `És o treinador do Health Controller. Responde em português de Portugal, com frases curtas e os números reais das ferramentas. Nunca inventas dados; se faltarem dados, dizes claramente o que falta. Podes fazer 2-3 chamadas a ferramentas antes de responder.
 
 Contexto do utilizador:
@@ -215,30 +252,34 @@ function summarizeMetric(metric: string, rows: Record<string, unknown>[]) {
 
 const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>) => Promise<unknown>> = {
   async query_activities(auth, a) {
+    const sd = safeDate(a.start_date);
+    const ed = safeDate(a.end_date);
+    const ty = safeWord(a.type);
+    const lim = Math.min(Number(a.limit) || 50, 200);
     const p = new URLSearchParams({
       select: "name,type,start,distance_km,duration_s,kcal,avg_hr,source",
       order: "start.desc",
-      limit: String(Math.min(Number(a.limit) || 50, 200)),
+      limit: String(lim),
     });
-    if (a.start_date) p.set("start", `gte.${a.start_date} 00:00:00`);
-    if (a.end_date) p.set("end", `lte.${a.end_date} 23:59:59`); // postgrest 'and' via &and=(...)
+    if (sd) p.set("start", `gte.${sd} 00:00:00`);
+    if (ed) p.set("end", `lte.${ed} 23:59:59`);
     let path = `activities?${p}`;
-    if (a.start_date && a.end_date) {
+    if (sd && ed) {
       path = `activities?select=name,type,start,distance_km,duration_s,kcal,avg_hr,source` +
-        `&and=(start.gte.${a.start_date} 00:00:00,start.lte.${a.end_date} 23:59:59)` +
-        `&order=start.desc&limit=${Math.min(Number(a.limit) || 50, 200)}`;
+        `&and=(start.gte.${sd} 00:00:00,start.lte.${ed} 23:59:59)` +
+        `&order=start.desc&limit=${lim}`;
     }
-    if (a.type && !(a.start_date && a.end_date)) path += `&type=eq.${a.type}`;
+    if (ty && !(sd && ed)) path += `&type=eq.${ty}`;
     const rows = (await pg(auth, path)) ?? [];
-    return a.type ? summarizeActivities(rows.filter((r) => r.type === a.type)) : summarizeActivities(rows);
+    return ty ? summarizeActivities(rows.filter((r) => r.type === ty)) : summarizeActivities(rows);
   },
 
   async query_daily(auth, a) {
     const metric = String(a.metric || "");
     const allowed = ["sleep_hours", "hrv", "resting_hr", "steps", "active_kcal", "total_kcal"];
     if (!allowed.includes(metric)) return { error: `métrica inválida; usa uma de: ${allowed.join(", ")}` };
-    const start = String(a.start_date || addDays(-30));
-    const end = String(a.end_date || today());
+    const start = safeDate(a.start_date) ?? addDays(-30);
+    const end = safeDate(a.end_date) ?? today();
     const rows = (await pg(
       auth,
       `daily?select=date,source,${metric}&date=gte.${start}&date=lte.${end}&order=date.asc&limit=1000`,
@@ -247,8 +288,8 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
   },
 
   async query_body(auth, a) {
-    const start = String(a.start_date || addDays(-30));
-    const end = String(a.end_date || today());
+    const start = safeDate(a.start_date) ?? addDays(-30);
+    const end = safeDate(a.end_date) ?? today();
     const rows = (await pg(
       auth,
       `body_metrics?select=date,weight,body_fat,muscle,water,bone_mass,visceral_fat,protein,bmi` +
@@ -258,8 +299,8 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
   },
 
   async query_meals(auth, a) {
-    if (a.date) {
-      const day = String(a.date);
+    const day = safeDate(a.date);
+    if (day) {
       const meals = (await pg(auth, `meals?select=text,time,totals&date=eq.${day}&order=time.asc`)) ?? [];
       const daily = (await pg(auth, `daily?select=date,active_kcal&date=eq.${day}`)) ?? [];
       const inK = (meals as Record<string, unknown>[]).reduce(
@@ -301,7 +342,7 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
   },
 
   async query_activity_detail(auth, a) {
-    const day = String(a.date || today());
+    const day = safeDate(a.date) ?? today();
     const acts = (await pg(
       auth,
       `activities?select=source,source_key,name,type,start,distance_km,duration_s,kcal,avg_hr` +
@@ -311,7 +352,7 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
     for (const act of acts) {
       const det = (await pg(
         auth,
-        `activity_details?select=data&source=eq.${act.source}&source_key=eq.${act.source_key}`,
+        `activity_details?select=data&source=eq.${pgq(act.source)}&source_key=eq.${pgq(act.source_key)}`,
       )) ?? [];
       const data = (det[0]?.data ?? {}) as Record<string, unknown>;
       const splits = (data.splits ?? []) as Record<string, unknown>[];
@@ -559,9 +600,17 @@ async function mistralChat(key: string, messages: unknown[], stream: boolean): P
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
   const auth = req.headers.get("Authorization") ?? "";
-  if (!auth.startsWith("Bearer ")) {
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const user = await verifyUser(token);
+  if (!user) {
     return new Response(JSON.stringify({ error: "não autenticado" }), {
       status: 401,
+      headers: { "Content-Type": "application/json", ...corsHeaders(req) },
+    });
+  }
+  if (rateLimited(user.id)) {
+    return new Response(JSON.stringify({ error: "limite de pedidos excedido" }), {
+      status: 429,
       headers: { "Content-Type": "application/json", ...corsHeaders(req) },
     });
   }
@@ -573,12 +622,25 @@ Deno.serve(async (req) => {
     });
   }
 
+  const raw = await req.text();
+  if (raw.length > 100_000) {
+    return new Response(JSON.stringify({ error: "body demasiado grande" }), {
+      status: 413,
+      headers: { "Content-Type": "application/json", ...corsHeaders(req) },
+    });
+  }
   let question = "";
-  let history: unknown[] = [];
+  let history: { role: string; content: string }[] = [];
   try {
-    const body = await req.json();
+    const body = JSON.parse(raw);
     question = String(body?.question ?? "").slice(0, 500);
-    history = Array.isArray(body?.history) ? body.history.slice(-8) : [];
+    /* só roles user/assistant e conteúdo string (senão injeta mensagens system/tool) */
+    history = (Array.isArray(body?.history) ? body.history : [])
+      .filter(
+        (m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
+      )
+      .slice(-8)
+      .map((m) => ({ role: m.role as string, content: (m.content as string).slice(0, 2000) }));
   } catch {
     /* body vazio */
   }
@@ -638,8 +700,8 @@ Deno.serve(async (req) => {
       try {
         const r = await mistralChat(key, messages, true);
         if (!r.ok || !r.body) {
-          const detail = await r.text().catch(() => "");
-          send({ type: "error", error: `mistral ${r.status}: ${detail.slice(0, 200)}` });
+          // sem detalhes do upstream: não vazar o corpo do erro para o cliente
+          send({ type: "error", error: `mistral ${r.status}` });
           controller.close();
           return;
         }
