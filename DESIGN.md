@@ -765,3 +765,13 @@ card da semana; o painel "próximo treino" (`min-h-0`) encolhe e a lista faz cli
   `h-full items-stretch` e cada card `well flex h-full flex-col` — todos os cards
   da semana ficam com a altura exata da linha (definida pela rail), em vez de cada
   um terminar onde lhe apetece.
+
+## 27. Fix v13 (2026-12-25) — rail alinha com os cards da semana
+
+A rail (em atraso / próximo treino) estava no fluxo da grelha e, quando o seu
+conteúdo era mais alto, definia a altura da linha — os cards da semana
+estentemente até à legenda e a rail passava por baixo. Agora a grelha exterior
+tem `xl:relative` e a rail é `xl:absolute xl:inset-y-0 xl:right-0 xl:w-[188px]`:
+não contribui para a altura da linha, cola ao bottom exato dos cards da semana
+e faz clip (`overflow-hidden` + `minmax(0,1fr)` no painel "próximo treino").
+A legenda por tipo saiu da coluna esquerda e ficou depois da grelha.
