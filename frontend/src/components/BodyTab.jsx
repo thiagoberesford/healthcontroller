@@ -49,7 +49,9 @@ function ProgressPhotosCard({ refreshKey }) {
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
 
-  const load = () => api.listProgressPhotos().then(setPhotos);
+  const load = () => {
+    api.listProgressPhotos().then(setPhotos);
+  };
   useEffect(load, [refreshKey]);
 
   const onPick = async (e) => {

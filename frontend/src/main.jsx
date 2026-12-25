@@ -58,7 +58,7 @@ class ErrorBoundary extends React.Component {
                   wordBreak: "break-all",
                 }}
               >
-                {String(err.stack).split("\n").slice(0, 6).join("\n")}
+                {String(err.stack).split("\n").slice(0, 20).join("\n")}
               </pre>
             )}
             <button
