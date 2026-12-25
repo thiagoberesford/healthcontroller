@@ -815,7 +815,7 @@ export const api = {
     const sb = supabase();
     if (!sb) return [];
     try {
-      const [{ data, error }, { data: ov } = {}, doneRes] = await Promise.all([
+      const [{ data, error }, ovRes, doneRes] = await Promise.all([
         sb.from("planned_workouts")
           .select("id,date,name,source,data,push_status")
           .eq("source", "treinus")
@@ -824,11 +824,15 @@ export const api = {
         sb.from("planned_done").select("id,done,auto"),
       ]);
       if (error) return [];
-      // coluna `auto` ausente (migração ainda não aplicada): repetir sem ela,
-      // senão perdiam-se todas as marcações manuais em silêncio
+      // colunas das migrações novas podem ainda não existir: repetir a query
+      // sem elas, senão perdiam-se todas as marcações/remarcações em silêncio
       let dn = doneRes.data;
       if (doneRes.error) {
         ({ data: dn } = await sb.from("planned_done").select("id,done"));
+      }
+      let ov = ovRes?.data;
+      if (ovRes?.error) {
+        ({ data: ov } = await sb.from("planned_overrides").select("id,new_date"));
       }
       const overrides = {};
       for (const o of ov || []) {
