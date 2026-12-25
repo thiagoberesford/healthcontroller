@@ -807,3 +807,11 @@ A legenda por tipo saiu da coluna esquerda e ficou depois da grelha.
   olhar para onde corre. Os ghosts (rasto) são frações de volta atrás.
   O glow do boneco passou para `feDropShadow` com região de filtro explícita
   (o mesmo recorte quadrado apareceria à volta do avatar).
+
+## 30. Fix v16 (2026-12-25) — botão de definições sem fundo
+
+O wrapper do botão da roda dentada no topbar tinha `background: var(--bg)`
+(para a linha da pista parar no botão) e lia-se como um quadrado escuro à
+volta do ícone. Passou a transparente — o botão é só o ícone; quando o menu
+de Abra, o próprio botão ganha `var(--glass-strong)` (estado ativo). As pills
+de navegação mantêm o fundo opaco porque têm texto por cima da pista.

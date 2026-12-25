@@ -198,7 +198,7 @@ export default function App() {
       <div className="mx-auto max-w-[1180px] px-4 pb-24 pt-4 sm:px-8 sm:pt-6">
         {/* ---- barra superior: pills + botão de definições no fim da linha ---- */}
         <div className="topbar">
-          <div className="relative order-2 flex h-[34px] shrink-0 items-center rounded-md" style={{ background: "var(--bg)" }}>
+          <div className="relative order-2 flex h-[34px] shrink-0 items-center rounded-md">
             <IconButton onClick={() => setSettingsOpen((v) => !v)} title="Definições" active={settingsOpen}>
               {ic(
                 <>
