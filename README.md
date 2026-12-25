@@ -96,13 +96,15 @@ no fundo e modais como bottom sheets), login obrigatório.
 ### Visão geral
 - **Shell de dashboard**: sidebar de navegação em desktop (bottom tab bar em mobile),
   título de página próprio e conteúdo full-bleed — sem pílulas no topo
-- **Faixa de 8 tiles** (prontidão, sono, HRV, FC repouso, passos, calorias ativas,
-  score de sono, recursos corporais): etiqueta micro, numeral de 28px e sparkline de
-  14 dias em cada um; clicáveis para o detalhe com período e comparação
-- **Cartão "hoje"**: readiness numeral + mensagem, **estágios de sono**
-  (profundo/leve/REM/acordado) em barra fina, score/eficiência, SpO₂, recursos
-  corporais e o treino planeado; ao lado, **forma** (CTL/ATL/TSB), sequência e meta
-  mensal de km
+- **Linha herói**: anel grande de **prontidão** com glow por estado + mensagem e
+  chips (ACR, TSB), anel de **sono** com estágios (profundo/leve/REM/acordado) e
+  score/eficiência, e cartão **hoje** com o treino planeado + progresso do plano
+  ("X de Y sessões feitas" em barra de vidro)
+- **Faixa de 6 tiles** (passos, calorias ativas, HRV vs. banda, FC repouso, SpO₂,
+  recursos corporais): etiqueta micro, numeral grande e sparkline em gradiente;
+  clicáveis para o detalhe com período e comparação
+- **Forma** (CTL/ATL/TSB + sequência + meta mensal de km) ao lado do gráfico de
+  forma 14d; hidratação com barra de vidro
 - **Bento "um ecrã"**: progresso do plano ("X de Y sessões planeadas feitas" + atrasos +
   badge de sugestão do sync), **contagem decrescente para a prova alvo** (timeline dos
   treinos até lá + previsões Riegel), **carga dos últimos 7 dias** em barras empilhadas por
@@ -114,9 +116,12 @@ no fundo e modais como bottom sheets), login obrigatório.
   sono vs. FC repouso); o resto vive nas sparklines dos tiles
 - **Todos os cards clicáveis** → modal com gráfico do período e **comparação de métricas**
   (eixos duplos, presets guardados)
-- **Tema claro/escuro** com ícone (base neutra; acentos só com significado, ver
-  `DESIGN.md`); auto-refresh a cada 60s; mobile: bottom tab bar, conta colapsada num
-  ícone, `theme-color` dinâmica
+- **Tema claro/escuro** com ícone; auto-refresh a cada 60s; mobile: bottom tab bar,
+  conta colapsada num ícone, `theme-color` dinâmica
+- **Look v3 (2026-12-25)**: dark azul-marinho com cartões de vidro (translúcidos +
+  blur), anéis herói com glow (prontidão verde/âmbar/vermelho, sono), gráficos com
+  preenchimento em gradiente, acentos vívidos como tokens; tema claro coerente —
+  sistema em `DESIGN.md`
 
 ## Arquitetura
 

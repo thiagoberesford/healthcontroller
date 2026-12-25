@@ -42,73 +42,79 @@ onde literais são legais.)
 
 | Token | Papel | Escuro | Claro |
 |---|---|---|---|
-| `--bg` | fundo da página | `#0d0e10` | `#eceff4` |
-| `--card` | superfície do tile/cartão | `#15171a` | `#ffffff` |
-| `--card2` | poço dentro do cartão (sem borda) | `#1d2024` | `#f2f3f5` |
-| `--border` | hairline / eixo de gráfico | `#272b30` | `#e4e6ea` |
-| `--text` | texto principal e numerais | `#e9ebee` | `#14161a` |
-| `--muted` | texto secundário, legendas | `#8a929c` | `#6b7480` |
-| `--grid-line` | grelha dos gráficos (mais fraca que a hairline) | `rgba(255,255,255,.07)` | `rgba(16,24,40,.08)` |
-| `--track` | poço das barras de progresso | `rgba(255,255,255,.05)` | `rgba(16,24,40,.045)` |
+| `--bg` | fundo da página (azul-marinho profundo) | `#060a14` | `#edf1f8` |
+| `--card` | superfície opaca (só dropdowns/menus) | `#0c1322` | `#ffffff` |
+| `--card2` | poço dentro de superfícies opacas | `#131c31` | `#eef1f7` |
+| `--border` | hairline de superfícies opacas | `#1d2942` | `#dde3ee` |
+| `--text` | texto principal e numerais | `#e9effc` | `#101828` |
+| `--muted` | texto secundário, legendas | `#8d9bbd` | `#5d6b85` |
+| `--grid-line` | grelha dos gráficos (mais fraca que a hairline) | `rgba(148,163,184,.10)` | `rgba(15,23,42,.08)` |
+| `--track` | poço das barras de progresso / anel | `rgba(255,255,255,.06)` | `rgba(15,23,42,.06)` |
+| `--pop` | superfície pop translúcida (tooltip, modal, chat) | `rgba(10,16,30,.82)` | `rgba(255,255,255,.92)` |
 
 ### 2.1b Camada de vidro
 
-As superfícies do produto são translúcidas sobre um fundo com dois halos
-(`.app-glow`). O vidro existe para dar profundidade entre camadas, não como
-efeito: se um cartão precisar de silêncio visual, é um `.tile`; se precisar de
-opacidade absoluta (modais, menus, dropdowns), é `--card`.
+As superfícies do produto são **cartões de vidro translúcido** sobre um fundo
+azul-marinho com três halos (`.app-glow`). O vidro dá profundidade entre
+camadas: para opacidade quase total (tooltips, modais, menus, chat) usa-se
+`--pop` + blur.
 
 | Token | Papel | Escuro | Claro |
 |---|---|---|---|
-| `--glass` | fundo de tile/cartão | `rgba(255,255,255,.045)` | `rgba(255,255,255,.80)` |
-| `--glass-strong` | poço interno, hover, botão secundário | `rgba(255,255,255,.075)` | `rgba(16,24,40,.05)` |
-| `--glass-border` | hairline do cartão | `rgba(255,255,255,.09)` | `rgba(16,24,40,.08)` |
-| `--glass-hair` | divisor dentro de um cartão | `rgba(255,255,255,.07)` | `rgba(16,24,40,.07)` |
-| `--glass-blur` | filtro (`saturate + blur 16px`) | idem | idem |
-| `--shadow-card` | realce interno (`inset 0 1px 0`) | idem | sombra mínima `0 1px 2px` |
-| `--glow-a` / `--glow-b` | halos do fundo, usados **uma vez** | teal .20 / azul .15 | teal .10 / azul .09 |
+| `--glass` | fundo de tile/cartão/sidebar/bottom bar | `rgba(255,255,255,.05)` | `rgba(255,255,255,.72)` |
+| `--glass-strong` | poço interno, hover, botão secundário | `rgba(255,255,255,.085)` | `rgba(15,23,42,.05)` |
+| `--glass-border` | hairline do cartão | `rgba(255,255,255,.11)` | `rgba(15,23,42,.10)` |
+| `--glass-hair` | divisor dentro de um cartão | `rgba(255,255,255,.08)` | `rgba(15,23,42,.08)` |
+| `--glass-blur` | filtro (`saturate + blur 14px`) | idem | idem |
+| `--shadow-card` | sombra suave do cartão + realce interno | `0 12px 32px -12px rgba(0,0,0,.55), inset 0 1px 0 …` | `0 10px 28px -14px rgba(15,23,42,.18), inset …` |
+| `--shadow-lift` | sombra no hover (translateY -2px) | `0 18px 44px -14px rgba(0,0,0,.68), inset …` | `0 16px 38px -14px rgba(15,23,42,.26), inset …` |
+| `--glow-a/b/c` | três halos do fundo, usados **uma vez** | ciano .14 / azul .13 / rosa .07 | ciano .10 / azul .09 / rosa .06 |
+| `--overlay` | véu atrás de modais/sheets | `rgba(4,8,18,.7)` | `rgba(20,28,40,.35)` |
+| `--focus` | anel de foco (`:focus-visible`) | `#7dd3fc` | `#0b63c5` |
 
 Regras do vidro:
 
-1. `backdrop-filter` só em `.tile` e `.well`. Nunca em elementos que scrollam
-   por cima de tudo (o custo de composição não compensa).
-2. No tema claro a hairline é **escura** (`rgba(16,24,40,.08)`): branco sobre
-   branco não tem rebordo e os poços desaparecem.
-3. O halo do fundo é um pseudo-elemento fixo com `z-index:-1`, não um
-   gradiente decorativo: existe para o blur ter o que desfocar.
+1. `backdrop-filter` em `.tile`, sidebar, bottom bar e `--pop`. Nunca em
+   elementos que scrollam por cima de tudo sem ser o próprio overlay.
+2. No tema claro a hairline é **escura**: branco sobre branco não tem rebordo.
+3. Os halos do fundo são um pseudo-elemento fixo com `z-index:-1`: existem
+   para o blur ter o que desfocar, não como enfeite.
 4. Proibido: vidro sobre vidro sobre vidro. Máximo duas camadas translúcidas
    (cartão + poço).
-| `--overlay` | véu atrás de modais/sheets | `rgba(5,8,12,.72)` | `rgba(20,28,40,.42)` |
-| `--focus` | anel de foco (`:focus-visible`) | `#7cc7ff` | `#0b63c5` |
+5. Todo `.tile` faz hover lift (`translateY(-2px)` + `--shadow-lift`) — só
+   `transform`/`box-shadow`, coberto pelo reduced-motion global.
 
-A base é **neutra a preto-e-branco** (grafite no escuro, cinza-papel no claro):
-a cor não decora, informa. Um ecrã em que tudo tem cor não tem hierarquia.
+A base é **azul-marinho profundo no escuro** (referência visual do produto,
+v3) e papel azulado no claro: a cor dos acentos informa, não decora.
 
-### 2.2 Acentos (semânticos, não decorativos)
+### 2.2 Acentos (semânticos, não decorativos) — vívidos, estilo reel
 
-| Token | Papel | Nunca usar para |
-|---|---|---|
-| `--teal` | ação primária, séries "marca", estado selecionado | alerta |
-| `--blue` | informação neutra, passos, elevação, sono profundo | ação primária |
-| `--green` | sucesso, feito, dentro da banda | carga alta |
-| `--orange` | atenção, atraso, carga média, sugestão | erro |
-| `--red` | erro, esforço máximo, carga alta, FC | decoração |
-| `--purple` | REM, maratona, uma série entre muitas | ênfase de UI |
+| Token | Papel | Escuro | Claro |
+|---|---|---|---|
+| `--cyan` | herói (HRV, recursos, percursos, previsões da prova) | `#22d3ee` | `#0891b2` |
+| `--teal` | ação primária, séries "marca", estado selecionado | `#2dd4bf` | `#0d9488` |
+| `--sky` | Z1 recovery, esteira | `#38bdf8` | `#0284c7` |
+| `--blue` | informação neutra, passos, elevação, sono profundo, TSB | `#3b82f6` | `#2563eb` |
+| `--green` | sucesso, feito, dentro da banda | `#4ade80` | `#16a34a` |
+| `--orange` | atenção, atraso, carga média, sugestão | `#fb923c` | `#ea580c` |
+| `--purple` | REM, maratona, sono | `#a78bfa` | `#7c3aed` |
+| `--pink` | prova-alvo, carga semanal (TSS) | `#f472b6` | `#db2777` |
+| `--red` | erro, esforço máximo, carga alta, FC | `#f87171` | `#dc2626` |
 
-Tints (fundos suaves de etiquetas de estado, para não escrever `rgba(…)` em
-componentes): `--teal-soft`, `--green-soft`, `--orange-soft`, `--red-soft`, e
-`--accent-ink` (tinta por cima de um preenchimento de acento — o antigo
-`#04141a` espalhado pelos botões).
+Cada acento tem par `--*-soft` (fundo de chip/pílula) e `--glow-*` (drop-shadow
+de anéis e numerais herói — uso restrito a `Ring`, numerais herói e marcadores
+de timeline; ver §17). `--accent-ink` é a tinta sobre preenchimentos vívidos.
+Nunca usar acento como decor.
 
 ### 2.3 Forma
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--radius-card` | `10px` | tiles, cartões, modais |
-| `--radius-sm` | `7px` | poços, inputs, botões |
+| `--radius-card` | `18px` (~rounded-2xl) | tiles, cartões, modais, sidebar |
+| `--radius-sm` | `10px` | poços, inputs, botões, tooltip, mapa thumb |
 | `--radius-pill` | `999px` | barras de progresso e pills |
-| `--sidebar-w` | `212px` | largura da sidebar em desktop |
-| `--shadow-card` | `none` | **sem sombra**: a profundidade vem da hairline |
+| `--sidebar-w` | `216px` | largura da sidebar em desktop |
+| `--shadow-card` / `--shadow-lift` | ver §2.1b | sombra suave + lift no hover |
 
 Escala de espaçamento em uso (Tailwind v3): `2/4/8/12/16/24/32` px
 (`gap-1 … gap-8`, `p-3/p-4/p-5/p-6`). Um corte novo escolhe um destes valores;
@@ -126,8 +132,12 @@ não se inventam nudges de 10px/13px.
 - **Estimativas** têm sempre uma linha em `--muted` a dizer que são estimativas
   (carga por zona corporal, estrutura do treino, predições).
 
-Proibido: gradientes roxo→azul (ou roxo→rosa, ou ciano sobre escuro),
-`background-clip: text`, brilhos/halos, `#000`/`#fff` puros.
+Proibido: gradientes roxo→azul (ou roxo→rosa) em superfícies,
+`background-clip: text`, `#000`/`#fff` puros. **Exceção v3 (brief do reel,
+§17):** `drop-shadow` colorido (`--glow-*`) é permitido e encorajado em anéis
+(`Ring`), numerais herói e marcadores de timeline; preenchimentos de gráfico
+em gradiente translúcido são o padrão de todas as séries. Halos decorativos
+em restante superfície continuam proibidos.
 
 ---
 
@@ -139,7 +149,8 @@ Família única do sistema (`ui-sans-serif, system-ui, …`), pesos:
 Duas classes utilitárias (definidas em `index.css`, `@layer components`)
 substituem combinações repetidas de Tailwind:
 
-- `.micro` — 10.5px, 600, `letter-spacing .07em`, uppercase, `--muted`. É a
+- `.micro` — 10px, 600, `letter-spacing .1em` (tracking-widest, look do reel),
+  uppercase, `--muted`. É a
   **única** forma sancionada de caixa alta no produto, e só para etiquetas de
   dado (nomes de métrica, cabeçalhos de tabela, unidades de contexto).
 - `.numeral` — tabular, `letter-spacing -.02em`, 600, `--text`. Todo o número
@@ -147,6 +158,7 @@ substituem combinações repetidas de Tailwind:
 
 | Passo | px | Uso |
 |---|---|---|
+| `.micro` | 10 | etiqueta de caixa alta (única exceção abaixo de 11px) |
 | `text-[11px]` | 11 | mínimo absoluto: legendas, unidades, notas de rodapé de cartão |
 | `text-xs` | 12 | etiquetas, metadados, eixos de gráfico |
 | `text-sm` | 14 | corpo de cartão, itens de lista, botões |
@@ -182,18 +194,21 @@ espaço branco → hairline (--border) → poço tingido (--card2, sem borda) �
 - **Nunca cartão dentro de cartão.** Um agrupamento dentro de um cartão é um
   poço tingido sem borda (foi assim que os painéis do detalhe do treino e do
   preditor deixaram de ser caixas com borda dentro de caixas com borda).
-- **Sem sombras em cartões** (`--shadow-card: none`). Borda **ou** sombra,
-  nunca as duas; a sombra só sobrevive no véu dos modais.
-- Profundidade vem de passos de luminosidade, não de filtros.
+- Cartões de vidro têm sombra suave (`--shadow-card`) + hairline; no hover
+  sobem 2px com `--shadow-lift` (§2.1b, regra 5). Superfícies opacas (`--card`,
+  `--pop` em claro) mantêm a sombra mínima. A sombra nunca aparece no véu dos
+  modais com offset duro — sempre suave e deslocada.
+- Profundidade vem do vidro (blur) + halos do fundo + passos de luminosidade.
 
 ## 6. Componentes
 
 Todos em `frontend/src/components/ui.jsx` — não reimplementar localmente.
 
 ### `Card`
-Superfície base: `--card`, hairline, `--radius-card`. Padding `p-4` (denso) ou
-`p-5/p-6` (cartão principal). `Card` não leva `onClick`: se for clicável, o
-filho é um `<button>` (o cartão mantém-se estático, o alvo é o botão).
+Superfície base de vidro: classe `.tile` (`--glass` + blur + `--glass-border`
++ `--shadow-card` + hover lift), radius `--radius-card` (18px). Padding `p-4`
+(denso) ou `p-5/p-6` (cartão principal). `Card` não leva `onClick`: se for
+clicável, o filho é um `<button>`.
 
 ### `Modal` (bottom sheet em mobile)
 `role="dialog"`, `aria-modal`, fecha com **Escape**, foca o painel ao abrir e
@@ -212,7 +227,8 @@ Grelha: `grid-cols-2 md:grid-cols-3 xl:grid-cols-4`, `gap-2.5`. Nunca mais de
 quatro por linha — acima disso o numeral e a sparkline competem.
 
 ### `Sparkline`
-Área de 28–44px, traço 1.25px, preenchimento 16%→0. Decorativa
+Área de 28–44px, traço 1.5px vívido, preenchimento em gradiente 32%→0
+(`AreaGradient`). Decorativa
 (`aria-hidden`): o número no tile é que informa. Nunca usar para séries que o
 utilizador tem de ler em detalhe — para isso há `MetricDetail`.
 
@@ -221,9 +237,9 @@ A única forma de cor "cheia" em texto. Tons: `ok`, `warn`, `bad`, `accent`,
 `neutral`. Um chip diz estado, não decora — no máximo dois por cartão.
 
 ### `ProgressTrack`
-Barra de 4px (5px em hidratação), `--track` de poço. `label` gera
+Barra de 4px (5px em hidratação), poço `--track`, preenchimento animado por
+`scaleX` (nunca `width`) com `glow` opcional (`--glow-*`). `label` gera
 `role="img"` + `aria-label` com a percentagem; sem `label` é `aria-hidden`.
-Substitui as barras de 8–12px e os anéis de progresso de metas.
 
 ### `DataTable`
 `columns` (label + align) e `rows` (`cells[]`). Cabeçalho `.micro`, hairline
@@ -239,10 +255,11 @@ noutro sítio.
 Fachada fina sobre `Tile` (mantida para as grelhas de 4 em `BodyTab`/`TrainingTab`).
 `delta` só quando há período de comparação explícito em `deltaLabel`.
 
-### `Ring` — removido
-Os anéis de progresso foram eliminados em 2026-12-25: o numeral + sparkline
-carrega a mesma informação com menos tinta e alinha com a grelha. Restos de
-`Ring` no código são regressão.
+### `Ring` — herói do ecrã (reintroduzido em v3, §17)
+Anel SVG com arco animado por `stroke-dashoffset` e `drop-shadow(0 0 12px
+--glow-*)`. Usado apenas nos heróis: prontidão (verde/âmbar/vermelho por
+estado) e sono. `role="img"` + `aria-label` com o valor. Não voltar a usar
+anéis para metas pequenas — aí é `ProgressTrack`.
 
 ### Cartões do bento (`BentoCards.jsx`)
 - `PlanProgressCard` — numeral herói `X` + "de Y sessões planeadas feitas",
@@ -255,9 +272,11 @@ carrega a mesma informação com menos tinta e alinha com a grelha. Restos de
   relativa, legenda verde→laranja→vermelho, **rotulada como estimativa**.
 - `MapThumbCard` — Leaflet 150px, sem controlos, atribuição visível.
 
-Ordem no ecrã (2026-12-25): faixa de KPI (8 tiles) → cartão "hoje" + "forma" →
-plano | prova → carga 7d | zona corporal → forma 14d | hidratação →
-preditor | atividades recentes → sono vs FC | mapa → VO₂ máx.
+Ordem no ecrã (v3, 2026-12-25): **linha herói** (anel de prontidão + sono com
+estágios + hoje/plano com progresso) → faixa de 6 tiles (passos, calorias, HRV,
+FC repouso, SpO₂, recursos) → calendário do plano → prova | carga 7d | zona
+corporal → forma 14d (áreas em gradiente) + forma/hidratação → preditor |
+atividades → sono vs FC | mapa → VO₂ máx.
 Em mobile tudo empilha a 1 coluna e os modais são bottom sheets.
 
 ---
@@ -333,7 +352,12 @@ Em mobile tudo empilha a 1 coluna e os modais são bottom sheets.
 | Etiquetas em caps (convenção nalguns produtos) | Hallmark 67 é Floor | **exceção assumida**: `.micro` (10.5px, tracking .07em) só para etiquetas de dado. É a gramática da referência de produto e sem ela a grelha perde hierarquia. Aplicada com parcimónia: nunca em frases, títulos ou botões. |
 | Mais movimento/ambição visual | é um painel de saúde, não um portefólio | Restraint: hierarquia, numerais, sparklines e barras. Nada de "bolder". |
 | Sidebar de navegação (padrão dos dashboards da referência) | a app nasceu com pílulas no topo + bottom bar | sidebar em desktop (`--sidebar-w`), bottom bar mantida em mobile. Pílulas removidas. |
-| Base monocromática (papel/carvão) | tema do projeto era azul-marinho com 6 acentos | fundo e superfícies neutras; acentos só como estado e em séries que carregam informação (sono, zonas do corpo, carga). |
+| Base monocromática (papel/carvão) | tema do projeto era azul-marinho com 6 acentos | fundo e superfícies neutras; acentos só como estado e em séries que carregam informação (sono, zonas do corpo, carga). **v3 (brief explícito do reel): a base volta a azul-marinho profundo e o vidro fica translúcido — ver §17.** |
+| Sem halos/brilhos (Hallmark Floor 11) | o reel pede anéis e numerais com glow | exceção registada: `--glow-*` só em `Ring`, numerais herói e marcadores de timeline (§17). |
+| Sem sombras em cartões | o reel usa sombra suave nos cartões de vidro | `--shadow-card`/`--shadow-lift` suaves (offset + blur, nunca offset duro); só em `.tile` e `--pop`. |
+| `Ring` eliminado | o reel tem o anel herói "84" | `Ring` reintroduzido só para os heróis (prontidão, sono); metas continuam com `ProgressTrack`. |
+| `.micro` a 10.5px/.07em e mínimo de 11px | o reel usa `text-[10px] uppercase tracking-widest` | `.micro` passa a 10px/.1em (única exceção abaixo de 11px, só etiquetas de dado). |
+| radius de cartão 10px | o reel usa ~rounded-2xl | `--radius-card: 18px`, `--radius-sm: 10px`. |
 | Datas/números no formato da skill | UI é pt-PT | `toLocaleString("pt-PT")` em todo o lado; nunca swaps manuais de `,`/`.`. |
 
 ## 13. Drift conhecido (por migrar)
@@ -343,7 +367,7 @@ de 2026-10 (mexer neles é um trabalho à parte, ficheiro a ficheiro):
 
 - ~~`text-[10px]`~~ — migrado para 11px em 2026-12-25 (`sed` global em
   `frontend/src`), incluindo os badges das abas. O que resta abaixo de 11px é
-  só `.micro` (10.5px), que é intencional.
+  só `.micro` (10px desde v3, §17), que é intencional.
 - ~~`uppercase tracking-wide`~~ — substituído por `.micro` onde era etiqueta.
 - Inputs com `text-xs` (12px) fora dos formulários novos — em iOS provocam zoom
   ao focar. Corrigir para `text-base sm:text-xs` à medida que cada formulário
@@ -496,3 +520,75 @@ dado: nada no backend depende dela.
 Supabase). A grelha foi validada com o CSS compilado e sessões sintéticas; a
 classificação por tipo é heurística e pode precisar de ajuste quando aparecerem
 nomes novos do Treinus.
+
+---
+
+## 17. Camada visual v3 (2026-12-25) — glassmorphism, look do reel
+
+Brief explícito do utilizador: replicar o look de um reel de dashboard de
+treino escuro — base azul-marinho profunda, cartões de vidro translúcido,
+acentos vívidos, anéis com glow, gráficos com preenchimento em gradiente,
+numerais grandes + etiquetas micro em caixa alta. O tema claro continua a
+funcionar e coerente; o escuro é a referência.
+
+### O que mudou (antes → depois)
+
+| Antes (v2) | Depois (v3) |
+|---|---|
+| fundo `#0d0e10` grafite neutro | `#060a14` azul-marinho profundo + 3 halos (ciano/azul/rosa) |
+| acentos 6 (teal #00b4b3, …) | 9 vívidos: `--cyan #22d3ee`, `--teal #2dd4bf`, `--sky #38bdf8`, `--blue #3b82f6`, `--green #4ade80`, `--orange #fb923c`, `--purple #a78bfa`, `--pink #f472b6`, `--red #f87171` (+ claro coerente) |
+| vidro .045/.075/.09, blur 16px, radius 10px, sem sombra | vidro .05/.085/.11, blur **14px**, radius **18px**, sombra suave + hover lift -2px |
+| `Ring` eliminado | `Ring` herói com glow por estado (prontidão 84-style, sono) |
+| faixa de 8 KPI tiles + cartão "hoje" | linha herói (prontidão/sono/hoje+plano) + faixa de 6 tiles |
+| gráficos Line/fill sólido 12–15% | Area com gradiente por série (`AreaGradient`), grelha `--grid-line`, eixos sem linha, tooltip `--pop`+blur |
+| literais de cor em 6 ficheiros | zero literais fora de `index.css` (grep verificado); tailwind mapeia vars |
+| barras de progresso animavam `width` | `scaleX` (regra Hallmark Floor 10a) |
+
+### Regras novas do sistema
+
+- **Glow restrito**: `--glow-*` só como `drop-shadow` em `Ring`, numerais
+  herói (prontidão, dias para a prova, TSS semanal, distância prevista) e
+  marcadores da timeline. Nunca em texto de corpo, botões ou superfícies.
+- **Gradiente de gráfico é o padrão**: toda série Area leva
+  `<AreaGradient id color from={0.2–0.45} to={0}>`; barras (carga semanal,
+  macros, km) ficam com fill vívido sólido e radius 3–4.
+- **Eixos limpos**: `axisLine/tickLine` false, ticks a `--muted`, grelha só
+  horizontal em `--grid-line`.
+- **Tooltip de vidro**: `tooltipStyle` = `--pop` + `--glass-blur` +
+  `--glass-border` + `--shadow-lift`.
+- **Shell em vidro**: sidebar e bottom bar translúcidas com blur; conta e
+  dropdown em `--glass-strong`/`--pop`.
+- **Movimento**: hover lift -2px nos `.tile` (220ms), arco do `Ring` 600ms,
+  barras `scaleX` 450ms — tudo `transform`/`opacity`/`stroke-dashoffset`, tudo
+  desliga com `prefers-reduced-motion`.
+
+### Conflitos assumidos (brief do utilizador ganha sobre o sistema anterior)
+
+Hallmark Floor 11 (sem halos) e a regra antiga "sem sombras em cartões",
+`Ring` removido, `.micro` a 10.5px, radius 10px e base neutra — todos
+revertidos deliberadamente para o look do reel; registados na tabela de
+[Conflitos](#12-conflitos-e-porquê). A regra dura que **não** foi quebrada:
+nenhum literal de cor fora de `:root` (verificado por grep).
+
+### Audit v3 (impeccable, por código + screenshots headless)
+
+Verificação com build de raíz em `/tmp` (mock de dados local, sem tocar no
+repo) servida a Chrome headless: 1440px escuro, 1440px claro e 390px escuro.
+
+| # | Sev | Achado | Correção |
+|---|---|---|---|
+| 1 | P1 | tema claro não trocava no harness (mock) | causa do harness, não do código; re-testado com `hc-theme` no localStorage — OK |
+| 2 | P2 | SpO₂, VO₂ máx, delta VO₂ e km do mês mostravam floats | arredondados na apresentação |
+| 3 | P2 | literais `#38bdf8`, `#60a5fa`, `#00b4b3`, `#ffffff40`, `#fff`, `#052e12`, `#1a0a02`, `rgba(0,180,179,.08)` espalhados | todos migrados para tokens (`C.sky`, `C.cyan`, `C.teal`, `C.glassBorder`, `C.accentInk`, `C.tealSoft`) |
+| 4 | P2 | barras de progresso animavam `width` (Floor 10a) | `scaleX` com `transform-origin: left` |
+| 5 | P3 | grelha dos gráficos com dash e `--border` (pesada) | `--grid-line` sem dash, `axisLine/tickLine` false |
+
+**Sem P0/P1 no código.** Contraste: `--muted` sobre vidro escuro ≈ 6:1, sobre
+claro ≈ 5.5:1; `--accent-ink` sobre acentos vívidos ≥ 6.9:1. Mobile 390px:
+bento empilha, calendário com scroll horizontal contido, bottom bar intacta,
+sem overflow lateral (`overflow-x: clip` mantido).
+
+**Não verificado**: comparação lado a lado com os screenshots do reel (o
+utilizador pode anexá-los numa sessão para ajuste fino) e o render com dados
+reais de Supabase (aqui usou-se mock local). A "beleza" relativa ao reel é
+juízo do utilizador.
