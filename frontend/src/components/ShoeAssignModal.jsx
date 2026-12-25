@@ -42,7 +42,7 @@ export default function ShoeAssignModal({ runs, shoes, onClose, onDone }) {
       >
         <div className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full sm:hidden" style={{ background: C.border }} />
         <h3 className="mb-1 text-sm font-semibold" style={{ color: C.text }}>
-          🏃 Corridas sem ténis
+          Corridas sem ténis
         </h3>
         <p className="mb-4 text-xs" style={{ color: C.muted }}>
           {runs.length} treino{runs.length === 1 ? "" : "s"} de corrida à espera de ténis — só contam

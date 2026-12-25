@@ -11,15 +11,23 @@ no fundo e modais como bottom sheets), login obrigatório.
 ## Funcionalidades
 
 ### Treinos
+- **Layout v4**: sem sidebar — separadores como pills acima do título e menu de
+  definições (conta, tema, export/import, atualizar) no botão de engrenagem; fundo
+  animado com pista laranja e avatar a correr (tema dark cinza-preto por defeito)
 - **Duas fontes unificadas**: arquivo completo do Garmin Connect (**1.437 atividades desde
   2019**, métricas diárias de 2.656 dias) + **Suunto em direto** (treinos, passos, kcal
   ativas, sono — com sonecas contadas no total diário, HRV — sync a cada 30 min via
   `suuntool`); merge por campo, sem buracos
 - Filtros por período: hoje / 7d / 30d / 90d / 1 ano / tudo / **intervalo personalizado**;
   stats vs. período anterior; gráfico de km por dia e **evolução VO₂máx**
-- **Biblioteca de exercícios** (botão no card do ginásio): pesquisa na API pública
-  [wger](https://wger.de) em português (categoria, músculos, equipamento, descrição,
-  imagens) e "guardar" nos **meus exercícios** (tabela `exercises_custom`)
+- **Treino manual**: clicar num dia do calendário (ou no "+") abre o formulário de
+  treino manual (tipo, duração, km, kcal, FC, notas) — grava em `activities` com
+  `source='manual'` (RLS permite insert/delete só em linhas manuais; os registos
+  manuais aparecem com etiqueta "manual" e podem apagar-se). Migração
+  `20261229000000_manual_activities.sql` (aplicada)
+- **Biblioteca de exercícios**: dentro do modal de treino manual, pesquisa na API
+  pública [wger](https://wger.de) em português e "guardar" nos **meus exercícios**
+  (tabela `exercises_custom`)
 - **Calendário mensal** ao lado do plano: círculos por dia (laranja treino feito, teal
   planeado, verde plano cumprido), resumo do mês (dias ativos/km/horas), clique num dia
   abre os treinos; vista "Calendário" em página inteira como alternativa

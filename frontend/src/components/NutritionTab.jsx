@@ -444,7 +444,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
     <div className="space-y-6">
       <Card className="p-4">
         <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
-          🍽️ Adicionar alimentos
+          Adicionar alimentos
         </h3>
 
         <div className="relative">
@@ -538,7 +538,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                         <span title="estimado pelo LLM — sem produto na base" style={{ color: C.orange }}>≈ </span>
                       )}
                       {p.needsReview && (
-                        <span title="unidade ou quantidade incerta — confirma" style={{ color: C.orange }}>⚠ </span>
+                        <span title="unidade ou quantidade incerta — confirma" style={{ color: C.orange }}></span>
                       )}
                       {p.label}
                     </span>
@@ -586,7 +586,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
 
       <Card className="p-4">
         <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
-          🍽️ Registrar refeição em linguagem natural
+          Registrar refeição em linguagem natural
         </h3>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -663,7 +663,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                             {it.estimated && (
                               <span title="estimado pelo LLM — sem produto na base" style={{ color: C.orange }}>≈ </span>
                             )}
-                            {it.needs_review && <span title="unidade ou quantidade incerta — confirma" style={{ color: C.orange }}>⚠ </span>}
+                            {it.needs_review && <span title="unidade ou quantidade incerta — confirma" style={{ color: C.orange }}></span>}
                             {it.label}
                           </span>
                           <span className="flex items-center gap-2">
@@ -1024,7 +1024,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         </h3>
         <div className="space-y-2">
           {meals.length === 0 && (
-            <p className="text-sm" style={{ color: C.muted }}>Nenhuma refeição ainda — usa o campo acima ✨</p>
+            <p className="text-sm" style={{ color: C.muted }}>Nenhuma refeição ainda — usa o campo acima</p>
           )}
           {mealsByDay.map((g) => {
             const dayKcal = Math.round(

@@ -598,3 +598,26 @@ sem overflow lateral (`overflow-x: clip` mantido).
 utilizador pode anexá-los numa sessão para ajuste fino) e o render com dados
 reais de Supabase (aqui usou-se mock local). A "beleza" relativa ao reel é
 juízo do utilizador.
+
+## 18. Shell v4 (2026-12-25) — janela única, pills no topo, fundo pista
+
+- **Sem sidebar e sem bottom bar**: uma única coluna (`max-w-[1180px]`). Os
+  separadores são **pills acima do título** (scroll horizontal no mobile).
+  Conta/tema/export/import/atualizar passaram para o **menu de definições**
+  (botão de engrenagem no canto superior direito, vidro `--pop`).
+- **Fundo animado**: `TrackBackground.jsx` — pista de atletismo laranja
+  (estádio SVG) fixa atrás de tudo (`-z-10`, `isolate` no root para o fundo
+  opaco não a tapar) + avatar a correr uma volta (`animateMotion`, parado com
+  `prefers-reduced-motion`). Tokens novos: `--track-bg`, `--track-line`,
+  `--track-line-soft` (dark e light). É por isto que os cartões são vidro:
+  dejan ver o fundo desfocado por detrás (transparência com propósito).
+- **Tema dark por defeito mais claro**: `--bg` passou de azul-marinho
+  `#060a14` para cinza-preto `#131417`; `--pop`/`--overlay` neutralizados.
+- **Ícones**: conjunto único de SVG traço 1.7 sem preenchimento (TabIcon +
+  menu de definições); emojis removidos dos componentes.
+- **Ginásio e integração relógio removidos da UI** (GymCard, push "→ relógio",
+  polling da fila). Treino manual: clicar no dia do calendário (qualquer dia)
+  ou no "+" do calendário → `ManualWorkoutModal` (data/hora/tipo/nome/duração/
+  km/kcal/FC/notas) → `activities` com `source='manual'` (RLS: insert/delete só
+  em linhas 'manual', migração `20261229000000_manual_activities.sql`).
+  Biblioteca wger acessível dentro do modal de treino manual.

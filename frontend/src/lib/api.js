@@ -63,7 +63,7 @@ function loadLocal() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) {}
-  return { meals: [], body: [], nutritionGoals: null, checkins: [], mealPlans: [], customExercises: [] };
+  return { meals: [], body: [], activities: [], nutritionGoals: null, checkins: [], mealPlans: [], customExercises: [] };
 }
 
 function saveLocal(db) {
@@ -433,7 +433,7 @@ export const api = {
         if (r.ok) return (await r.json()).activities;
       } catch (e) {}
     }
-    return [];
+    return loadLocal().activities || [];
   },
 
   async listGarminDaily(start, end) {
@@ -475,6 +475,53 @@ export const api = {
       } catch (e) {}
     }
     return [];
+  },
+
+  /* Treino manual registado no site (source='manual'; RLS permite insert/delete
+     apenas a linhas 'manual'). date=YYYY-MM-DD, time=HH:MM. */
+  async addManualActivity(a) {
+    const row = {
+      source: "manual",
+      source_key: makeId(),
+      name: (a.name || "").trim() || "Treino manual",
+      type: a.type || "other",
+      start: `${a.date}T${a.time || "12:00"}:00`,
+      distance_km: Math.max(0, +a.distanceKm || 0),
+      duration_s: Math.max(0, Math.round((+a.durationMin || 0) * 60)),
+      kcal: a.kcal != null && a.kcal !== "" ? Math.round(+a.kcal) : null,
+      avg_hr: a.avgHr != null && a.avgHr !== "" ? Math.round(+a.avgHr) : null,
+      notes: a.notes?.trim() || null,
+    };
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb.from("activities").insert(row).select().single();
+        if (!error) return data;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    const local = { ...row, id: row.source_key };
+    db.activities = [...(db.activities || []), local];
+    saveLocal(db);
+    return local;
+  },
+
+  async deleteManualActivity(sourceKey) {
+    const sb = supabase();
+    if (sb) {
+      try {
+        const { error } = await sb
+          .from("activities")
+          .delete()
+          .eq("source", "manual")
+          .eq("source_key", sourceKey);
+        if (!error) return true;
+      } catch (e) {}
+    }
+    const db = loadLocal();
+    db.activities = (db.activities || []).filter((a) => a.source_key !== sourceKey);
+    saveLocal(db);
+    return true;
   },
 
   /* Treinos planeados (Treinus -> SuuntoPlus Guides). */

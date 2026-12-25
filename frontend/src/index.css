@@ -2,18 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
-/* tema: dark navy por omissão; classe 'light' no <html> troca as vars.
-   Base azul-marinho profundo (referência do reel), cartões de vidro
-   translúcido com blur, acentos vívidos como tokens semânticos.
+/* tema: dark cinza-preto por omissão (pista laranja animada no fundo);
+   classe 'light' no <html> troca as vars. Cartões de vidro translúcido com
+   blur por cima do fundo, acentos vívidos como tokens semânticos.
    REGRA DURA: nenhum literal de cor fora destes dois blocos :root. */
 :root {
-  /* base azul-marinho profundo (não cinza) */
-  --bg: #060a14;
-  --card: #0c1322;
-  --card2: #131c31;
-  --border: #1d2942;
-  --text: #e9effc;
-  --muted: #8d9bbd;
+  /* base cinza/preto (dark por defeito, não demasiado escuro) — a pista
+     laranja no fundo dá a cor; os cartões de vidro assentam por cima */
+  --bg: #131417;
+  --card: #1a1c21;
+  --card2: #22252b;
+  --border: #2c3038;
+  --text: #eceff4;
+  --muted: #9aa3b2;
 
   /* acentos vívidos (reel): ciano/elétrico, teal, sky, azul, verde, laranja,
      roxo, rosa, vermelho */
@@ -62,10 +63,14 @@
   --red-ink: #f87171;
 
   --focus: #7dd3fc;
-  --overlay: rgba(4, 8, 18, .7);
+  --overlay: rgba(12, 13, 16, .72);
   /* linha de grelha dos gráficos e poço das barras de progresso */
   --grid-line: rgba(148, 163, 184, .1);
   --track: rgba(255, 255, 255, .06);
+  /* pista de corrida do fundo: enchimento e linhas dos corredores */
+  --track-bg: rgba(251, 146, 60, .1);
+  --track-line: rgba(251, 146, 60, .45);
+  --track-line-soft: rgba(251, 146, 60, .22);
 
   /* camada de vidro: translúcido sobre o fundo azul com halos, blur 14px,
      hairline clara, radius grande, sombra suave */
@@ -79,7 +84,7 @@
   --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
     inset 0 1px 0 rgba(255, 255, 255, .1);
   /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
-  --pop: rgba(10, 16, 30, .85);
+  --pop: rgba(22, 24, 29, .88);
   /* halos do fundo (usados uma vez, no layer fixo do body) */
   --glow-a: rgba(34, 211, 238, .17);
   --glow-b: rgba(59, 130, 246, .15);
@@ -145,6 +150,9 @@
   --overlay: rgba(20, 28, 40, .35);
   --grid-line: rgba(15, 23, 42, .08);
   --track: rgba(15, 23, 42, .06);
+  --track-bg: rgba(234, 88, 12, .05);
+  --track-line: rgba(234, 88, 12, .22);
+  --track-line-soft: rgba(234, 88, 12, .1);
 
   /* vidro no claro: branco leitoso com hairline escura e sombra suave */
   --glass: rgba(255, 255, 255, .78);

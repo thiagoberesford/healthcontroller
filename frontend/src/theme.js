@@ -62,6 +62,10 @@ export const C = {
   /* grelha dos gráficos e fundo das barras de progresso */
   get gridLine() { return cssVar("--grid-line"); },
   get track() { return cssVar("--track"); },
+  /* pista de corrida do fundo animado */
+  get trackBg() { return cssVar("--track-bg"); },
+  get trackLine() { return cssVar("--track-line"); },
+  get trackLineSoft() { return cssVar("--track-line-soft"); },
 };
 
 /* glow de um acento por nome ("green" -> C.glowGreen), para anéis/numerais */

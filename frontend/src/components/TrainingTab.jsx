@@ -19,7 +19,7 @@ import { api, SUPABASE_ENABLED } from "../lib/api.js";
 import { RUN_TYPES, TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal, fmtRecord, dayMonth } from "../lib/garmin.js";
 import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
-import ExerciseLibrary from "./ExerciseLibrary.jsx";
+import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -40,7 +40,7 @@ const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-function CalendarView({ planned, onOpenActivity }) {
+function CalendarView({ planned, onOpenActivity, onAddManual, reloadKey }) {
   const [monthOffset, setMonthOffset] = useState(0); // 0 = mês atual
   const [acts, setActs] = useState(null);
   const [dayModal, setDayModal] = useState(null);
@@ -54,7 +54,7 @@ function CalendarView({ planned, onOpenActivity }) {
   useEffect(() => {
     setActs(null);
     api.listGarminActivities(startIso, endIso).then(setActs);
-  }, [startIso, endIso]);
+  }, [startIso, endIso, reloadKey]);
 
   const firstWeekday = (first.getDay() + 6) % 7; // seg=0
   const days = last.getDate();
@@ -127,7 +127,7 @@ function CalendarView({ planned, onOpenActivity }) {
           return (
             <button
               key={iso}
-              onClick={() => (info.dayActs.length || info.plan) && setDayModal(iso)}
+              onClick={() => setDayModal(iso)}
               className="flex h-16 flex-col items-center justify-start rounded-lg pt-1 text-xs transition-colors"
               style={{
                 background: st.bg,
@@ -182,17 +182,42 @@ function CalendarView({ planned, onOpenActivity }) {
             )}
             <div className="space-y-1">
               {(actsByDay[dayModal] || []).map((a) => (
-                <button
+                <div
                   key={a.source_key}
-                  onClick={() => { setDayModal(null); onOpenActivity(a); }}
-                  className="block w-full rounded-lg px-3 py-2 text-left text-sm"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm"
                   style={{ background: C.card2, border: `1px solid ${C.border}`, color: C.text }}
                 >
-                  {a.name} · {a.distance_km ? `${a.distance_km} km · ` : ""}{a.duration_s ? `${Math.round(a.duration_s / 60)} min` : ""}
-                </button>
+                  <button
+                    onClick={() => { setDayModal(null); onOpenActivity(a); }}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    {a.name} · {a.distance_km ? `${a.distance_km} km · ` : ""}{a.duration_s ? `${Math.round(a.duration_s / 60)} min` : ""}
+                    {a.source === "manual" && <span className="ml-1.5 text-[10px] font-semibold" style={{ color: C.orange }}>manual</span>}
+                  </button>
+                  {a.source === "manual" && (
+                    <button
+                      title="Apagar este registo manual"
+                      onClick={async () => {
+                        await api.deleteManualActivity(a.source_key);
+                        api.listGarminActivities(startIso, endIso).then(setActs);
+                      }}
+                      className="shrink-0 rounded px-1.5 py-0.5 text-xs font-bold"
+                      style={{ color: C.red, border: `1px solid ${C.hair}` }}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
-            <div className="mt-3 text-right">
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                onClick={() => onAddManual?.(dayModal)}
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+                style={{ background: C.orange, color: C.accentInk }}
+              >
+                + adicionar treino
+              </button>
               <button
                 onClick={() => setDayModal(null)}
                 className="rounded-lg px-3 py-1.5 text-xs font-semibold"
@@ -209,7 +234,7 @@ function CalendarView({ planned, onOpenActivity }) {
 }
 
 /* Calendário lateral do mês: treinos feitos (qualquer tipo) + plano Treinus */
-function SideCalendar({ planned, onOpenActivity }) {
+function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
   const [monthOffset, setMonthOffset] = useState(0); // 0 = mês atual
   const [acts, setActs] = useState(null);
   const [dayModal, setDayModal] = useState(null);
@@ -223,7 +248,7 @@ function SideCalendar({ planned, onOpenActivity }) {
   useEffect(() => {
     setActs(null);
     api.listGarminActivities(startIso, endIso).then(setActs);
-  }, [startIso, endIso]);
+  }, [startIso, endIso, reloadKey]);
 
   const firstWeekday = (first.getDay() + 6) % 7; // seg=0
   const cells = [];
@@ -263,13 +288,23 @@ function SideCalendar({ planned, onOpenActivity }) {
         <h3 className="text-sm font-semibold" style={{ color: C.text }}>
           {monthLabel}
         </h3>
-        <button
-          onClick={() => setMonthOffset((m) => m + 1)}
-          className="rounded-lg px-2.5 py-1 text-sm font-semibold"
-          style={{ background: C.card2, border: `1px solid ${C.border}`, color: C.muted }}
-        >
-          ›
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setMonthOffset((m) => m + 1)}
+            className="rounded-lg px-2.5 py-1 text-sm font-semibold"
+            style={{ background: C.card2, border: `1px solid ${C.border}`, color: C.muted }}
+          >
+            ›
+          </button>
+          <button
+            onClick={() => onAddManual?.(dateKey(new Date()))}
+            title="Adicionar treino manual (hoje)"
+            className="rounded-lg px-2.5 py-1 text-sm font-bold"
+            style={{ background: C.orange, color: C.accentInk }}
+          >
+            +
+          </button>
+        </div>
       </div>
 
       <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl py-2 text-center" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
@@ -312,7 +347,7 @@ function SideCalendar({ planned, onOpenActivity }) {
           return (
             <button
               key={iso}
-              onClick={() => (dayActs.length || plan) && setDayModal(iso)}
+              onClick={() => setDayModal(iso)}
               className="mx-auto flex aspect-square w-full max-w-12 items-center justify-center rounded-full text-sm font-semibold transition-transform hover:scale-105"
               style={{
                 background: bg,
@@ -354,25 +389,52 @@ function SideCalendar({ planned, onOpenActivity }) {
             )}
             <div className="space-y-1">
               {(actsByDay[dayModal] || []).map((a) => (
-                <button
+                <div
                   key={a.source_key}
-                  onClick={() => {
-                    setDayModal(null);
-                    onOpenActivity(a);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm"
                   style={{ background: C.card2, border: `1px solid ${C.border}`, color: C.text }}
                 >
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TYPE_COLOR[a.type] || C.muted }} />
-                  <span className="min-w-0 flex-1 truncate">{a.name || TYPE_LABEL[a.type] || "Atividade"}</span>
-                  <span className="shrink-0 text-xs" style={{ color: C.muted }}>
-                    {a.distance_km ? `${a.distance_km.toFixed(1)} km · ` : ""}
-                    {a.duration_s ? fmtTime(a.duration_s) : ""}
-                  </span>
-                </button>
+                  <button
+                    onClick={() => {
+                      setDayModal(null);
+                      onOpenActivity(a);
+                    }}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TYPE_COLOR[a.type] || C.muted }} />
+                    <span className="min-w-0 flex-1 truncate">
+                      {a.name || TYPE_LABEL[a.type] || "Atividade"}
+                      {a.source === "manual" && <span className="ml-1.5 text-[10px] font-semibold" style={{ color: C.orange }}>manual</span>}
+                    </span>
+                    <span className="shrink-0 text-xs" style={{ color: C.muted }}>
+                      {a.distance_km ? `${a.distance_km.toFixed(1)} km · ` : ""}
+                      {a.duration_s ? fmtTime(a.duration_s) : ""}
+                    </span>
+                  </button>
+                  {a.source === "manual" && (
+                    <button
+                      title="Apagar este registo manual"
+                      onClick={async () => {
+                        await api.deleteManualActivity(a.source_key);
+                        api.listGarminActivities(startIso, endIso).then(setActs);
+                      }}
+                      className="shrink-0 rounded px-1.5 py-0.5 text-xs font-bold"
+                      style={{ color: C.red, border: `1px solid ${C.hair}` }}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
-            <div className="mt-3 text-right">
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                onClick={() => onAddManual?.(dayModal)}
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+                style={{ background: C.orange, color: C.accentInk }}
+              >
+                + adicionar treino
+              </button>
               <button
                 onClick={() => setDayModal(null)}
                 className="rounded-lg px-3 py-1.5 text-xs font-semibold"
@@ -417,6 +479,8 @@ export default function TrainingTab({ refreshKey }) {
   const [assignments, setAssignments] = useState([]);
   const [showShoeModal, setShowShoeModal] = useState(false);
   const [viewMode, setViewMode] = useState("lista"); // lista | calendario | relatorio
+  const [manualDate, setManualDate] = useState(null); // data do treino manual a registar
+  const [calReload, setCalReload] = useState(0); // bump para recarregar os calendários
   const [showRoutes, setShowRoutes] = useState(false);
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
   const [doneDates, setDoneDates] = useState(() => new Set());
@@ -451,18 +515,6 @@ export default function TrainingTab({ refreshKey }) {
   useEffect(() => {
     if (unshodRuns.length && shoes.some((s) => !s.retired)) setShowShoeModal(true);
   }, [unshodRuns.length, shoes]);
-
-  /* enquanto houver treinos futuros por enviar, rebuscar o estado
-     (o worker marca push_status='watch' em até ~5 min) */
-  useEffect(() => {
-    const today = dateKey(new Date());
-    const pending = planned.some(
-      (p) => p.date >= today && !p.push_status,
-    );
-    if (!pending) return;
-    const t = setInterval(() => api.listPlannedWorkouts().then(setPlanned), 30_000);
-    return () => clearInterval(t);
-  }, [planned]);
 
   const period = PERIODS.find((p) => p.id === periodId);
 
@@ -667,7 +719,7 @@ export default function TrainingTab({ refreshKey }) {
       </div>
 
       {viewMode === "calendario" && (
-        <CalendarView planned={planned} onOpenActivity={setSelected} />
+        <CalendarView planned={planned} onOpenActivity={setSelected} onAddManual={setManualDate} reloadKey={calReload} />
       )}
 
       {viewMode === "relatorio" && (
@@ -724,9 +776,8 @@ export default function TrainingTab({ refreshKey }) {
                 onReschedule={() => api.listPlannedWorkouts().then(setPlanned)}
                 doneDates={doneDates}
               />
-              <GymCard refreshKey={refreshKey} />
             </div>
-            <SideCalendar planned={planned} onOpenActivity={setSelected} />
+            <SideCalendar planned={planned} onOpenActivity={setSelected} onAddManual={setManualDate} reloadKey={calReload} />
           </div>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard
@@ -927,8 +978,18 @@ export default function TrainingTab({ refreshKey }) {
           className="rounded-lg px-3 py-1.5 text-xs font-semibold"
           style={{ background: "rgba(0,180,179,.12)", border: `1px solid ${C.teal}`, color: C.teal }}
         >
-          🏃 {unshodRuns.length} corrida{unshodRuns.length === 1 ? "" : "s"} sem ténis — atribuir
+          {unshodRuns.length} corrida{unshodRuns.length === 1 ? "" : "s"} sem ténis — atribuir
         </button>
+      )}
+      {manualDate && (
+        <ManualWorkoutModal
+          date={manualDate}
+          onClose={() => setManualDate(null)}
+          onSaved={() => {
+            setManualDate(null);
+            setCalReload((k) => k + 1);
+          }}
+        />
       )}
       {showShoeModal && shoes.length > 0 && (
         <ShoeAssignModal
@@ -959,15 +1020,8 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
   const all = planned.filter((p) => p.date >= cutoff).map((p) => ({ ...p, done: doneOf(p) }));
   const late = all.filter((p) => p.date < today && !p.done);
   const upcoming = all.filter((p) => p.date >= today);
-  const [pushing, setPushing] = useState({});
   const [resched, setResched] = useState(null); // {p, date}
   if (!all.length) return null;
-
-  const push = async (p) => {
-    setPushing((s) => ({ ...s, [p.id]: "queued" }));
-    const ok = await api.pushGuideToWatch(p.date, p.id);
-    setPushing((s) => ({ ...s, [p.id]: ok ? "queued" : "error" }));
-  };
 
   const toggleDone = async (p) => {
     const newDone = !p.done;
@@ -992,40 +1046,6 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
     if (ok && onReschedule) onReschedule();
   };
 
-  const pushBadge = (p) => {
-    const st = p.push_status || pushing[p.id];
-    if (st === "watch")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
-          no relógio
-        </span>
-      );
-    if (st === "queued")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
-          a enviar…
-        </span>
-      );
-    if (st === "error")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: C.accentInk }}>
-          erro
-        </span>
-      );
-    return (
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          push(p);
-        }}
-        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
-        style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
-        title="Enviar esta guia para o relógio (worker no Mac, ~5 min)"
-      >
-        → relógio
-      </button>
-    );
-  };
 
   return (
     <Card className="p-4">
@@ -1086,7 +1106,6 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
                   <span className="text-xs" style={{ color: C.muted }}>
                     {p.data?.time_max ? `~${p.data.time_max}` : ""}
                   </span>
-                  {pushBadge(p)}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1191,185 +1210,6 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, doneDates
 }
 
 /* Ginásio · Plano ABC: guias cronometradas por treino (mesma fila do Treinus) */
-const GYM_PLAN = [
-  { key: "A", title: "Peito/Tríceps/Core", exercises: ["Supino máquina", "Supino inclinado halteres", "Crossover", "Tríceps corda", "Tríceps testa", "Abdominais na máquina", "Prancha"] },
-  { key: "B", title: "Costas/Bíceps", exercises: ["Puxada frontal", "Remada máquina", "Remada baixa", "Pulldown", "Bíceps barra", "Bíceps alterno", "Martelo"] },
-  { key: "C", title: "Pernas/Ombros", exercises: ["Agachamento", "Leg press", "Extensora", "Flexora", "Elevação lateral", "Desenvolvimento máquina", "Abdominal no solo"] },
-];
-
-function GymCard({ refreshKey }) {
-  const [queue, setQueue] = useState({});
-  const [pushing, setPushing] = useState({});
-  const [open, setOpen] = useState(null);
-  const [days, setDays] = useState([0, 2, 4]); // seg/qua/sex por omissão
-  const [libOpen, setLibOpen] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const load = () => api.listGymQueue().then((q) => alive && setQueue(q));
-    load();
-    const t = setInterval(load, 30_000); // badge "no relógio" auto-refresh
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, [refreshKey]);
-
-  const push = async (key) => {
-    setPushing((s) => ({ ...s, [key]: "pending" }));
-    const ok = await api.pushGymGuide(key);
-    setPushing((s) => ({ ...s, [key]: ok ? "pending" : "error" }));
-  };
-
-  const pushSchedule = async () => {
-    setPushing((s) => ({ ...s, SCHEDULE: "pending" }));
-    const ok = await api.pushGymSchedule(days);
-    setPushing((s) => ({ ...s, SCHEDULE: ok ? "pending" : "error" }));
-  };
-
-  const scheduleBadge = () => {
-    const st = queue.SCHEDULE || pushing.SCHEDULE;
-    if (st === "done")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
-          agendado no relógio
-        </span>
-      );
-    if (st === "pending")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
-          a enviar…
-        </span>
-      );
-    if (st === "error")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: C.accentInk }}>
-          erro
-        </span>
-      );
-    return (
-      <button
-        onClick={pushSchedule}
-        disabled={!days.length}
-        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-40"
-        style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
-        title="Criar guias datadas (rotação A→B→C) nos dias escolhidos, 4 semanas"
-      >
-        agendar 4 semanas
-      </button>
-    );
-  };
-
-  const badge = (w) => {
-    const st = queue[w.key] || pushing[w.key];
-    if (st === "done")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.teal, color: C.accentInk }}>
-          no relógio
-        </span>
-      );
-    if (st === "pending")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}>
-          a enviar…
-        </span>
-      );
-    if (st === "error")
-      return (
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: C.red, color: C.accentInk }}>
-          erro
-        </span>
-      );
-    return (
-      <button
-        onClick={() => push(w.key)}
-        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
-        style={{ background: C.card, color: C.text, border: `1px solid ${C.border}` }}
-        title="Enviar esta guia para o relógio (worker no Mac, ~5 min)"
-      >
-        → relógio
-      </button>
-    );
-  };
-
-  return (
-    <Card className="p-4">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold" style={{ color: C.text }}>
-          Ginásio · Plano ABC
-        </h3>
-        <button
-          onClick={() => setLibOpen(true)}
-          className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
-          style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
-        >
-          biblioteca de exercícios
-        </button>
-      </div>
-      {libOpen && <ExerciseLibrary onClose={() => setLibOpen(false)} refreshKey={refreshKey} />}
-      <div style={{ borderTop: `1px solid ${C.border}` }}>
-        {GYM_PLAN.map((w) => {
-          const isOpen = open === w.key;
-          return (
-            <div key={w.key} style={{ borderBottom: `1px solid ${C.border}` }}>
-              <button
-                onClick={() => setOpen(isOpen ? null : w.key)}
-                className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
-              >
-                <span className="text-sm font-medium" style={{ color: C.text }}>
-                  Treino {w.key} — {w.title}
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-xs" style={{ color: C.muted }}>~53 min</span>
-                  {badge(w)}
-                </span>
-              </button>
-              {isOpen && (
-                <ul className="space-y-1 pb-3">
-                  {w.exercises.map((ex) => (
-                    <li key={ex} className="flex gap-2 text-xs">
-                      <span style={{ color: C.teal }}>3×</span>
-                      <span style={{ color: C.text }}>{ex}</span>
-                      <span style={{ color: C.muted }}>45s / 75s descanso</span>
-                    </li>
-                  ))}
-                  <li className="flex gap-2 text-xs">
-                    <span style={{ color: C.teal }}>1×</span>
-                    <span style={{ color: C.text }}>Bike</span>
-                    <span style={{ color: C.muted }}>20 min</span>
-                  </li>
-                </ul>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-[11px]" style={{ color: C.muted }}>
-          Agendar rotação nos dias:
-        </span>
-        {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((lbl, i) => {
-          const on = days.includes(i);
-          return (
-            <button
-              key={lbl}
-              onClick={() => setDays((ds) => (on ? ds.filter((x) => x !== i) : [...ds, i]))}
-              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
-              style={{
-                background: on ? C.teal : C.card,
-                color: on ? C.accentInk : C.muted,
-                border: `1px solid ${on ? C.teal : C.border}`,
-              }}
-            >
-              {lbl}
-            </button>
-          );
-        })}
-        {scheduleBadge()}
-      </div>
-    </Card>
-  );
-}
 
 /* C2: mapa de percursos — todas as rotas num só mapa, em chunks */
 const isLightTheme = () => document.documentElement.classList.contains("light");

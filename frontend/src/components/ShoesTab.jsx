@@ -110,7 +110,7 @@ export default function ShoesTab({ refreshKey }) {
     <div className="space-y-6">
       <Card className="p-4">
         <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
-          🏃 Ténis — registo de pares
+          Ténis — registo de pares
         </h3>
         <div className="flex flex-wrap items-center gap-2">
           <input
