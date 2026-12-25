@@ -721,3 +721,13 @@ prop `style`).
   (`values=pose1;pose2;pose3;pose1`, 0.5s, sincronizado com o bob de 0.5s), com
   lean de 8º para a frente. Flip na reta inferior e ghosts (rasto) mantidos;
   com `prefers-reduced-motion` mostra só a pose estática.
+
+## 23. Fix v9 (2026-12-25) — topbar opaca + lean do corredor para a frente
+
+- `.topbar` passou de gradiente translúcido para `background: var(--bg)` sólido:
+  a faixa dos botões fixos não deixa ver a pista/boneco por dentro (sem linha,
+  sem vidro — só o fundo opaco).
+- O corredor tinha `rotate(-8 12 12)` = inclinado para trás. Em SVG o ângulo
+  positivo é horário → `rotate(8 12 12)` inclina a cabeça para a frente, no
+  sentido do movimento. O flip horizontal da reta inferior continua a espelhar
+  o lean corretamente.
