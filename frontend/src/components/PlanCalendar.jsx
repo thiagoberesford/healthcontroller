@@ -213,22 +213,22 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         />
       </div>
 
-      <div className="mt-3 grid gap-2.5 xl:grid-cols-[minmax(0,1fr)_216px]">
-        {/* ---- grelha de sessões ---- */}
-        <div className="min-w-0">
-          <div className="overflow-x-auto pb-1">
-            <div className="grid min-w-[700px] grid-cols-6 gap-1.5">
+      <div className="mt-3 grid gap-2.5 xl:grid-cols-[minmax(0,1fr)_188px]">
+        {/* ---- grelha de sessões: estica até à altura da linha (rail) ---- */}
+        <div className="flex min-w-0 flex-col">
+          <div className="flex-1 overflow-x-auto pb-1">
+            <div className="grid h-full min-w-[740px] grid-cols-6 items-stretch gap-1.5">
               {model.weeks.map((w) => {
                 const count = w.days.reduce((n, d) => n + (model.byDate.get(d)?.length || 0), 0);
                 return (
-                  <div key={w.from} className="well p-1.5">
+                  <div key={w.from} className="well flex h-full flex-col p-1.5">
                     <div className="flex items-baseline justify-between gap-1">
                       <Micro>{dayMonth(w.from)}</Micro>
                       <span className="text-[11px]" style={{ color: C.muted }}>
                         {count || "—"}
                       </span>
                     </div>
-                    <div className="mt-1.5 space-y-1">
+                    <div className="mt-1.5 flex-1 space-y-1">
                       {w.days.map((d) => {
                         const sessions = model.byDate.get(d) || [];
                         const isToday = d === today;
