@@ -621,3 +621,28 @@ juízo do utilizador.
   km/kcal/FC/notas) → `activities` com `source='manual'` (RLS: insert/delete só
   em linhas 'manual', migração `20261229000000_manual_activities.sql`).
   Biblioteca wger acessível dentro do modal de treino manual.
+
+## 19. Polish v5 (2026-12-25) — preto mais preto, corredor a sério, micro-animações
+
+- **Dark mais preto e menos marrom**: `--bg:#0a0b0e`, `--card:#121318`,
+  `--card2:#181a20`, `--border:#23262d`, `--pop:rgba(15,16,20,.9)`; tokens da
+  pista attenuados (`--track-bg:.08`, `--track-line:.4`).
+- **Corredor refeito** (`TrackBackground.jsx`): stick-figure de linhas passou a
+  silhueta Material `directions_run` (path 24x24, `scale(2.4)`, centrada no
+  ponto da animação), `fill` laranja com `drop-shadow(0 0 7px var(--glow-orange))`
+  e bob vertical (`.runner-bob`, keyframes no `index.css`). `rotate="auto"`
+  removido — nas curvas o boneco tombava e parecia estranho; agora fica sempre
+  direito, com **flip horizontal na reta inferior** (`animateTransform`
+  keyTimes 0.5→0.669 = reta de baixo) para não andar "de costas" — nos pontos de
+  flip a velocidade é horizontal, por isso a troca não se nota.
+- **Tilt 3D sem dep**: `Card` ganhou prop `tilt` — pointermove calcula
+  rotateX/rotateY (perspectiva 900px, máx ~4-5deg) só com transform; respeita
+  `prefers-reduced-motion`. Aplicado aos 3 cards herói da Visão geral.
+- **Micro-animações**: `pop-in` no painel do menu de definições e nos modais,
+  `rise-in` no conteúdo ao trocar de separador (`<div key={tab} className="anim-rise">`),
+  `button:active { scale(.96) }` global, `pulse-dot` (`anim-pulse`).
+  Só transform+opacity (GPU). `useCountUp(target, ms)` anima o numeral de
+  prontidão (hook em `ui.jsx`, sempre antes de qualquer early return — lição #310).
+- **Acessibilidade**: bloco `prefers-reduced-motion: reduce` anula todas as
+  animações/transições (`0.01ms !important`); `:focus-visible` com outline
+  `--focus` imediato.
