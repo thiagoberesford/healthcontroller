@@ -13,7 +13,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { C, axisProps, tickInterval, tooltipStyle, isLight } from "../theme.js";
+import { C, axisProps, tickInterval, tooltipStyle } from "../theme.js";
+import { MAP_ATTRIBUTION, mapTiles } from "../lib/mapTiles.js";
 import { api } from "../lib/api.js";
 import {
   TYPE_LABEL,
@@ -38,17 +39,9 @@ function MapCard({ polyline }) {
   useEffect(() => {
     if (!ref.current || !polyline?.length) return;
     const map = L.map(ref.current, { attributionControl: true });
-    const tiles = isLight()
-      ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-      : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
-    L.tileLayer(tiles, {
-      attribution: "© OpenStreetMap contributors · Esri, HERE, Garmin",
-      maxZoom: 16,
-    }).addTo(map);
-    L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-      { maxZoom: 16 },
-    ).addTo(map);
+    const tiles = mapTiles();
+    L.tileLayer(tiles.base, { attribution: MAP_ATTRIBUTION, maxZoom: 16 }).addTo(map);
+    L.tileLayer(tiles.reference, { maxZoom: 16 }).addTo(map);
     const line = L.polyline(polyline, { color: C.teal, weight: 3, opacity: 0.9 }).addTo(map);
     L.circleMarker(polyline[0], { radius: 5, color: C.green, fillColor: C.green, fillOpacity: 1 }).addTo(map);
     L.circleMarker(polyline[polyline.length - 1], { radius: 5, color: C.red, fillColor: C.red, fillOpacity: 1 }).addTo(map);

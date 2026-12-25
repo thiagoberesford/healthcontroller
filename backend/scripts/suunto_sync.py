@@ -141,6 +141,9 @@ TYPE_MAP = {
     "WALKING": "walking", "HIKING": "walking", "CYCLING": "indoor_cycling",
     "GYM": "strength_training", "GYM_AND_FITNESS": "strength_training",
     "STRENGTH_TRAINING": "strength_training",
+    # natação: distingue-se das restantes para a carga por zona corporal (ombros)
+    "SWIMMING": "swimming", "POOL_SWIMMING": "lap_swimming",
+    "OPEN_WATER_SWIMMING": "open_water_swimming",
 }
 TYPE_LABEL = {v: str(k).replace("_", " ").title() for k, v in TYPE_MAP.items()}
 

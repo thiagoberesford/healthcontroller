@@ -9,6 +9,9 @@ export const TYPE_LABEL = {
   trail_running: "Trail",
   strength_training: "Força",
   indoor_cycling: "Bicicleta indoor",
+  swimming: "Natação",
+  lap_swimming: "Natação (piscina)",
+  open_water_swimming: "Natação (águas abertas)",
   walking: "Caminhada",
   other: "Outro",
 };
@@ -19,6 +22,9 @@ export const TYPE_COLOR = {
   trail_running: C.teal,
   strength_training: C.orange,
   indoor_cycling: C.green,
+  swimming: C.blue,
+  lap_swimming: C.blue,
+  open_water_swimming: C.blue,
   walking: C.muted,
   other: C.purple,
 };

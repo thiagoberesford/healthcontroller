@@ -16,6 +16,7 @@ import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { TYPE_COLOR, TYPE_LABEL, addDays, dateKey, dayMonth, fmtDate, fmtRecord } from "../lib/garmin.js";
 import { MAP_ATTRIBUTION, mapTiles } from "../lib/mapTiles.js";
+import { ZONE_LABEL, computeBodyLoad, loadSentence } from "../lib/bodyLoad.js";
 
 /* ---- helpers partilhados pelo bento ---- */
 
@@ -561,6 +562,187 @@ export function MapThumbCard({ refreshKey }) {
       </p>
       <ThumbMap polyline={entry.polyline} />
       <p className="mt-2 text-xs" style={{ color: C.muted }}>{MAP_ATTRIBUTION}</p>
+    </Card>
+  );
+}
+
+/* ---- carga por zona corporal (estimativa a partir do tipo de treino) ---- */
+
+const zoneFill = (v) =>
+  v <= 0.08 ? C.card2 : v < 0.4 ? C.green : v < 0.75 ? C.orange : C.red;
+
+function Silhouette({ zones }) {
+  const Region = ({ zone, children }) => {
+    const v = zones[zone] || 0;
+    return (
+      <g>
+        <title>{`${ZONE_LABEL[zone]}: ${Math.round(v * 100)}%`}</title>
+        {React.cloneElement(children, {
+          fill: zoneFill(v),
+          stroke: C.border,
+          strokeWidth: 0.6,
+        })}
+      </g>
+    );
+  };
+  return (
+    <svg
+      viewBox="0 0 120 190"
+      width="100%"
+      height={170}
+      role="img"
+      aria-label="Silhueta com a carga estimada por zona corporal"
+    >
+      {/* frente */}
+      <circle cx="30" cy="14" r="7" fill={C.card2} />
+      <Region zone="ombros">
+        <rect x="17" y="25" width="26" height="8" rx="3" />
+      </Region>
+      <Region zone="peito">
+        <rect x="20" y="34" width="20" height="16" rx="3" />
+      </Region>
+      <Region zone="core">
+        <rect x="21" y="51" width="18" height="16" rx="3" />
+      </Region>
+      <Region zone="bracos">
+        <rect x="11" y="34" width="7" height="24" rx="3" />
+      </Region>
+      <Region zone="bracos">
+        <rect x="42" y="34" width="7" height="24" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="21" y="69" width="8" height="24" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="31" y="69" width="8" height="24" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="22.5" y="95" width="6" height="20" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="31.5" y="95" width="6" height="20" rx="3" />
+      </Region>
+
+      {/* costas */}
+      <circle cx="90" cy="14" r="7" fill={C.card2} />
+      <Region zone="ombros">
+        <rect x="77" y="25" width="26" height="8" rx="3" />
+      </Region>
+      <Region zone="costas">
+        <rect x="80" y="34" width="20" height="20" rx="3" />
+      </Region>
+      <Region zone="gluteos">
+        <rect x="81" y="55" width="18" height="10" rx="4" />
+      </Region>
+      <Region zone="bracos">
+        <rect x="71" y="34" width="7" height="24" rx="3" />
+      </Region>
+      <Region zone="bracos">
+        <rect x="102" y="34" width="7" height="24" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="81" y="67" width="8" height="26" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="91" y="67" width="8" height="26" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="82.5" y="95" width="6" height="20" rx="3" />
+      </Region>
+      <Region zone="pernas">
+        <rect x="91.5" y="95" width="6" height="20" rx="3" />
+      </Region>
+      <text x="30" y="130" textAnchor="middle" fontSize="7" fill={C.muted}>frente</text>
+      <text x="90" y="130" textAnchor="middle" fontSize="7" fill={C.muted}>costas</text>
+    </svg>
+  );
+}
+
+export function BodyLoadCard({ refreshKey }) {
+  const [state, setState] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const end = dateKey(new Date());
+      const start = addDays(end, -6);
+      const acts = (await api.listGarminActivities(start, end)) || [];
+      const strength = acts.filter(
+        (a) => a.type === "strength_training" || a.type === "gym",
+      );
+      const entries = await Promise.all(
+        strength.slice(0, 5).map(async (a) => [
+          `${a.source}|${a.source_key}`,
+          (await api.listStrengthSets(a.source, a.source_key)) || [],
+        ]),
+      );
+      if (!alive) return;
+      setState({ acts, sets: Object.fromEntries(entries) });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  if (state === null) {
+    return (
+      <Card className="p-5">
+        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.card2 }} />
+      </Card>
+    );
+  }
+
+  const { zones } = computeBodyLoad(state.acts, state.sets);
+  const ranked = Object.entries(zones)
+    .filter(([, v]) => v > 0.08)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+
+  return (
+    <Card className="p-5">
+      <CardTitle>Carga por zona corporal</CardTitle>
+      <p className="text-sm" style={{ color: C.text }}>{loadSentence(zones)}</p>
+      <p className="mb-1 text-xs" style={{ color: C.muted }}>
+        estimativa pelos últimos 7 dias — tipo de treino, séries de força e TSS
+      </p>
+
+      <Silhouette zones={zones} />
+
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: C.muted }}>
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.green }} />
+          pouca
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.orange }} />
+          média
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: C.red }} />
+          alta
+        </span>
+      </div>
+
+      {ranked.length > 0 && (
+        <div className="mt-2 space-y-1.5">
+          {ranked.map(([z, v]) => (
+            <div key={z} className="flex items-center gap-2">
+              <span className="w-20 shrink-0 text-xs" style={{ color: C.muted }}>
+                {ZONE_LABEL[z]}
+              </span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: C.card2 }}>
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${Math.max(4, v * 100)}%`, background: zoneFill(v) }}
+                />
+              </div>
+              <span className="w-8 text-right text-xs" style={{ color: C.text }}>
+                {Math.round(v * 100)}%
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

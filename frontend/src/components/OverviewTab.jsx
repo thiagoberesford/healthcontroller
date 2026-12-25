@@ -22,6 +22,7 @@ import {
   RaceCountdownCard,
   WeeklyLoadCard,
   MapThumbCard,
+  BodyLoadCard,
 } from "./BentoCards.jsx";
 
 /* métricas detalháveis: key = coluna em daily */
@@ -289,6 +290,7 @@ export default function OverviewTab({ meals, refreshKey }) {
         <PlanProgressCard refreshKey={refreshKey} />
         <RaceCountdownCard refreshKey={refreshKey} />
         <WeeklyLoadCard refreshKey={refreshKey} />
+        <BodyLoadCard refreshKey={refreshKey} />
         <MapThumbCard refreshKey={refreshKey} />
       </div>
 
