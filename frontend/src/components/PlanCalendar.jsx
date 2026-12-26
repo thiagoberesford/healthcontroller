@@ -25,7 +25,8 @@ const solid = (token) => `var(${token})`;
 /* nome sem o sufixo "sáb 12/12" — \w não apanha acentos, daí [a-zà-ú]{3} */
 const cleanName = (n) => n?.replace(/\s+(?:[a-zà-ú]{3}\s+)?\d{2}\/\d{2}$/i, "") || "";
 
-/* pílula de sessão — preenchida quando feita, contorno quando atrasada */
+/* barra de sessão — largura total da célula, label + minutos; contorno quando
+   feita ou em atraso (laranja) */
 function SessionPill({ workout, done, late }) {
   const meta = planTypeMeta(workout);
   const color = late ? C.orangeInk : solid(meta.ink);
@@ -34,33 +35,37 @@ function SessionPill({ workout, done, late }) {
   const mins = workout.data?.time_min;
   return (
     <div
-      className="flex items-center gap-1.5 rounded-[6px] px-2"
+      className="rounded-lg px-2.5 py-1.5"
       style={{
-        height: 24,
         background: bg,
         color,
-        border: `1px solid ${done ? color : "transparent"}`,
-        opacity: done ? 1 : 0.92,
+        border: `1px solid ${done || late ? color : "transparent"}`,
+        opacity: done ? 1 : 0.95,
       }}
       title={`${workout.name}${mins ? ` · ${mins} min` : ""}${done ? " · feito" : late ? " · em atraso" : ""}`}
     >
-      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{label}</span>
-      {done && (
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="ml-auto shrink-0"
-          aria-hidden="true"
-        >
-          <path d="M4 12.5l5 5L20 6.5" />
-        </svg>
-      )}
+      <div className="truncate text-[12px] font-semibold leading-tight">{label}</div>
+      <div className="mt-0.5 flex items-center justify-between gap-1">
+        <span className="truncate text-[10px] font-medium opacity-80">
+          {mins ? `${mins} min` : PLAN_TYPES[planType(workout)].label}
+        </span>
+        {done && (
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="shrink-0"
+            aria-hidden="true"
+          >
+            <path d="M4 12.5l5 5L20 6.5" />
+          </svg>
+        )}
+      </div>
     </div>
   );
 }
@@ -228,14 +233,14 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                         {count || "—"}
                       </span>
                     </div>
-                    <div className="mt-2 flex-1 space-y-1.5">
+                    <div className="mt-2 flex-1 space-y-2">
                       {w.days.map((d) => {
                         const sessions = model.byDate.get(d) || [];
                         const isToday = d === today;
                         return (
                           <div
                             key={d}
-                            className="rounded-[6px] px-1.5"
+                            className="rounded-[6px] px-1.5 py-0.5"
                             style={{
                               border: `1px solid ${isToday ? C.teal : "transparent"}`,
                               background: isToday ? C.tealSoft : "transparent",
@@ -258,7 +263,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                             {sessions.length === 0 ? (
                               <div className="mb-1.5 mt-1.5 h-[3px] rounded-full" style={{ background: C.hair }} />
                             ) : (
-                              <div className="mb-1.5 mt-1.5 space-y-1.5">
+                              <div className="mb-1.5 mt-2 space-y-2">
                                 {sessions.map((p) => (
                                   <SessionPill
                                     key={p.id}
