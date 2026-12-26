@@ -256,14 +256,12 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const spark = (key) => series.map((d) => d[key]).filter((v) => v != null);
   const readinessSeries = tload.slice(-14).map((r) => r.readiness).filter((v) => v != null);
 
-  /* faixa de métricas: numeral grande + sparkline em gradiente (6 tiles) */
+  /* faixa de métricas: numeral grande + hint (sem sparklines nos tiles) */
   const kpis = [
     {
       label: "Passos",
       value: last?.steps ? last.steps.toLocaleString("pt-PT") : "—",
       hint: `média 7d ${avg(prevWeek, "steps").toLocaleString("pt-PT")}`,
-      series: spark("steps"),
-      color: C.blue,
       onClick: () => setDetail(METRICS.steps),
       ariaLabel: "Ver evolução de Passos",
     },
@@ -272,8 +270,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       value: last?.activeCalories ? last.activeCalories.toLocaleString("pt-PT") : "—",
       unit: "kcal",
       hint: last?.caloriesBurned ? `total ${last.caloriesBurned.toLocaleString("pt-PT")} kcal` : "",
-      series: spark("activeCalories"),
-      color: C.orange,
       onClick: () => setDetail(METRICS.activeCalories),
       ariaLabel: "Ver evolução de Calorias ativas",
     },
@@ -282,8 +278,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       value: last?.hrv ?? "—",
       unit: "ms",
       hint: hrvBase ? `base ${Math.round(hrvBase.hrv_base_avg)} ms` : "sem base",
-      series: spark("hrv"),
-      color: hrvColor,
       onClick: () => setDetail(METRICS.hrv),
       ariaLabel: "Ver evolução de HRV",
     },
@@ -292,8 +286,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       value: last?.restingHr ?? "—",
       unit: "bpm",
       hint: last ? `média 7d ${avg(prevWeek, "restingHr")} bpm` : "",
-      series: spark("restingHr"),
-      color: C.red,
       onClick: () => setDetail(METRICS.restingHr),
       ariaLabel: "Ver evolução de FC de repouso",
     },
@@ -302,8 +294,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       value: last?.spo2 ? Math.round(last.spo2).toLocaleString("pt-PT") : "—",
       unit: "%",
       hint: last?.sleepScore ? `sono ${Math.round(last.sleepScore)}/100` : "",
-      series: spark("spo2"),
-      color: C.green,
       onClick: () => setDetail(METRICS.spo2),
       ariaLabel: "Ver evolução de SpO2",
     },
@@ -312,8 +302,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       value: last?.bodyResources ? Math.round(last.bodyResources) : "—",
       unit: "/100",
       hint: last?.sleepEfficiency ? `eficiência sono ${Math.round(last.sleepEfficiency)}%` : "",
-      series: spark("bodyResources"),
-      color: C.cyan,
       onClick: () => setDetail(METRICS.bodyResources),
       ariaLabel: "Ver evolução de Recursos corporais",
     },
@@ -521,8 +509,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 unit={k.unit}
                 hint={k.hint}
                 chip={k.chip}
-                series={k.series}
-                color={k.color}
                 onClick={k.onClick}
                 ariaLabel={k.ariaLabel}
                 className="anim-rise"

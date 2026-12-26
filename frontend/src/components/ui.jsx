@@ -219,16 +219,15 @@ export function Sparkline({ series, color = C.teal, height = 30, fill = true }) 
   );
 }
 
-/* Tile denso: etiqueta micro, numeral grande, unidade discreta e
-   sparkline opcional. É o bloco de construção de toda a visão geral. */
+/* Tile denso: etiqueta micro, numeral grande, unidade discreta e hint.
+   É o bloco de construção de toda a visão geral (sem sparklines — os gráficos
+   grandes vivem nos cartões próprios). */
 export function Tile({
   label,
   value,
   unit,
   hint,
   chip,
-  series,
-  color = C.teal,
   glow,
   valueSize = 28,
   onClick,
@@ -280,11 +279,6 @@ export function Tile({
         )}
         {children}
       </div>
-      {series && series.length > 1 && (
-        <div className="-mt-0.5 px-1.5 pb-1.5">
-          <Sparkline series={series} color={color} height={28} />
-        </div>
-      )}
     </Tag>
   );
 }

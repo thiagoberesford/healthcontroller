@@ -68,17 +68,17 @@
   --grid-line: rgba(148, 163, 184, .1);
   --track: rgba(255, 255, 255, .06);
   /* pista de corrida do fundo: enchimento e linhas dos corredores */
-  --track-bg: rgba(251, 146, 60, .035);
-  --track-line: rgba(251, 146, 60, .22);
-  --track-line-soft: rgba(251, 146, 60, .12);
+  --track-bg: rgba(251, 146, 60, .06);
+  --track-line: rgba(251, 146, 60, .3);
+  --track-line-soft: rgba(251, 146, 60, .17);
 
-  /* camada de vidro: translúcido sobre o fundo azul com halos, blur 14px,
+  /* camada de vidro: translúcido sobre o fundo azul com halos, blur 18px,
      hairline clara, radius grande, sombra suave */
-  --glass: rgba(255, 255, 255, .065);
-  --glass-strong: rgba(255, 255, 255, .1);
+  --glass: rgba(255, 255, 255, .045);
+  --glass-strong: rgba(255, 255, 255, .075);
   --glass-border: rgba(255, 255, 255, .125);
   --glass-hair: rgba(255, 255, 255, .09);
-  --glass-blur: saturate(150%) blur(14px);
+  --glass-blur: saturate(160%) blur(18px);
   --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, .55),
     inset 0 1px 0 rgba(255, 255, 255, .07);
   --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
@@ -155,11 +155,11 @@
   --track-line-soft: rgba(234, 88, 12, .18);
 
   /* vidro no claro: branco leitoso com hairline escura e sombra suave */
-  --glass: rgba(255, 255, 255, .78);
-  --glass-strong: rgba(15, 23, 42, .06);
+  --glass: rgba(255, 255, 255, .68);
+  --glass-strong: rgba(15, 23, 42, .05);
   --glass-border: rgba(15, 23, 42, .12);
   --glass-hair: rgba(15, 23, 42, .09);
-  --glass-blur: saturate(130%) blur(14px);
+  --glass-blur: saturate(140%) blur(18px);
   --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, .18),
     inset 0 1px 0 rgba(255, 255, 255, .7);
   --shadow-lift: 0 16px 38px -14px rgba(15, 23, 42, .26),
@@ -308,6 +308,11 @@ body {
     gap: .5rem;
     margin: 0 -1rem;
     padding: .5rem 1rem;
+    /* barra em vidro fosco: o que passa por baixo (pista) desfoca atrás dela */
+    background: var(--glass);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-hair);
   }
   @media (min-width: 640px) {
     .topbar {
