@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { C, setTheme, savedThemeIsLight } from "./theme.js";
-import { api, SUPABASE_ENABLED, sbUser, sbSignOut, onSbAuthChange } from "./lib/api.js";
+import { api, SUPABASE_ENABLED, sbUser, sbSignOut, onSbAuthChange, sbHandleAuthCallback } from "./lib/api.js";
 import { collectAllData, exportJson, exportCsvs } from "./lib/export.js";
 import { importCsvFile } from "./lib/importCsv.js";
 import LoginScreen from "./components/LoginScreen.jsx";
@@ -42,6 +42,7 @@ export default function App() {
   const [lightTheme, setLightTheme] = useState(savedThemeIsLight());
   const [mode, setMode] = useState("local");
   const [user, setUser] = useState(SUPABASE_ENABLED ? undefined : null);
+  const [recovery, setRecovery] = useState(false);
   const [meals, setMeals] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -57,11 +58,17 @@ export default function App() {
 
   useEffect(() => {
     if (!SUPABASE_ENABLED) return;
+    // link de email (reset de password) chega com ?code= ou #access_token=...&type=recovery
+    sbHandleAuthCallback();
     sbUser().then((u) => {
       setUser(u);
       if (u) api.migrateLocalToSupabase();
     });
-    return onSbAuthChange(setUser);
+    return onSbAuthChange((u, ev) => {
+      setUser(u);
+      if (ev === "PASSWORD_RECOVERY") setRecovery(true);
+      if (u) api.migrateLocalToSupabase();
+    });
   }, []);
 
   useEffect(() => {
@@ -79,6 +86,9 @@ export default function App() {
       </div>
     );
   }
+
+  if (SUPABASE_ENABLED && recovery)
+    return <LoginScreen recovery onRecoveryDone={() => setRecovery(false)} />;
 
   if (SUPABASE_ENABLED && !user) return <LoginScreen />;
 

@@ -1,27 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card } from "./ui.jsx";
 import { C } from "../theme.js";
-import { sbSignIn, sbSignOut, sbHandleRecoveryHash, sbUpdatePassword } from "../lib/api.js";
+import { sbSignIn, sbSignOut, sbUpdatePassword } from "../lib/api.js";
 
 /* sitekey pública do hCaptcha (VITE_HCAPTCHA_SITEKEY) — se não estiver definida,
    o login funciona sem captcha (o projeto pode não ter Captcha protection ativo) */
 const HC_SITEKEY = import.meta.env.VITE_HCAPTCHA_SITEKEY || "";
 
-export default function LoginScreen() {
+export default function LoginScreen({ recovery: recoveryProp = false, onRecoveryDone }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [info, setInfo] = useState(null);
-  const [recovery, setRecovery] = useState(false);
+  const [recovery, setRecovery] = useState(recoveryProp);
   const [newPw, setNewPw] = useState("");
   const widgetRef = useRef(null);
 
-  /* link de "reset password" do Supabase chega com type=recovery no hash */
+  /* o App deteta o callback de recovery (?code= / #access_token) e passa a prop */
   useEffect(() => {
-    sbHandleRecoveryHash().then((ok) => {
-      if (ok) setRecovery(true);
-    });
-  }, []);
+    setRecovery(recoveryProp);
+  }, [recoveryProp]);
 
   /* carrega o script do hCaptcha uma vez (só quando há sitekey) */
   useEffect(() => {
@@ -64,6 +62,7 @@ export default function LoginScreen() {
     }
     await sbSignOut();
     setRecovery(false);
+    onRecoveryDone?.();
     setInfo("password alterada — entra com a nova password");
   };
 

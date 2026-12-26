@@ -101,20 +101,32 @@ export async function sbSignOut() {
   if (sb) await sb.auth.signOut();
 }
 
-/* fluxo "esqueci a password": o email do Supabase abre o site com
-   #access_token=...&type=recovery no hash. Como usamos detectSessionInUrl:false,
-   tratamos aqui: setSession manual e limpa o hash (tokens não ficam no URL). */
-export async function sbHandleRecoveryHash() {
-  if (typeof window === "undefined") return false;
-  const h = new URLSearchParams(window.location.hash.slice(1));
-  if (h.get("type") !== "recovery" || !h.get("access_token")) return false;
+/* callback de auth do email (reset de password etc.): o link do Supabase chega
+   ao site de duas formas — fluxo PKCE com ?code= na query, ou fluxo implícito
+   com #access_token=...&type=recovery no hash. Como usamos detectSessionInUrl:false,
+   tratamos aqui manualmente e limpamos o URL (tokens não ficam no histórico). */
+export async function sbHandleAuthCallback() {
+  if (typeof window === "undefined") return null;
   const sb = supabase();
-  const { error } = await sb.auth.setSession({
-    access_token: h.get("access_token"),
-    refresh_token: h.get("refresh_token") || "",
-  });
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  return !error;
+  if (!sb) return null;
+  const q = new URLSearchParams(window.location.search);
+  const code = q.get("code");
+  if (code) {
+    const { error } = await sb.auth.exchangeCodeForSession(code);
+    window.history.replaceState(null, "", window.location.pathname);
+    // o evento PASSWORD_RECOVERY chega via onSbAuthChange
+    return error ? null : "code";
+  }
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  if (h.get("type") === "recovery" && h.get("access_token")) {
+    const { error } = await sb.auth.setSession({
+      access_token: h.get("access_token"),
+      refresh_token: h.get("refresh_token") || "",
+    });
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    return error ? null : "recovery";
+  }
+  return null;
 }
 
 export async function sbUpdatePassword(password) {
@@ -133,8 +145,8 @@ export async function sbUser() {
 export function onSbAuthChange(cb) {
   const sb = supabase();
   if (!sb) return () => {};
-  const { data } = sb.auth.onAuthStateChange((_event, session) =>
-    cb(session ? session.user : null),
+  const { data } = sb.auth.onAuthStateChange((event, session) =>
+    cb(session ? session.user : null, event),
   );
   return () => data.subscription.unsubscribe();
 }
