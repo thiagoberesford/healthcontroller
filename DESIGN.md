@@ -1007,4 +1007,7 @@ prova (id fixo `'target'`).
   prova futura mais próxima (se não houver futura, a última passada); botão
   "+ prova" abre o form (nome/data/km); lista de todas as provas abaixo com
   indicador da ativa (ponto teal) e "remover" por prova.
-- Verificado em screenshot mock (3 provas) + build; commit 913f165, deploy success.
+- Update (2026-12-26): é possível **escolher qual prova o contador mostra** — clicar numa
+  prova da lista seleciona-a (ponto teal cheio); clicar outra vez volta à automática
+  (futura mais próxima, marcada com "· automática" e ponto vazado). Verificado com
+  clique simulado em headless. Commit 913f165, deploy success.

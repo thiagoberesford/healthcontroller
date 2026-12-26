@@ -71,6 +71,7 @@ export function RaceCountdownCard({ refreshKey }) {
   const [form, setForm] = useState({ name: "", date: "", km: "" });
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -91,9 +92,10 @@ export function RaceCountdownCard({ refreshKey }) {
   }, [refreshKey]);
 
   const today = dateKey(new Date());
-  const active =
+  const auto =
     (targets || []).find((t) => t.race_date >= today) ||
     (targets && targets.length ? targets[targets.length - 1] : null);
+  const active = (targets || []).find((t) => t.id === selectedId) || auto;
   const days = active
     ? Math.round((new Date(`${active.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000)
     : null;
@@ -273,12 +275,19 @@ export function RaceCountdownCard({ refreshKey }) {
               (new Date(`${t.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000,
             );
             const isActive = active && t.id === active.id;
+            const isAuto = auto && t.id === auto.id;
             return (
-              <li key={t.id} className="flex items-center gap-2 text-xs">
+              <li
+                key={t.id}
+                onClick={() => setSelectedId(t.id === selectedId ? null : t.id)}
+                title={t.id === selectedId ? "clique para voltar à prova automática" : "clique para ver esta prova no contador"}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs hover:bg-[var(--glass-strong)]"
+              >
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{
-                    background: isActive ? C.teal : C.muted,
+                    background: isActive ? C.teal : "transparent",
+                    border: `1.5px solid ${isActive ? C.teal : isAuto ? C.muted : C.hair}`,
                     boxShadow: isActive ? `0 0 6px ${C.glowTeal}` : undefined,
                   }}
                 />
@@ -287,10 +296,14 @@ export function RaceCountdownCard({ refreshKey }) {
                   <span style={{ color: C.muted }}>
                     {fmtDate(t.race_date)} · {num(t.distance_km)} km
                     {d > 0 ? ` · em ${d} dias` : d === 0 ? " · hoje" : ` · há ${-d} dias`}
+                    {isAuto ? " · automática" : ""}
                   </span>
                 </span>
                 <button
-                  onClick={() => remove(t.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    remove(t.id);
+                  }}
                   className="shrink-0 rounded px-1.5 py-0.5 font-semibold"
                   style={{ color: C.red }}
                 >
@@ -300,6 +313,11 @@ export function RaceCountdownCard({ refreshKey }) {
             );
           })}
         </ul>
+      )}
+      {targets.length > 1 && (
+        <p className="mt-1.5 px-1.5 text-[10px]" style={{ color: C.muted }}>
+          clique numa prova para a ver no contador; a automática é a futura mais próxima
+        </p>
       )}
     </Card>
   );
