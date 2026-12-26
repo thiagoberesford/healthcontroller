@@ -55,7 +55,7 @@ function CardTitle({ children, aside }) {
   return <SectionHead title={children} aside={aside} />;
 }
 
-/* ---- prova-alvo: countdown + timeline + predições ---- */
+/* ---- provas-alvo: countdown + timeline + previsões (várias provas) ---- */
 
 const RACE_DISTANCES = [
   { key: "pred_5k", label: "5 km", km: 5 },
@@ -65,23 +65,23 @@ const RACE_DISTANCES = [
 ];
 
 export function RaceCountdownCard({ refreshKey }) {
-  const [target, setTarget] = useState(undefined);
+  const [targets, setTargets] = useState(undefined);
   const [planned, setPlanned] = useState([]);
   const [load, setLoad] = useState(null);
   const [form, setForm] = useState({ name: "", date: "", km: "" });
-  const [editing, setEditing] = useState(false);
+  const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
     const today = dateKey(new Date());
     Promise.all([
-      api.getRaceTarget(),
+      api.listRaceTargets(),
       api.listPlannedWorkouts(),
       api.listTrainingLoad(today, today),
-    ]).then(([t, pw, tl]) => {
+    ]).then(([ts, pw, tl]) => {
       if (!alive) return;
-      setTarget(t || null);
+      setTargets(ts || []);
       setPlanned(pw || []);
       setLoad((tl && tl[0]) || null);
     });
@@ -91,8 +91,11 @@ export function RaceCountdownCard({ refreshKey }) {
   }, [refreshKey]);
 
   const today = dateKey(new Date());
-  const days = target
-    ? Math.round((new Date(`${target.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000)
+  const active =
+    (targets || []).find((t) => t.race_date >= today) ||
+    (targets && targets.length ? targets[targets.length - 1] : null);
+  const days = active
+    ? Math.round((new Date(`${active.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000)
     : null;
 
   const kmValue = parseFloat(String(form.km).replace(",", "."));
@@ -102,26 +105,27 @@ export function RaceCountdownCard({ refreshKey }) {
   const save = async () => {
     if (!canSave) return;
     setBusy(true);
-    const row = await api.setRaceTarget({
+    const row = await api.addRaceTarget({
       name: form.name,
       raceDate: form.date,
       distanceKm: kmValue,
     });
     setBusy(false);
     if (row) {
-      setTarget(row);
-      setEditing(false);
+      setTargets((ts) =>
+        [...(ts || []), row].sort((a, b) => (a.race_date < b.race_date ? -1 : 1)),
+      );
+      setShowForm(false);
       setForm({ name: "", date: "", km: "" });
     }
   };
 
-  const clear = async () => {
-    if (!(await api.clearRaceTarget())) return;
-    setTarget(null);
-    setEditing(false);
+  const remove = async (id) => {
+    if (!(await api.deleteRaceTarget(id))) return;
+    setTargets((ts) => (ts || []).filter((t) => t.id !== id));
   };
 
-  if (target === undefined) {
+  if (targets === undefined) {
     return (
       <Card className="p-4">
         <div className="h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
@@ -131,16 +135,35 @@ export function RaceCountdownCard({ refreshKey }) {
 
   const inputStyle = { background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text };
 
-  if (!target || editing) {
-    return (
-      <Card className="p-4">
-        <CardTitle>Prova-alvo</CardTitle>
-        {!target && (
-          <p className="mb-3 text-xs" style={{ color: C.muted }}>
-            Define a prova para ver a contagem decrescente, o plano até lá e as previsões.
-          </p>
-        )}
-        <div className="grid gap-2 sm:grid-cols-2">
+  const untilRace = active
+    ? planned.filter((p) => p.date > today && p.date <= active.race_date)
+    : [];
+  const nearest = active
+    ? RACE_DISTANCES.reduce((best, r) =>
+        Math.abs(r.km - active.distance_km) < Math.abs(best.km - active.distance_km) ? r : best,
+      RACE_DISTANCES[0],
+    )
+    : null;
+  const predicted = nearest ? load?.[nearest.key] : null;
+
+  return (
+    <Card className="p-4">
+      <CardTitle
+        aside={
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="rounded-lg px-2.5 py-1 text-xs font-semibold"
+            style={{ background: C.glassStrong, color: C.muted, border: `1px solid ${C.hair}` }}
+          >
+            {showForm ? "fechar" : "+ prova"}
+          </button>
+        }
+      >
+        Provas-alvo
+      </CardTitle>
+
+      {showForm && (
+        <div className="mb-3 grid gap-2 sm:grid-cols-2">
           <input
             className="rounded-lg px-2.5 py-1.5 text-base sm:text-xs"
             placeholder="Nome (ex.: Berlim)"
@@ -172,104 +195,112 @@ export function RaceCountdownCard({ refreshKey }) {
             >
               guardar
             </button>
-            {target && (
-              <>
+            <button
+              onClick={() => setShowForm(false)}
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+              style={{ background: C.glassStrong, color: C.muted, border: `1px solid ${C.hair}` }}
+            >
+              cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!active && !showForm && (
+        <p className="text-xs" style={{ color: C.muted }}>
+          Define a primeira prova para ver a contagem decrescente, o plano até lá e as previsões.
+        </p>
+      )}
+
+      {active && (
+        <>
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <span
+              className="numeral"
+              style={{
+                fontSize: 30,
+                lineHeight: 1,
+                color: days != null && days <= 14 ? C.orange : C.pink,
+                filter: `drop-shadow(0 0 12px ${days != null && days <= 14 ? C.glowOrange : C.glowPink})`,
+              }}
+            >
+              {Math.max(0, days)}
+            </span>
+            <span className="text-[12px]" style={{ color: C.muted }}>
+              {days === 1 ? "dia para" : "dias para"}{" "}
+              <b style={{ color: C.text }}>{active.name}</b>
+            </span>
+          </div>
+          <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
+            {fmtDate(active.race_date)} · {num(active.distance_km)} km
+            {predicted ? ` · previsão ${fmtRecord(predicted)}` : ""}
+          </p>
+
+          {/* timeline horizontal: dias até à prova, um ponto por treino planeado */}
+          <RaceTimeline days={days} workouts={untilRace} />
+
+          <div className="mt-4 grid grid-cols-4 gap-2">
+            {RACE_DISTANCES.map((r) => {
+              const v = load?.[r.key];
+              const isTarget = nearest && r.key === nearest.key;
+              return (
+                <div key={r.key}>
+                  <p className="text-xs" style={{ color: C.muted }}>{r.label}</p>
+                  <p
+                    className={isTarget ? "text-base font-bold" : "text-base"}
+                    style={{
+                      color: isTarget ? C.cyan : C.text,
+                      fontVariantNumeric: "tabular-nums",
+                      filter: isTarget ? `drop-shadow(0 0 8px ${C.glowCyan})` : undefined,
+                    }}
+                  >
+                    {fmtRecord(v)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
+            Riegel a partir dos PRs, ajustado pelo VO₂máx atual
+          </p>
+        </>
+      )}
+
+      {targets.length > 0 && (
+        <ul className="mt-3 space-y-1">
+          {targets.map((t) => {
+            const d = Math.round(
+              (new Date(`${t.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000,
+            );
+            const isActive = active && t.id === active.id;
+            return (
+              <li key={t.id} className="flex items-center gap-2 text-xs">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{
+                    background: isActive ? C.teal : C.muted,
+                    boxShadow: isActive ? `0 0 6px ${C.glowTeal}` : undefined,
+                  }}
+                />
+                <span className="min-w-0 flex-1 truncate">
+                  <b style={{ color: C.text }}>{t.name}</b>{" "}
+                  <span style={{ color: C.muted }}>
+                    {fmtDate(t.race_date)} · {num(t.distance_km)} km
+                    {d > 0 ? ` · em ${d} dias` : d === 0 ? " · hoje" : ` · há ${-d} dias`}
+                  </span>
+                </span>
                 <button
-                  onClick={() => setEditing(false)}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold"
-                  style={{ background: C.glassStrong, color: C.muted, border: `1px solid ${C.hair}` }}
-                >
-                  cancelar
-                </button>
-                <button
-                  onClick={clear}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+                  onClick={() => remove(t.id)}
+                  className="shrink-0 rounded px-1.5 py-0.5 font-semibold"
                   style={{ color: C.red }}
                 >
                   remover
                 </button>
-              </>
-            )}
-          </div>
-        </div>
-      </Card>
-    );
-  }
-
-  const untilRace = planned.filter((p) => p.date > today && p.date <= target.race_date);
-  const nearest = RACE_DISTANCES.reduce((best, r) =>
-    Math.abs(r.km - target.distance_km) < Math.abs(best.km - target.distance_km) ? r : best,
-  RACE_DISTANCES[0]);
-  const predicted = load?.[nearest.key];
-
-  return (
-    <Card className="p-4">
-      <CardTitle
-        aside={
-          <button
-            onClick={() => {
-              setEditing(true);
-              setForm({ name: target.name, date: target.race_date, km: String(target.distance_km) });
-            }}
-            className="rounded-lg px-2.5 py-1 text-xs font-semibold"
-            style={{ background: C.glassStrong, color: C.muted, border: `1px solid ${C.hair}` }}
-          >
-            alterar
-          </button>
-        }
-      >
-        Prova-alvo
-      </CardTitle>
-
-      <div className="flex flex-wrap items-baseline gap-x-1.5">
-        <span
-          className="numeral"
-          style={{
-            fontSize: 30,
-            lineHeight: 1,
-            color: days != null && days <= 14 ? C.orange : C.pink,
-            filter: `drop-shadow(0 0 12px ${days != null && days <= 14 ? C.glowOrange : C.glowPink})`,
-          }}
-        >
-          {Math.max(0, days)}
-        </span>
-        <span className="text-[12px]" style={{ color: C.muted }}>
-          {days === 1 ? "dia para" : "dias para"}{" "}
-          <b style={{ color: C.text }}>{target.name}</b>
-        </span>
-      </div>
-      <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
-        {fmtDate(target.race_date)} · {num(target.distance_km)} km
-        {predicted ? ` · previsão ${fmtRecord(predicted)}` : ""}
-      </p>
-
-      {/* timeline horizontal: dias até à prova, um ponto por treino planeado */}
-      <RaceTimeline days={days} workouts={untilRace} />
-
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        {RACE_DISTANCES.map((r) => {
-          const v = load?.[r.key];
-          const isTarget = r.key === nearest.key;
-          return (
-            <div key={r.key}>
-              <p className="text-xs" style={{ color: C.muted }}>{r.label}</p>
-              <p
-                className={isTarget ? "text-base font-bold" : "text-base"}
-                style={{
-                  color: isTarget ? C.cyan : C.text,
-                  fontVariantNumeric: "tabular-nums",
-                  filter: isTarget ? `drop-shadow(0 0 8px ${C.glowCyan})` : undefined,
-                }}
-              >
-                {fmtRecord(v)}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
-        Riegel a partir dos PRs, ajustado pelo VO₂máx atual
-      </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Card>
   );
 }

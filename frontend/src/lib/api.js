@@ -965,39 +965,30 @@ export const api = {
     return true;
   },
 
-  /* Prova-alvo (countdown na Visão geral): uma linha, id fixo 'target'. */
-  async getRaceTarget() {
+  /* Provas-alvo (várias, ordenadas por data): countdown usa a próxima. */
+  async listRaceTargets() {
     const sb = supabase();
-    if (!sb) return null;
+    if (!sb) return [];
     try {
       const { data, error } = await sb
         .from("race_targets")
-        .select("id,name,race_date,distance_km")
-        .eq("id", "target")
-        .maybeSingle();
-      if (error) return null;
-      return data || null;
+        .select("id,name,race_date,distance_km,created_at")
+        .order("race_date", { ascending: true });
+      if (error) return [];
+      return data || [];
     } catch (e) {
-      return null;
+      return [];
     }
   },
 
-  async setRaceTarget({ name, raceDate, distanceKm }) {
+  async addRaceTarget({ name, raceDate, distanceKm }) {
     const sb = supabase();
     if (!sb || !name?.trim() || !raceDate) return null;
     try {
       const { data, error } = await sb
         .from("race_targets")
-        .upsert(
-          {
-            id: "target",
-            name: name.trim(),
-            race_date: raceDate,
-            distance_km: distanceKm,
-          },
-          { onConflict: "id" },
-        )
-        .select()
+        .insert({ name: name.trim(), race_date: raceDate, distance_km: distanceKm })
+        .select("id,name,race_date,distance_km")
         .single();
       if (error) return null;
       return data;
@@ -1006,11 +997,11 @@ export const api = {
     }
   },
 
-  async clearRaceTarget() {
+  async deleteRaceTarget(id) {
     const sb = supabase();
-    if (!sb) return false;
+    if (!sb || !id) return false;
     try {
-      const { error } = await sb.from("race_targets").delete().eq("id", "target");
+      const { error } = await sb.from("race_targets").delete().eq("id", id);
       return !error;
     } catch (e) {
       return false;

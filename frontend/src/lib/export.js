@@ -10,7 +10,7 @@ const todayIso = () => {
 
 export async function collectAllData() {
   const end = todayIso();
-  const [daily, activities, meals, body, hydration, trainingLoad, planned, goals, checkins, race] =
+  const [daily, activities, meals, body, hydration, trainingLoad, planned, goals, checkins, races] =
     await Promise.all([
       api.listGarminDaily(RANGE_START, end),
       api.listGarminActivities(RANGE_START, end),
@@ -21,7 +21,7 @@ export async function collectAllData() {
       api.listPlannedWorkouts(),
       api.getNutritionGoals(),
       api.listCheckins(RANGE_START, end),
-      api.getRaceTarget(),
+      api.listRaceTargets(),
     ]);
   return {
     exportado_em: new Date().toISOString(),
@@ -34,7 +34,7 @@ export async function collectAllData() {
     planned_workouts: planned,
     nutrition_goals: goals,
     checkins,
-    race_target: race,
+    race_targets: races,
   };
 }
 
