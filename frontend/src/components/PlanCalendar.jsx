@@ -34,9 +34,9 @@ function SessionPill({ workout, done, late }) {
   const mins = workout.data?.time_min;
   return (
     <div
-      className="flex items-center gap-1 rounded-[5px] px-1.5"
+      className="flex items-center gap-1.5 rounded-[6px] px-2"
       style={{
-        height: 22,
+        height: 24,
         background: bg,
         color,
         border: `1px solid ${done ? color : "transparent"}`,
@@ -217,31 +217,31 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         {/* ---- grelha de sessões: estica até à altura da linha (rail) ---- */}
         <div className="flex min-w-0 flex-col">
           <div className="flex-1 overflow-x-auto pb-1">
-            <div className="grid h-full min-w-[740px] grid-cols-6 items-stretch gap-1.5">
+            <div className="grid h-full min-w-[780px] grid-cols-6 items-stretch gap-2.5">
               {model.weeks.map((w) => {
                 const count = w.days.reduce((n, d) => n + (model.byDate.get(d)?.length || 0), 0);
                 return (
-                  <div key={w.from} className="well flex h-full flex-col p-1.5">
+                  <div key={w.from} className="well flex h-full flex-col p-2">
                     <div className="flex items-baseline justify-between gap-1">
                       <Micro className="whitespace-nowrap">{dayMonth(w.from)} – {dayMonth(w.to)}</Micro>
                       <span className="text-[11px]" style={{ color: C.muted }}>
                         {count || "—"}
                       </span>
                     </div>
-                    <div className="mt-1.5 flex-1 space-y-1">
+                    <div className="mt-2 flex-1 space-y-1.5">
                       {w.days.map((d) => {
                         const sessions = model.byDate.get(d) || [];
                         const isToday = d === today;
                         return (
                           <div
                             key={d}
-                            className="rounded-[5px] px-1"
+                            className="rounded-[6px] px-1.5"
                             style={{
                               border: `1px solid ${isToday ? C.teal : "transparent"}`,
                               background: isToday ? C.tealSoft : "transparent",
                             }}
                           >
-                            <div className="flex h-[16px] items-center justify-between gap-1">
+                            <div className="flex h-[18px] items-center justify-between gap-1">
                               <span
                                 className="text-[10px] font-semibold uppercase"
                                 style={{ color: isToday ? C.teal : C.muted, letterSpacing: ".04em" }}
@@ -256,9 +256,9 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                               </span>
                             </div>
                             {sessions.length === 0 ? (
-                              <div className="mb-1 mt-1 h-[3px] rounded-full" style={{ background: C.hair }} />
+                              <div className="mb-1.5 mt-1.5 h-[3px] rounded-full" style={{ background: C.hair }} />
                             ) : (
-                              <div className="mb-1 mt-1 space-y-1">
+                              <div className="mb-1.5 mt-1.5 space-y-1.5">
                                 {sessions.map((p) => (
                                   <SessionPill
                                     key={p.id}
@@ -364,7 +364,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
       {/* ---- faixa dos próximos 7 dias ---- */}
       <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
         <SectionHead title="Próximos 7 dias" />
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {next7.map(({ date, sessions }) => {
             const isToday = date === today;
             const first = sessions[0];
@@ -372,7 +372,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             return (
               <div
                 key={date}
-                className="well p-1.5"
+                className="well p-2"
                 style={{
                   border: `1px solid ${isToday ? C.teal : "transparent"}`,
                   background: isToday ? C.tealSoft : C.glassStrong,
@@ -384,10 +384,10 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                   </span>
                   <span className="text-[10px]" style={{ color: C.muted }}>{date.slice(8, 10)}</span>
                 </div>
-                <p className="mt-1 truncate text-[11px] font-semibold" style={{ color: meta ? solid(meta.ink) : C.muted }}>
+                <p className="mt-1.5 truncate text-[11px] font-semibold" style={{ color: meta ? solid(meta.ink) : C.muted }}>
                   {first ? PLAN_TYPES[planType(first)].label : "—"}
                 </p>
-                <div className="mt-1 h-[3px] rounded-full" style={{ background: meta ? solid(meta.soft) : C.hair }} />
+                <div className="mt-1.5 h-[3px] rounded-full" style={{ background: meta ? solid(meta.soft) : C.hair }} />
               </div>
             );
           })}

@@ -149,10 +149,10 @@
   --focus: #0b63c5;
   --overlay: rgba(20, 28, 40, .35);
   --grid-line: rgba(15, 23, 42, .08);
-  --track: rgba(15, 23, 42, .06);
-  --track-bg: rgba(234, 88, 12, .03);
-  --track-line: rgba(234, 88, 12, .12);
-  --track-line-soft: rgba(234, 88, 12, .06);
+  --track: rgba(15, 23, 42, .07);
+  --track-bg: rgba(234, 88, 12, .085);
+  --track-line: rgba(234, 88, 12, .34);
+  --track-line-soft: rgba(234, 88, 12, .18);
 
   /* vidro no claro: branco leitoso com hairline escura e sombra suave */
   --glass: rgba(255, 255, 255, .78);
