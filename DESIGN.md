@@ -938,3 +938,14 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   .06→.18, `--track-bg` .03→.085 — a pista laranja deixava de se ver sobre branco.
 - Verificado em screenshots dark + light (harness com mock): calendário espaçado
   nos dois temas e pista laranja visível no claro. Cores só via CSS vars.
+
+## 36. Calendário estilo "board" (2026-12-26)
+
+- `SessionPill` passou de pílula 24px single-line (com texto truncado) para
+  **barra full-width em duas linhas**: label (12px semibold, truncate só se
+  inevitável) + linha de meta (minutos ou tipo + check de feito). Feito/a em
+  atraso ganha contorno na cor do tipo/laranja.
+- Células de dia com mais respiro (space-y-2, py-0.5); grelha das semanas com
+  gap 2.5. Hoje continua com contorno teal. Legenda e rail laterais mantidas.
+- Verificado em screenshots dark + light no harness (mock): lê-se como board de
+  colunas com barras coloridas, sem truncamento. Commit d6d0ba9, deploy success.
