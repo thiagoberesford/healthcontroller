@@ -1003,7 +1003,7 @@ prova (id fixo `'target'`).
 - **API**: `listRaceTargets()` (ordenado por `race_date`), `addRaceTarget()`,
   `deleteRaceTarget(id)` — substituem `get/set/clearRaceTarget`.
 - **Export**: `race_targets` (array) em vez de `race_target`.
-- **Card "Provas-alvo"** (Hoy/Hoje): countdown + timeline + previsões usam a
+- **Card "Provas-alvo"** (tab "Hoje"): countdown + timeline + previsões usam a
   prova futura mais próxima (se não houver futura, a última passada); botão
   "+ prova" abre o form (nome/data/km); lista de todas as provas abaixo com
   indicador da ativa (ponto teal) e "remover" por prova.
