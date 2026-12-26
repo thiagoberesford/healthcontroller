@@ -950,7 +950,7 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
 - Verificado em screenshots dark + light no harness (mock): lê-se como board de
   colunas com barras coloridas, sem truncamento. Commit d6d0ba9, deploy success.
 
-## 37. Unslop全局 (2026-12-26) — look & feel com mais transparência
+## 37. Unslop global (2026-12-26) — look & feel com mais transparência
 
 - Auditoria (signs.md) sobre todos os tabs dark+light: o principal achado foi o
   vidro demasiado opaco (a pista mal se via através dos painéis) e sparklines
@@ -964,7 +964,7 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   limpas dos kpis do OverviewTab (helper `spark` mantido para o gráfico VO₂).
 - Conteúdo e features intactos; cores só via CSS vars; verificado em
   screenshots dark+light (overview/training). Commit 103902e, deploy success.
-- Dirección (5 linhas): produto = controlador pessoal de saúde/treino; caráter =
+- Direção (5 linhas): produto = controlador pessoal de saúde/treino; caráter =
   exato, calmo, atlético; mundo = pista de atletismo à noite (laranja) atrás de
   vidro; momentos = anel de prontidão/sono e o board do plano; assinatura = o
   avatar a correr na pista atrás do vidro.
