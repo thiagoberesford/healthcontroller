@@ -59,7 +59,10 @@ export default function App() {
   useEffect(() => {
     if (!SUPABASE_ENABLED) return;
     // link de email (reset de password) chega com ?code= ou #access_token=...&type=recovery
-    sbHandleAuthCallback();
+    // (no fluxo de hash o setSession manual devolve "recovery"; no PKCE o evento PASSWORD_RECOVERY trata)
+    sbHandleAuthCallback().then((mode) => {
+      if (mode === "recovery") setRecovery(true);
+    });
     sbUser().then((u) => {
       setUser(u);
       if (u) api.migrateLocalToSupabase();
