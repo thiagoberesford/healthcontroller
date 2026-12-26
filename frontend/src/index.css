@@ -7,14 +7,14 @@
    blur por cima do fundo, acentos vívidos como tokens semânticos.
    REGRA DURA: nenhum literal de cor fora destes dois blocos :root. */
 :root {
-  /* base cinza/preto (dark por defeito, não demasiado escuro) — a pista
-     laranja no fundo dá a cor; os cartões de vidro assentam por cima */
-  --bg: #07080b;
-  --card: #0f1014;
-  --card2: #14151b;
-  --border: #1e2026;
-  --text: #eceff4;
-  --muted: #9aa3b2;
+  /* base azul-marinho escuro (tema default) — a pista laranja no fundo dá
+     a cor; os cartões de vidro assentam por cima */
+  --bg: #081226;
+  --card: #0e1c38;
+  --card2: #14264a;
+  --border: #22355e;
+  --text: #eaf0fb;
+  --muted: #8fa3c8;
 
   /* acentos vívidos (reel): ciano/elétrico, teal, sky, azul, verde, laranja,
      roxo, rosa, vermelho */
@@ -27,7 +27,7 @@
   --purple: #a78bfa;
   --pink: #f472b6;
   --red: #f87171;
-  --accent-ink: #071018;
+  --accent-ink: #06101f;
 
   /* tints de estado (chips, pills de sessão) */
   --cyan-soft: rgba(34, 211, 238, .14);
@@ -63,7 +63,7 @@
   --red-ink: #f87171;
 
   --focus: #7dd3fc;
-  --overlay: rgba(8, 9, 12, .74);
+  --overlay: rgba(5, 11, 28, .78);
   /* linha de grelha dos gráficos e poço das barras de progresso */
   --grid-line: rgba(148, 163, 184, .1);
   --track: rgba(255, 255, 255, .06);
@@ -74,17 +74,17 @@
 
   /* camada de vidro: translúcido sobre o fundo azul com halos, blur 18px,
      hairline clara, radius grande, sombra suave */
-  --glass: rgba(255, 255, 255, .045);
-  --glass-strong: rgba(255, 255, 255, .075);
-  --glass-border: rgba(255, 255, 255, .125);
-  --glass-hair: rgba(255, 255, 255, .09);
+  --glass: rgba(140, 170, 255, .05);
+  --glass-strong: rgba(140, 170, 255, .09);
+  --glass-border: rgba(140, 170, 255, .15);
+  --glass-hair: rgba(140, 170, 255, .1);
   --glass-blur: saturate(160%) blur(18px);
-  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, .55),
-    inset 0 1px 0 rgba(255, 255, 255, .07);
-  --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .68),
-    inset 0 1px 0 rgba(255, 255, 255, .1);
+  --shadow-card: 0 12px 32px -12px rgba(2, 6, 20, .6),
+    inset 0 1px 0 rgba(190, 210, 255, .07);
+  --shadow-lift: 0 18px 44px -14px rgba(2, 6, 20, .7),
+    inset 0 1px 0 rgba(190, 210, 255, .1);
   /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
-  --pop: rgba(10, 11, 14, .92);
+  --pop: rgba(8, 16, 36, .92);
   /* halos do fundo (usados uma vez, no layer fixo do body) */
   --glow-a: rgba(34, 211, 238, .17);
   --glow-b: rgba(59, 130, 246, .15);
@@ -308,11 +308,7 @@ body {
     gap: .5rem;
     margin: 0 -1rem;
     padding: .5rem 1rem;
-    /* barra em vidro fosco: o que passa por baixo (pista) desfoca atrás dela */
-    background: var(--glass);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border-bottom: 1px solid var(--glass-hair);
+    /* sem caixa de fundo: as pills flutuam sobre a pista */
   }
   @media (min-width: 640px) {
     .topbar {

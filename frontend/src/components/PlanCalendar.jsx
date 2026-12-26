@@ -6,7 +6,7 @@ import { Card, Chip, Micro, ProgressTrack, SectionHead } from "./ui.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
 import { PLAN_TYPES, planType, planTypeMeta } from "../lib/planTypes.js";
 
-/* Calendário do plano: colunas = semanas, linhas = dias, pílulas = sessões
+/* Calendário do plano: semanas em linhas num corpo único, dias em células, barras = sessões
    planeadas (cor por tipo). Espelha a grelha de sessões do painel de treino:
    lê-se o plano como um mapa, não como uma lista. */
 
@@ -218,80 +218,80 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         />
       </div>
 
-      <div className="mt-3 grid gap-2.5 xl:relative xl:grid-cols-[minmax(0,1fr)_188px]">
-        {/* ---- grelha de sessões: estica até à altura da linha (rail) ---- */}
-        <div className="flex min-w-0 flex-col">
-          <div className="flex-1 overflow-x-auto pb-1">
-            <div className="grid h-full min-w-[780px] grid-cols-6 items-stretch gap-2.5">
-              {model.weeks.map((w) => {
-                const count = w.days.reduce((n, d) => n + (model.byDate.get(d)?.length || 0), 0);
-                return (
-                  <div key={w.from} className="well flex h-full flex-col p-2">
-                    <div className="flex items-baseline justify-between gap-1">
-                      <Micro className="whitespace-nowrap">{dayMonth(w.from)} – {dayMonth(w.to)}</Micro>
-                      <span className="text-[11px]" style={{ color: C.muted }}>
-                        {count || "—"}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex-1 space-y-2">
-                      {w.days.map((d) => {
-                        const sessions = model.byDate.get(d) || [];
-                        const isToday = d === today;
-                        return (
-                          <div
-                            key={d}
-                            className="rounded-[6px] px-1.5 py-0.5"
+      <div className="mt-3 flex flex-col gap-3">
+        {/* ---- semanas em linhas, corpo único: label da semana + 7 dias ---- */}
+        <div className="overflow-x-auto pb-1">
+          <div className="flex min-w-[720px] flex-col gap-2">
+            <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] gap-1.5">
+              <div />
+              {WEEKDAYS.map((wd) => (
+                <Micro key={wd} className="px-1.5">{wd}</Micro>
+              ))}
+            </div>
+            {model.weeks.map((w) => {
+              const count = w.days.reduce((n, d) => n + (model.byDate.get(d)?.length || 0), 0);
+              return (
+                <div
+                  key={w.from}
+                  className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] items-stretch gap-1.5"
+                >
+                  <div className="flex flex-col justify-center px-1">
+                    <span className="text-[11px] font-semibold" style={{ color: C.text }}>
+                      {dayMonth(w.from)}
+                    </span>
+                    <span className="text-[10px]" style={{ color: C.muted }}>
+                      {count ? `${count} ${count === 1 ? "sessão" : "sessões"}` : "—"}
+                    </span>
+                  </div>
+                  {w.days.map((d) => {
+                    const sessions = model.byDate.get(d) || [];
+                    const isToday = d === today;
+                    return (
+                      <div
+                        key={d}
+                        className="well p-1.5"
+                        style={{
+                          border: `1px solid ${isToday ? C.teal : "transparent"}`,
+                          background: isToday ? C.tealSoft : undefined,
+                        }}
+                      >
+                        <div className="flex items-baseline justify-between">
+                          <span
+                            className="text-[11px] font-semibold"
                             style={{
-                              border: `1px solid ${isToday ? C.teal : "transparent"}`,
-                              background: isToday ? C.tealSoft : "transparent",
+                              color: isToday ? C.teal : C.muted,
+                              fontVariantNumeric: "tabular-nums",
                             }}
                           >
-                            <div className="flex h-[18px] items-center justify-between gap-1">
-                              <span
-                                className="text-[10px] font-semibold uppercase"
-                                style={{ color: isToday ? C.teal : C.muted, letterSpacing: ".04em" }}
-                              >
-                                {WEEKDAYS[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]}
-                              </span>
-                              <span
-                                className="text-[10px]"
-                                style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}
-                              >
-                                {d.slice(8, 10)}
-                              </span>
-                            </div>
-                            {sessions.length === 0 ? (
-                              <div className="mb-1.5 mt-1.5 h-[3px] rounded-full" style={{ background: C.hair }} />
-                            ) : (
-                              <div className="mb-1.5 mt-2 space-y-2">
-                                {sessions.map((p) => (
-                                  <SessionPill
-                                    key={p.id}
-                                    workout={p}
-                                    done={plannedIsDone(p, actIndex)}
-                                    late={p.date < today && !plannedIsDone(p, actIndex)}
-                                  />
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                            {d.slice(8, 10)}
+                          </span>
+                          {sessions.length > 0 && (
+                            <span className="text-[9px]" style={{ color: C.muted }}>
+                              {sessions.length}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 space-y-1.5">
+                          {sessions.map((p) => (
+                            <SessionPill
+                              key={p.id}
+                              workout={p}
+                              done={plannedIsDone(p, actIndex)}
+                              late={p.date < today && !plannedIsDone(p, actIndex)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
-
         </div>
 
-        {/* ---- rail: absolute no track dos 188px — não define a altura da linha,
-               cola à altura exata dos cards da semana (clipa o que exceder) ---- */}
-        <div
-          className="grid gap-2.5 overflow-hidden max-xl:mt-2.5 xl:absolute xl:inset-y-0 xl:right-0 xl:w-[188px]"
-          style={{ gridTemplateRows: suggestion ? "auto minmax(0,1fr) auto" : "auto minmax(0,1fr)" }}
-        >
+        {/* ---- rail em 3 colunas abaixo das semanas ---- */}
+        <div className="grid gap-2.5 sm:grid-cols-3">
           <RailPanel
             title="em atraso"
             aside={<span className="numeral" style={{ fontSize: 16 }}>{model.late.length}</span>}
@@ -299,7 +299,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             {model.late.length === 0 ? (
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>nada em atraso</p>
             ) : (
-              <ul className="mt-1.5 min-h-0 flex-1 space-y-1 overflow-hidden">
+              <ul className="mt-1.5 space-y-1">
                 {model.late.slice(0, 6).map((p) => (
                   <li key={p.id} className="flex items-baseline justify-between gap-1">
                     <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
@@ -314,11 +314,11 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             )}
           </RailPanel>
 
-          <RailPanel title="próximo treino" className="flex h-full min-h-0 flex-col">
+          <RailPanel title="próximo treino">
             {upcoming.length === 0 ? (
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>sem treinos futuros</p>
             ) : (
-              <ul className="mt-1.5 flex-1 space-y-1 overflow-hidden">
+              <ul className="mt-1.5 space-y-1">
                 {upcoming.slice(0, 6).map((p) => (
                   <li key={p.id} className="flex items-baseline justify-between gap-1">
                     <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
@@ -334,7 +334,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             )}
           </RailPanel>
 
-          {suggestion && (
+          {suggestion ? (
             <RailPanel title="sugestão do sync">
               <p className="mt-1 text-[11px]" style={{ color: C.text }}>
                 {suggestionName
@@ -344,6 +344,10 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
               <p className="mt-0.5 text-[10px]" style={{ color: C.muted }}>
                 {suggestion.reason || "prontidão baixa hoje"}
               </p>
+            </RailPanel>
+          ) : (
+            <RailPanel title="sugestão do sync">
+              <p className="mt-1 text-[11px]" style={{ color: C.muted }}>sem sugestões de momento</p>
             </RailPanel>
           )}
         </div>

@@ -14,7 +14,7 @@ import TrackBackground from "./components/TrackBackground.jsx";
 import { Chip } from "./components/ui.jsx";
 
 const TABS = [
-  { id: "overview", label: "Visão geral", sub: "prontidão, sono e carga de hoje" },
+  { id: "overview", label: "Hoje", sub: "estatísticas de hoje e da última noite" },
   { id: "training", label: "Treinos", sub: "histórico, plano e análises" },
   { id: "body", label: "Corpo", sub: "composição e balança" },
   { id: "nutrition", label: "Nutrição", sub: "refeições e macros" },
