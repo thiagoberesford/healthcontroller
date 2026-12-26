@@ -919,3 +919,11 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   password" (`sbUpdatePassword` → `updateUser`), faz signOut e volta ao login.
 - Verificado: deploy success, bundle novo com o código de recovery; hash com
   token inválido não mostra o formulário (comportamento correto).
+
+- Update (2026-12-26): o callback de recovery é tratado no App (não no LoginScreen):
+  `sbHandleAuthCallback()` cobre fluxo PKCE (`?code=` → `exchangeCodeForSession`) e
+  hash implícito (`#access_token=...&type=recovery` → `setSession` manual). No fluxo
+  de hash o evento emitido é SIGNED_IN (não PASSWORD_RECOVERY), por isso o App usa
+  o valor de retorno do callback; o evento PASSWORD_RECOVERY cobre o fluxo PKCE.
+  Se recovery ativo, o App renderiza o ecrã "Nova password" mesmo com sessão criada.
+  Testado de ponta a ponta com link real (admin generate_link): o ecrã aparece.
