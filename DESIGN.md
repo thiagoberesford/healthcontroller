@@ -985,3 +985,9 @@ Pedido do utilizador (unslop + impeccable + hallmark, conteúdo/features mantido
   próximo treino / sugestão) passou para 3 colunas abaixo das semanas.
 - Verificado em screenshots dark (navy) + light: nav limpa, "Hoje", calendário
   legível em linhas. Commit 5699784, deploy success. Cores só via CSS vars.
+
+- Update §38 (2026-12-26): no calendário em linhas, cada dia mostra **só a sessão
+  mais recente** (ordenada por data+hora; se houver mais, aparece "+N"), para todas
+  as semanas ficarem com a mesma altura; semanas sem nenhuma sessão marcada são
+  escondidas (`weeksShown`), com estado vazio "sem sessões planeadas neste período".
+  Commit 9941602, deploy success.
