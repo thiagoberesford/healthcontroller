@@ -991,3 +991,20 @@ Pedido do utilizador (unslop + impeccable + hallmark, conteúdo/features mantido
   as semanas ficarem com a mesma altura; semanas sem nenhuma sessão marcada são
   escondidas (`weeksShown`), com estado vazio "sem sessões planeadas neste período".
   Commit 9941602, deploy success.
+
+## 39. Várias provas-alvo (2026-12-26)
+
+Pedido do utilizador: a tabela `race_targets` e o card deixaram de suportar só uma
+prova (id fixo `'target'`).
+
+- **Migração** `20261231000000_race_targets_multi.sql`: drop da constraint
+  `race_targets_single`, `id` passa a `gen_random_uuid()::text`, policies RLS
+  recriadas com `public.is_allowed()`.
+- **API**: `listRaceTargets()` (ordenado por `race_date`), `addRaceTarget()`,
+  `deleteRaceTarget(id)` — substituem `get/set/clearRaceTarget`.
+- **Export**: `race_targets` (array) em vez de `race_target`.
+- **Card "Provas-alvo"** (Hoy/Hoje): countdown + timeline + previsões usam a
+  prova futura mais próxima (se não houver futura, a última passada); botão
+  "+ prova" abre o form (nome/data/km); lista de todas as provas abaixo com
+  indicador da ativa (ponto teal) e "remover" por prova.
+- Verificado em screenshot mock (3 provas) + build; commit 913f165, deploy success.
