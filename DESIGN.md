@@ -968,3 +968,20 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   exato, calmo, atlético; mundo = pista de atletismo à noite (laranja) atrás de
   vidro; momentos = anel de prontidão/sono e o board do plano; assinatura = o
   avatar a correr na pista atrás do vidro.
+
+## 38. Redesign massivo (2026-12-26) — azul-marinho default, nav sem caixa, "Hoje", calendário em linhas
+
+Pedido do utilizador (unslop + impeccable + hallmark, conteúdo/features mantidos):
+- **Tema default = azul-marinho escuro** (`:root` bg #081226, card #0e1c38,
+  glass com tint azul rgba(140,170,255,...)); light mode continua como toggle.
+- **Topbar sem caixa**: `.topbar` transparente (sem background/border/blur) —
+  as pills de navegação flutuam sobre a pista.
+- **Tab "Visão geral" → "Hoje"** ("estatísticas de hoje e da última noite"); a
+  faixa de KPIs (passos, calorias, HRV, FC, SpO2, VO2) fica como o bloco de
+  stats diarios logo abaixo do cabeçalho.
+- **Calendário por semanas em corpo único**: cada semana é uma linha
+  (label + nº sessões à esquerda, 7 células de dia grid-cols-7), barras de
+  sessão dentro das células, hoje com contorno teal; rail (em atraso /
+  próximo treino / sugestão) passou para 3 colunas abaixo das semanas.
+- Verificado em screenshots dark (navy) + light: nav limpa, "Hoje", calendário
+  legível em linhas. Commit 5699784, deploy success. Cores só via CSS vars.
