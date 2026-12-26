@@ -172,6 +172,10 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
     ? (planned || []).find((p) => p.id === suggestion.id)?.name
     : null;
   const pct = model.total ? (model.done / model.total) * 100 : 0;
+  /* só semanas com pelo menos uma sessão marcada */
+  const weeksShown = model.weeks.filter((w) =>
+    w.days.some((d) => (model.byDate.get(d) || []).length > 0),
+  );
   const typesShown = [...new Set((planned || []).map(planType))];
 
   return (
@@ -228,7 +232,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                 <Micro key={wd} className="px-1.5">{wd}</Micro>
               ))}
             </div>
-            {model.weeks.map((w) => {
+            {weeksShown.map((w) => {
               const count = w.days.reduce((n, d) => n + (model.byDate.get(d)?.length || 0), 0);
               return (
                 <div
@@ -245,6 +249,12 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                   </div>
                   {w.days.map((d) => {
                     const sessions = model.byDate.get(d) || [];
+                    /* só a mais recente por dia, para as semanas terem altura igual */
+                    const latest = sessions.length
+                      ? [...sessions].sort((a, b) =>
+                          `${a.date}T${a.data?.time || "99"}` > `${b.date}T${b.data?.time || "99"}` ? 1 : -1,
+                        )[sessions.length - 1]
+                      : null;
                     const isToday = d === today;
                     return (
                       <div
@@ -272,14 +282,19 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                           )}
                         </div>
                         <div className="mt-1 space-y-1.5">
-                          {sessions.map((p) => (
+                          {latest && (
                             <SessionPill
-                              key={p.id}
-                              workout={p}
-                              done={plannedIsDone(p, actIndex)}
-                              late={p.date < today && !plannedIsDone(p, actIndex)}
+                              key={latest.id}
+                              workout={latest}
+                              done={plannedIsDone(latest, actIndex)}
+                              late={latest.date < today && !plannedIsDone(latest, actIndex)}
                             />
-                          ))}
+                          )}
+                          {sessions.length > 1 && (
+                            <span className="px-1 text-[9px]" style={{ color: C.muted }}>
+                              +{sessions.length - 1}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -287,6 +302,11 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                 </div>
               );
             })}
+            {weeksShown.length === 0 && (
+              <p className="px-1 py-3 text-[12px]" style={{ color: C.muted }}>
+                sem sessões planeadas neste período
+              </p>
+            )}
           </div>
         </div>
 
