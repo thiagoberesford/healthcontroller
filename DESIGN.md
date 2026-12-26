@@ -949,3 +949,22 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   gap 2.5. Hoje continua com contorno teal. Legenda e rail laterais mantidas.
 - Verificado em screenshots dark + light no harness (mock): lê-se como board de
   colunas com barras coloridas, sem truncamento. Commit d6d0ba9, deploy success.
+
+## 37. Unslop全局 (2026-12-26) — look & feel com mais transparência
+
+- Auditoria (signs.md) sobre todos os tabs dark+light: o principal achado foi o
+  vidro demasiado opaco (a pista mal se via através dos painéis) e sparklines
+  nos stat tiles.
+- `index.css`: dark `--glass` .065→.045, `--glass-strong` .1→.075, blur 14→18px;
+  pista dark `--track-bg` .035→.06, `--track-line` .22→.3, `--track-line-soft`
+  .12→.17; light `--glass` .78→.68 + blur 18px. Topbar agora é vidro fosco
+  (background glass + backdrop blur + hairline inferior) — sticky.
+- `ui.jsx` Tile: removida a sparkline; stat cards = label + numeral + unidade +
+  hint. Gráficos grandes continuam nos cartões próprios. Props `series`/`color`
+  limpas dos kpis do OverviewTab (helper `spark` mantido para o gráfico VO₂).
+- Conteúdo e features intactos; cores só via CSS vars; verificado em
+  screenshots dark+light (overview/training). Commit 103902e, deploy success.
+- Dirección (5 linhas): produto = controlador pessoal de saúde/treino; caráter =
+  exato, calmo, atlético; mundo = pista de atletismo à noite (laranja) atrás de
+  vidro; momentos = anel de prontidão/sono e o board do plano; assinatura = o
+  avatar a correr na pista atrás do vidro.
