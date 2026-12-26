@@ -927,3 +927,14 @@ e considerar rodar as edge functions com `verify_jwt = true` no config.
   o valor de retorno do callback; o evento PASSWORD_RECOVERY cobre o fluxo PKCE.
   Se recovery ativo, o App renderiza o ecrã "Nova password" mesmo com sessão criada.
   Testado de ponta a ponta com link real (admin generate_link): o ecrã aparece.
+
+## 35. Calendário mais respirado + pista laranja no tema claro (2026-12-26)
+
+- `PlanCalendar`: gaps entre colunas de semana 1.5→2.5, padding das colunas
+  1.5→2, linhas de dia space-y 1→1.5 e cabeçalho de dia 16→18px, pílulas de sessão
+  22→24px (px-2), faixa "Próximos 7 dias" gap 1.5→2 e padding 1.5→2. Identidade de
+  "mapa" mantida, só mais ar.
+- Tema claro (`index.css` light): `--track-line` .12→.34, `--track-line-soft`
+  .06→.18, `--track-bg` .03→.085 — a pista laranja deixava de se ver sobre branco.
+- Verificado em screenshots dark + light (harness com mock): calendário espaçado
+  nos dois temas e pista laranja visível no claro. Cores só via CSS vars.
