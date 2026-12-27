@@ -9,6 +9,14 @@ guia dessa data na conta: delete + upload (o `guides update` devolve
 
 Mapeamento SegmentType -> passo:
   1501 aquecer | 1500 bloco de repetições (Steps x Repetitions) | 1506 desaquecer
+  qualquer outro SegmentType é tratado como passo isolado (um passo único)
+
+Passos por tempo usam trigger stepDuration e os campos, por esta ordem:
+  pace (sem título) | distance (window "step") | stepDurationCountdown
+Passos por distância (DistanceMax ou DistanceMin, unidade km ou m — assume
+metros) usam trigger stepDistance e os campos:
+  pace (sem título) | stepDistanceCountdown
+Nas notificações, a distância aparece quando o passo não tem duração.
 
 Uso:
   .venv/bin/python scripts/treinus_guide_fix.py [--dry-run] [--upload]
@@ -55,16 +63,44 @@ def _notif(text: str) -> dict:
             "fields": [{"type": "text", "value": text}]}
 
 
-def _block(title: str, duration_s: float) -> dict:
+def _distance_m(seg: dict) -> float:
+    """Distância do segmento em metros (DistanceMax ou DistanceMin; km -> m)."""
+    val = seg.get("DistanceMax")
+    if val is None:
+        val = seg.get("DistanceMin")
+    if val is None:
+        return 0.0
+    unit = str(seg.get("DistanceUnit") or seg.get("Unit") or "m").strip().lower()
+    val = float(val)
+    return val * 1000.0 if unit == "km" else val
+
+
+def _fmt_dist(m: float) -> str:
+    if m >= 1000:
+        return f"{m / 1000:g} km"
+    return f"{m:g} m"
+
+
+def _block(title: str, duration_s: float | None = None, distance_m: float | None = None) -> dict:
+    if distance_m and not duration_s:
+        trigger = {"type": "stepDistance", "value": distance_m}
+        fields = [
+            {"type": "pace"},
+            {"type": "stepDistanceCountdown", "value": distance_m},
+        ]
+    else:
+        trigger = {"type": "stepDuration", "value": duration_s or 0}
+        fields = [
+            {"type": "pace"},
+            {"type": "distance", "window": "step"},
+            {"type": "stepDurationCountdown", "value": duration_s or 0},
+        ]
     return {
         "type": "fields",
         "createManualLap": True,
-        "trigger": {"type": "stepDuration", "value": duration_s},
+        "trigger": trigger,
         "title": title,
-        "fields": [
-            {"type": "pace", "title": "Atual"},
-            {"type": "stepDurationCountdown", "value": duration_s},
-        ],
+        "fields": fields,
     }
 
 
@@ -72,27 +108,35 @@ def guide_steps(detail: dict) -> list[dict]:
     steps: list[dict] = []
     segs = (detail or {}).get("List") or []
 
-    def warm_cool(seg: dict) -> None:
-        dur = seg.get("TimeMax") or seg.get("TimeMin") or 0
-        minutes = dur / 60
-        brief = seg.get("DetailBriefing") or ""
-        title = "Aquecer" if seg.get("SegmentType") == 1501 else "Desaquecer"
-        steps.append(_notif(f"{title} {minutes:.0f}'" + (f"\n{brief}" if brief else "")))
-        steps.append(_block(title, dur))
+    def emit(seg: dict, title: str, base: str, show_dur: bool) -> None:
+        dur = float(seg.get("TimeMax") or seg.get("TimeMin") or 0)
+        dist = _distance_m(seg)
+        brief = (seg.get("DetailBriefing") or "").strip()
+        head = base
+        if show_dur and dur:
+            head = f"{base} {dur / 60:.0f}'"
+        if not dur and dist:
+            head = f"{base} {_fmt_dist(dist)}"
+        steps.append(_notif(head + (f"\n{brief}" if brief else "")))
+        steps.append(_block(title, dur or None, dist or None))
 
     for seg in segs:
         stype = seg.get("SegmentType")
-        if stype in (1501, 1506):
-            warm_cool(seg)
+        if stype == 1501:
+            emit(seg, "Aquecer", "Aquecer", True)
+        elif stype == 1506:
+            emit(seg, "Desaquecer", "Desaquecer", True)
         elif stype == 1500:
             reps = seg.get("Repetitions") or 1
             inner = seg.get("Steps") or []
             for rep in range(1, reps + 1):
                 for s in inner:
-                    dur = s.get("TimeMax") or s.get("TimeMin") or 0
                     text = (s.get("SummaryText") or "Treino").strip()
-                    steps.append(_notif(f"{text} ({rep}/{reps})"))
-                    steps.append(_block(text.split()[0], dur))
+                    emit(s, text.split()[0], f"{text} ({rep}/{reps})", False)
+        else:
+            # segmento isolado: um passo único
+            text = (seg.get("SummaryText") or "Treino").strip()
+            emit(seg, text.split()[0], text, True)
     if steps:
         steps.append(_notif("Parabéns pela conclusão da atividade.\n#treinus"))
     return steps
