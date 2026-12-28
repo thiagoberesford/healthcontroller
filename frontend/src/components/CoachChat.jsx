@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
+import { Portal } from "./ui.jsx";
 
 const TOOL_LABEL = {
   query_activities: "atividades",
@@ -127,6 +128,7 @@ export default function CoachChat() {
 
       {/* painel */}
       {open && (
+        <Portal>
         <div
           className="fixed bottom-5 right-5 z-40 flex w-[92vw] max-w-sm flex-col overflow-hidden rounded-xl shadow-2xl sm:w-96 max-sm:bottom-[4.75rem]"
           style={{
@@ -210,6 +212,7 @@ export default function CoachChat() {
             </button>
           </div>
         </div>
+        </Portal>
       )}
     </>
   );

@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AreaGradient, Card, StatCard, Skeleton } from "./ui.jsx";
+import { AreaGradient, Card, Portal, StatCard, Skeleton } from "./ui.jsx";
 import { C, axisProps, tooltipStyle, fmtTime } from "../theme.js";
 import { api, SUPABASE_ENABLED } from "../lib/api.js";
 import { RUN_TYPES, TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal, fmtRecord, dayMonth } from "../lib/garmin.js";
@@ -160,6 +160,7 @@ function CalendarView({ planned, onOpenActivity, onAddManual, reloadKey }) {
       </div>
 
       {dayModal && (
+        <Portal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: "rgba(0,0,0,.6)" }}
@@ -229,6 +230,7 @@ function CalendarView({ planned, onOpenActivity, onAddManual, reloadKey }) {
             </div>
           </div>
         </div>
+        </Portal>
       )}
     </Card>
   );
@@ -369,6 +371,7 @@ function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
       </div>
 
       {dayModal && (
+        <Portal>
         <div
           className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
           style={{ background: "rgba(0,0,0,.6)" }}
@@ -446,6 +449,7 @@ function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
             </div>
           </div>
         </div>
+        </Portal>
       )}
     </Card>
   );
@@ -1268,6 +1272,7 @@ function RoutesHeatmap({ onClose }) {
   }, [period, type]);
 
   return (
+    <Portal>
     <div
       className="fixed inset-0 z-50 overflow-y-auto p-4"
       style={{ background: "rgba(5,8,12,.6)" }}
@@ -1332,6 +1337,7 @@ function RoutesHeatmap({ onClose }) {
         <div ref={divRef} style={{ height: 460, borderRadius: 12, overflow: "hidden" }} />
       </div>
     </div>
+    </Portal>
   );
 }
 

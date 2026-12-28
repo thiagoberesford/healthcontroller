@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, Micro, ProgressTrack } from "./ui.jsx";
+import { Card, Micro, Modal, ProgressTrack } from "./ui.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth, fmtDate } from "../lib/garmin.js";
@@ -634,18 +634,9 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         </div>
 
         {preview && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
-            style={{ background: "rgba(4,10,24,.66)", backdropFilter: "var(--glass-blur)", WebkitBackdropFilter: "var(--glass-blur)" }}
-            onClick={() => setPreview(null)}
-          >
-            <div
-              className="w-full max-w-lg rounded-xl p-4"
-              style={{ background: C.pop, border: `1px solid ${C.glassBorder}`, boxShadow: "var(--shadow-lift)" }}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <Modal onClose={() => setPreview(null)} labelledBy="parse-preview-title" maxW="max-w-lg">
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-sm font-semibold" style={{ color: C.text }}>
+              <h4 id="parse-preview-title" className="text-sm font-semibold" style={{ color: C.text }}>
                 Encontrei isto — confirma?
               </h4>
               <button onClick={() => setPreview(null)} className="text-xs font-semibold" style={{ color: C.muted }}>
@@ -842,8 +833,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                 LLM indisponível: {preview.llmError}
               </p>
             )}
-            </div>
-          </div>
+          </Modal>
         )}
       </Card>
 

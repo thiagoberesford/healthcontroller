@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { C, fmtTime } from "../theme.js";
 
@@ -373,10 +374,17 @@ export function Skeleton({ lines = 3, className = "" }) {
   );
 }
 
+/* Portal para document.body: qualquer ancestral com backdrop-filter/transform
+   (ex.: .tile) torna-se containing block de position:fixed e prende o overlay
+   dentro do card — o portal repõe o overlay no viewport. */
+export function Portal({ children }) {
+  return createPortal(children, document.body);
+}
+
 /* Modal / bottom sheet (mobile): role=dialog, Escape, foco no painel e
    devolução do foco ao fechar — antes disto os modais eram divs clicáveis,
-   inacessíveis por teclado. */
-export function Modal({ onClose, labelledBy, children }) {
+   inacessíveis por teclado. Renderizado via Portal (ver acima). */
+export function Modal({ onClose, labelledBy, children, maxW = "max-w-4xl" }) {
   const panelRef = React.useRef(null);
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
@@ -397,6 +405,7 @@ export function Modal({ onClose, labelledBy, children }) {
   }, []);
 
   return (
+    <Portal>
     <div
       className="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-8"
       style={{ background: "var(--overlay)", backdropFilter: "blur(4px)" }}
@@ -409,7 +418,7 @@ export function Modal({ onClose, labelledBy, children }) {
         aria-modal="true"
         aria-labelledby={labelledBy}
         onClick={(e) => e.stopPropagation()}
-        className="anim-pop max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto w-full max-w-4xl p-5 outline-none sm:p-6"
+        className={`anim-pop max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[92vh] max-sm:overflow-y-auto max-sm:rounded-b-none mx-auto w-full ${maxW} p-5 outline-none sm:p-6`}
         style={{
           background: C.pop,
           border: `1px solid ${C.glassBorder}`,
@@ -426,6 +435,7 @@ export function Modal({ onClose, labelledBy, children }) {
         {children}
       </div>
     </div>
+    </Portal>
   );
 }
 

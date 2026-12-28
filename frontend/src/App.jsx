@@ -11,7 +11,7 @@ import NutritionTab from "./components/NutritionTab.jsx";
 import ShoesTab from "./components/ShoesTab.jsx";
 import CoachChat from "./components/CoachChat.jsx";
 import TrackBackground from "./components/TrackBackground.jsx";
-import { Chip } from "./components/ui.jsx";
+import { Chip, Portal } from "./components/ui.jsx";
 
 const TABS = [
   { id: "overview", label: "Hoje", sub: "estatísticas de hoje e da última noite" },
@@ -157,7 +157,7 @@ export default function App() {
 
   const settingsMenu = settingsOpen && (
     <>
-      <div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} />
+      <Portal><div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} /></Portal>
       <div
         className="anim-pop absolute right-0 top-10 z-50 w-64 rounded-xl p-2"
         style={{

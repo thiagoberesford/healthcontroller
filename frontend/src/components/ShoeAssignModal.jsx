@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { C } from "../theme.js";
 import { api } from "../lib/api.js";
+import { Portal } from "./ui.jsx";
 import { dayMonth } from "../lib/garmin.js";
 
 /* Popup: corridas novas sem ténis atribuído — confirma par a par.
@@ -30,6 +31,7 @@ export default function ShoeAssignModal({ runs, shoes, onClose, onDone }) {
   const inputStyle = { background: C.card2, border: `1px solid ${C.border}`, color: C.text };
 
   return (
+    <Portal>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "rgba(0,0,0,.6)" }}
@@ -88,5 +90,6 @@ export default function ShoeAssignModal({ runs, shoes, onClose, onDone }) {
         </div>
       </div>
     </div>
+    </Portal>
   );
 }
