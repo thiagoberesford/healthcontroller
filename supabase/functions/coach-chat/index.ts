@@ -72,7 +72,10 @@ Contexto do utilizador:
 - Sono/HRV/FC repouso vêm do daily; peso e composição do body_metrics
 - Treinos planeados (Treinus) em planned_workouts
 - Ritmo de corrida: se pedirem, calcula min/km a partir de duration_s e distance_km
-- Para splits/intervalos/FC por km de um treino específico, usa query_activity_detail com a data`;
+- Para splits/intervalos/FC por km de um treino específico, usa query_activity_detail com a data
+- Se o utilizador pedir um gráfico/evolução (ex.: "monta um gráfico com os dias"), usa query_daily com days
+  ou start/end: o servidor envia o gráfico automaticamente (evento chart) com a série; o teu texto
+  deve apenas apresentar os números — nunca desenhes gráficos em ASCII/texto`;
 
 const TOOLS = [
   {
@@ -281,6 +284,18 @@ function summarizeMetric(metric: string, rows: Record<string, unknown>[]) {
     values: vals.length > 60 ? vals.slice(-60) : vals,
   };
 }
+
+/* ---------- gráficos no chat ---------- */
+const METRIC_LABEL: Record<string, string> = {
+  sleep_hours: "Sono (horas)",
+  hrv: "HRV (ms)",
+  resting_hr: "FC em repouso (bpm)",
+  steps: "Passos",
+  active_kcal: "Calorias ativas (kcal)",
+  total_kcal: "Calorias totais (kcal)",
+};
+/* pedido explícito de gráfico/evolução (o servidor gera o chart a partir do query_daily) */
+const CHART_RE = /(gr[aá]fico|plot|desenh|evolu[cç][aã]o|por dia|em barras|em linhas|s[ée]rie|ao longo dos dias|dos dias)/i;
 
 /* ---------- executores das ferramentas (SÓ LEITURA) ---------- */
 
@@ -693,6 +708,7 @@ Deno.serve(async (req) => {
 
   /* 1ª chamada: decidir ferramentas (até 2 rondas) */
   const usedTools: string[] = [];
+  let lastDaily: { metric: string; values: { date: string; v: number }[] } | null = null;
   for (let round = 0; round < 2; round++) {
     const r = await mistralChat(key, messages, false);
     if (!r.ok) break;
@@ -706,14 +722,20 @@ Deno.serve(async (req) => {
       usedTools.push(name);
       const runner = TOOL_RUNNERS[name];
       let result: unknown;
+      let args: Record<string, unknown> = {};
       if (!runner) {
         result = { error: `ferramenta desconhecida: ${name}` };
       } else {
-        let args: Record<string, unknown> = {};
         try {
           args = JSON.parse(c?.function?.arguments || "{}");
         } catch {}
         result = await runner(auth, args);
+      }
+      if (name === "query_daily" && result && typeof result === "object") {
+        const vals = (result as Record<string, unknown>).values;
+        if (Array.isArray(vals)) {
+          lastDaily = { metric: String(args.metric || ""), values: vals as { date: string; v: number }[] };
+        }
       }
       messages.push({
         role: "tool",
@@ -731,6 +753,15 @@ Deno.serve(async (req) => {
       const send = (obj: unknown) =>
         controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
       if (usedTools.length) send({ type: "tools", names: usedTools });
+      /* gráfico pedido + série diária disponível: envia a série como evento chart */
+      if (CHART_RE.test(question) && lastDaily && lastDaily.values.length > 1) {
+        send({
+          type: "chart",
+          metric: lastDaily.metric,
+          label: METRIC_LABEL[lastDaily.metric] ?? lastDaily.metric,
+          values: lastDaily.values,
+        });
+      }
       try {
         const r = await mistralChat(key, messages, true);
         if (!r.ok || !r.body) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { C } from "../theme.js";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 
 const TOOL_LABEL = {
@@ -11,6 +12,37 @@ const TOOL_LABEL = {
   get_personal_records: "melhores marcas",
   get_planned_workouts: "treinos planeados",
 };
+
+/* mini-gráfico de barras enviado pelo coach (evento SSE "chart") */
+function MiniChart({ chart }) {
+  const data = (chart.values || []).map((v) => ({
+    d: `${String(v.date).slice(8, 10)}/${String(v.date).slice(5, 7)}`,
+    v: v.v,
+  }));
+  if (!data.length) return null;
+  return (
+    <div className="mt-2 w-full">
+      <p className="mb-1 text-[11px] font-semibold" style={{ color: C.muted }}>
+        {chart.label || chart.metric}
+      </p>
+      <div style={{ width: "100%", height: 130 }}>
+        <ResponsiveContainer>
+          <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
+            <XAxis dataKey="d" {...axisProps} interval={Math.max(0, Math.floor(data.length / 6) - 1)} />
+            <YAxis {...axisProps} width={44} tickFormatter={(v) => (typeof v === "number" ? +v.toFixed(1) : v)} />
+            <Tooltip
+              cursor={{ fill: C.glassStrong }}
+              contentStyle={tooltipStyle}
+              formatter={(v) => [typeof v === "number" ? +v.toFixed(1) : v, chart.label || chart.metric]}
+              labelFormatter={(l) => `dia ${l}`}
+            />
+            <Bar dataKey="v" fill={C.teal} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
 
 export default function CoachChat() {
   const [open, setOpen] = useState(false);
@@ -47,6 +79,12 @@ export default function CoachChat() {
           const copy = [...m];
           const last = copy[copy.length - 1];
           copy[copy.length - 1] = { ...last, text: (last.text || "") + ev.v };
+          return copy;
+        });
+      } else if (ev.type === "chart") {
+        setMsgs((m) => {
+          const copy = [...m];
+          copy[copy.length - 1] = { ...copy[copy.length - 1], chart: ev };
           return copy;
         });
       } else if (ev.type === "error") {
@@ -142,6 +180,7 @@ export default function CoachChat() {
                       consultou: {m.tools.join(", ")}
                     </div>
                   )}
+                  {m.chart && <MiniChart chart={m.chart} />}
                   {m.error && (
                     <div className="mt-1 text-[11px]" style={{ color: C.orange }}>
                       {m.error}
