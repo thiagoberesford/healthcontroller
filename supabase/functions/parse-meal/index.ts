@@ -585,7 +585,21 @@ function slug(s: string): string {
 
 /* ---------- main ---------- */
 
-Deno.serve(async (req) => {
+Deno.serve((req) =>
+  handle(req).catch((e) => {
+    // nunca devolver 500 seco sem CORS (o browser reporta "failed to send")
+    try {
+      return json({ error: `erro interno: ${String(e).slice(0, 120)}` }, req, 500);
+    } catch {
+      return new Response(JSON.stringify({ error: "erro interno" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      });
+    }
+  }),
+);
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(req) });
   }
@@ -785,13 +799,15 @@ Deno.serve(async (req) => {
                 portion: Number(c.local.portion) || 0,
                 source: String(c.local.source ?? "local"),
               }
-            : {
-                j,
-                name: c.remote!.name,
-                brand: c.remote!.brand,
-                kcal: c.remote!.kcal,
-                source: c.remote!.source,
-              },
+            : c.remote
+              ? {
+                  j,
+                  name: c.remote.name,
+                  brand: c.remote.brand,
+                  kcal: c.remote.kcal,
+                  source: c.remote.source,
+                }
+              : { j, name: "(sem candidato)", brand: null, kcal: 0, source: "nenhum" },
         ),
       })),
     };
@@ -934,4 +950,4 @@ Deno.serve(async (req) => {
   }
 
   return json({ items }, req);
-});
+}
