@@ -1036,3 +1036,9 @@ prova (id fixo `'target'`).
   numa bolha acima do input e a conversa continua no envio seguinte.
 - Edge functions `parse-meal` e `coach-chat` deployadas via CLI; frontend
   commit f9f36d9, deploy success.
+- Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
+  se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
+  `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
+  série do último `query_daily` antes do texto; o frontend (`CoachChat.jsx`)
+  renderiza um `MiniChart` (recharts, barras teal por dia, sem animação) dentro
+  da bolha da resposta. Commit 4e8c6da, function redeployada, deploy success.
