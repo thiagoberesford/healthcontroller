@@ -13,9 +13,14 @@ Mapeamento SegmentType -> passo:
 
 Passos por tempo usam trigger stepDuration e os campos, por esta ordem:
   pace (sem título) | distance (window "step") | stepDurationCountdown
-Passos por distância (DistanceMax ou DistanceMin, unidade km ou m — assume
-metros) usam trigger stepDistance e os campos:
+Passos por distância (DistanceMax/DistanceMin + DistanceMaxUnit/DistanceMinUnit,
+unidade km, milha ou m — assume metros) usam trigger stepDistance e os campos:
   pace (sem título) | stepDistanceCountdown
+Alvo de pace (PaceMin/PaceMax + PaceMinUnit/PaceMaxUnit, em s/km ou min/km):
+  o bloco recebe um campo extra targetPace no início dos fields, com
+  min/max/value em m/s (1000 / s_per_km), "title": "target" — igual às
+  guias criadas na app Suunto. Alvos de FC não são suportados (Intensity
+  da Treinus é ID de zona, não bpm).
 Nas notificações, a distância aparece quando o passo não tem duração.
 
 Uso:
@@ -64,15 +69,48 @@ def _notif(text: str) -> dict:
 
 
 def _distance_m(seg: dict) -> float:
-    """Distância do segmento em metros (DistanceMax ou DistanceMin; km -> m)."""
+    """Distância do segmento em metros (DistanceMax/DistanceMin + unidade)."""
     val = seg.get("DistanceMax")
+    unit = seg.get("DistanceMaxUnit")
     if val is None:
         val = seg.get("DistanceMin")
+        unit = seg.get("DistanceMinUnit")
     if val is None:
         return 0.0
-    unit = str(seg.get("DistanceUnit") or seg.get("Unit") or "m").strip().lower()
+    u = str(unit or seg.get("DistanceUnit") or seg.get("Unit") or "m").strip().lower()
     val = float(val)
-    return val * 1000.0 if unit == "km" else val
+    if u == "km":
+        return val * 1000.0
+    if u in ("milha", "mile"):
+        return val * 1609.344
+    return val
+
+
+def _pace_s_per_km(val, unit) -> float | None:
+    """Pace para segundos por km (unidade Treinus: s/km, min/km ou s/m)."""
+    if val is None:
+        return None
+    v = float(val)
+    u = str(unit or "s/km").strip().lower()
+    if u in ("min/km", "m/km"):
+        v *= 60.0
+    elif u in ("s/m", "s/meter"):
+        v *= 1000.0
+    return v
+
+
+def _target_pace(seg: dict) -> dict | None:
+    """Campo targetPace (m/s) a partir de PaceMin/PaceMax da Treinus."""
+    pmin = _pace_s_per_km(seg.get("PaceMin"), seg.get("PaceMinUnit"))
+    pmax = _pace_s_per_km(seg.get("PaceMax"), seg.get("PaceMaxUnit"))
+    if pmin and not pmax:
+        pmax = pmin
+    if pmax and not pmin:
+        pmin = pmax
+    if not pmin or not pmax:
+        return None
+    lo, hi = sorted((1000.0 / pmin, 1000.0 / pmax))
+    return {"type": "targetPace", "value": 2000.0 / (pmin + pmax), "min": lo, "max": hi, "title": "target"}
 
 
 def _fmt_dist(m: float) -> str:
@@ -81,17 +119,15 @@ def _fmt_dist(m: float) -> str:
     return f"{m:g} m"
 
 
-def _block(title: str, duration_s: float | None = None, distance_m: float | None = None) -> dict:
+def _block(title: str, duration_s: float | None = None, distance_m: float | None = None,
+           target: dict | None = None) -> dict:
+    head = ([target] if target else []) + [{"type": "pace"}]
     if distance_m and not duration_s:
         trigger = {"type": "stepDistance", "value": distance_m}
-        fields = [
-            {"type": "pace"},
-            {"type": "stepDistanceCountdown", "value": distance_m},
-        ]
+        fields = head + [{"type": "stepDistanceCountdown", "value": distance_m}]
     else:
         trigger = {"type": "stepDuration", "value": duration_s or 0}
-        fields = [
-            {"type": "pace"},
+        fields = head + [
             {"type": "distance", "window": "step"},
             {"type": "stepDurationCountdown", "value": duration_s or 0},
         ]
@@ -118,7 +154,7 @@ def guide_steps(detail: dict) -> list[dict]:
         if not dur and dist:
             head = f"{base} {_fmt_dist(dist)}"
         steps.append(_notif(head + (f"\n{brief}" if brief else "")))
-        steps.append(_block(title, dur or None, dist or None))
+        steps.append(_block(title, dur or None, dist or None, _target_pace(seg)))
 
     for seg in segs:
         stype = seg.get("SegmentType")

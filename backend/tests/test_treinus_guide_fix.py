@@ -85,8 +85,13 @@ class TestDistanceSteps(unittest.TestCase):
 
     def test_distance_m_defaults_to_meters(self):
         self.assertEqual(tgf._distance_m({"DistanceMax": 400}), 400.0)
-        self.assertEqual(tgf._distance_m({"DistanceMin": 2, "DistanceUnit": "km"}), 2000.0)
+        self.assertEqual(tgf._distance_m({"DistanceMin": 2, "DistanceMinUnit": "km"}), 2000.0)
         self.assertEqual(tgf._distance_m({}), 0.0)
+
+    def test_distance_m_milha(self):
+        # unidade real usada pela Treinus (ex.: teste de 1 milha em 31/12)
+        self.assertAlmostEqual(tgf._distance_m({"DistanceMax": 1, "DistanceMaxUnit": "milha"}), 1609.344)
+        self.assertAlmostEqual(tgf._distance_m({"DistanceMin": 1, "DistanceMinUnit": "mile"}), 1609.344)
 
 
 class TestWarmupDistance(unittest.TestCase):
@@ -111,6 +116,53 @@ class TestIsolatedSegments(unittest.TestCase):
         steps = tgf.guide_steps(detail)
         self.assertEqual(len(blocks_of(steps)), 1)
         self.assertIn("Corrida livre", steps[0]["fields"][0]["value"])
+
+
+class TestTargetPace(unittest.TestCase):
+    """PaceMin/PaceMax da Treinus (s/km) -> targetPace em m/s, como na app Suunto."""
+
+    def test_target_pace_s_per_km(self):
+        # valores reais do plano de 24/12: PaceMin 368.3392, PaceMax 318.1111 s/km
+        seg = {"PaceMin": 368.3392, "PaceMinUnit": "s/km",
+               "PaceMax": 318.1111, "PaceMaxUnit": "s/km"}
+        t = tgf._target_pace(seg)
+        self.assertEqual(t["type"], "targetPace")
+        self.assertEqual(t["title"], "target")
+        self.assertAlmostEqual(t["min"], 1000.0 / 368.3392)   # ~2.715 m/s (lado lento)
+        self.assertAlmostEqual(t["max"], 1000.0 / 318.1111)   # ~3.144 m/s (lado rápido)
+        self.assertAlmostEqual(t["value"], 2000.0 / (368.3392 + 318.1111))
+
+    def test_target_pace_min_per_km(self):
+        # 4:30-5:00 /km como no exemplo da app -> min 3.3333, max 3.7037 m/s
+        seg = {"PaceMin": 5.0, "PaceMinUnit": "min/km",
+               "PaceMax": 4.5, "PaceMaxUnit": "min/km"}
+        t = tgf._target_pace(seg)
+        self.assertAlmostEqual(t["min"], 1000.0 / 300.0)
+        self.assertAlmostEqual(t["max"], 1000.0 / 270.0)
+        self.assertAlmostEqual(t["value"], 1000.0 / 285.0)
+
+    def test_target_pace_in_block_fields(self):
+        detail = {"List": [
+            {"SegmentType": 1500, "Repetitions": 1, "Steps": [
+                {"DistanceMax": 0.2, "DistanceMaxUnit": "km", "SummaryText": "Tiro",
+                 "PaceMin": 270.0, "PaceMinUnit": "s/km",
+                 "PaceMax": 260.0, "PaceMaxUnit": "s/km"},
+            ]},
+        ]}
+        (b,) = blocks_of(tgf.guide_steps(detail))
+        self.assertEqual(b["trigger"], {"type": "stepDistance", "value": 200.0})
+        self.assertEqual(b["fields"][0]["type"], "targetPace")
+        self.assertAlmostEqual(b["fields"][0]["max"], 1000.0 / 260.0)
+        self.assertAlmostEqual(b["fields"][0]["min"], 1000.0 / 270.0)
+        self.assertEqual(b["fields"][1], {"type": "pace"})
+        self.assertEqual(b["fields"][-1], {"type": "stepDistanceCountdown", "value": 200.0})
+
+    def test_no_pace_no_target(self):
+        self.assertIsNone(tgf._target_pace({"TimeMax": 600}))
+        (b,) = blocks_of(tgf.guide_steps({"List": [
+            {"SegmentType": 1501, "TimeMax": 300},
+        ]}))
+        self.assertEqual(b["fields"][0], {"type": "pace"})
 
 
 if __name__ == "__main__":
