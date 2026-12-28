@@ -1018,3 +1018,21 @@ prova (id fixo `'target'`).
   prova da lista seleciona-a (ponto teal cheio); clicar outra vez volta à automática
   (futura mais próxima, marcada com "· automática" e ponto vazado). Verificado com
   clique simulado em headless. Commit 913f165, deploy success.
+
+## 40. Coach com datas exatas + parser de refeições estilo chat (2026-12-28)
+
+- **coach-chat**: `today()`/`addDays()` passam a usar Europe/Lisbon (dia exato,
+  não UTC); o system prompt injeta a data atual do servidor e proíbe usar
+  04/10/2026 (fim do arquivo Garmin) como âncora "agora". Todas as ferramentas
+  usam `clampWindow`: `end` nunca passa de hoje, `days` calcula a janela no
+  servidor (últimos 10 dias = 19/12–28/12), `start > end` corrigido.
+  Bug corrigido: "média de sono nos últimos 10 dias" devolvia registos de
+  outubro porque o modelo ancorava a 04/10/2026.
+- **parse-meal**: aceita `history` (sanitizado) e usa-o nas chamadas ao Mistral;
+  nova fase de seleção — candidatos por item (base local top 8, com filtro de
+  loja na `category` quando há store_hint, + FatSecret/OFF quando há marca/loja)
+  e o modelo escolhe o melhor candidato ou devolve `question` (pergunta de
+  esclarecimento). Frontend: `nlHistory` na tab Nutrição mostra a pergunta
+  numa bolha acima do input e a conversa continua no envio seguinte.
+- Edge functions `parse-meal` e `coach-chat` deployadas via CLI; frontend
+  commit f9f36d9, deploy success.
