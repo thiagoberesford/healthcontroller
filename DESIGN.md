@@ -1036,6 +1036,12 @@ prova (id fixo `'target'`).
   numa bolha acima do input e a conversa continua no envio seguinte.
 - Edge functions `parse-meal` e `coach-chat` deployadas via CLI; frontend
   commit f9f36d9, deploy success.
+- Update (2026-12-28, 2): anti match errado por marca no parse-meal — marca que
+  bate mas nome sem a palavra-chave do produto (1ª palavra do termo) leva -150 no
+  ranking; `product_search` obrigatório conter o nome do produto; candidatos
+  ordenados (locais fortes -> remoto -> fracos) e seleção aceita c=-1 (usa remoto
+  ou estimate com needs_review). Caso "natilha de chocolate pingo doce" deixava
+  de devolver "Chocolate Com Biscoito". Commit a29a6df, function redeployada.
 - Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
   se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
   `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
