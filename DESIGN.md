@@ -1054,6 +1054,12 @@ prova (id fixo `'target'`).
   try/catch que devolve sempre JSON com CORS. Testado localmente em Node com
   stubs: o pedido real do utilizador devolve 200 com os 3 itens. Commit 1ef7ee5,
   function redeployada.
+- Update (2026-12-28, 5): o popup do parser aparecia espremido dentro do card
+  porque `.tile` tem `backdrop-filter` (torna-se containing block de
+  `position:fixed`). Novo `Portal` em ui.jsx (`createPortal` de react-dom para
+  document.body) usado no `Modal` partilhado e nos overlays manuais
+  (NutritionTab, CoachChat, TrainingTab, ShoeAssignModal, settings). Verificado
+  em headless Chrome: modal centrado a cobrir o viewport. Commit 1564f31.
 - Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
   se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
   `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
