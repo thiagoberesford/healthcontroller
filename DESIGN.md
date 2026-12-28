@@ -1042,6 +1042,11 @@ prova (id fixo `'target'`).
   ordenados (locais fortes -> remoto -> fracos) e seleção aceita c=-1 (usa remoto
   ou estimate com needs_review). Caso "natilha de chocolate pingo doce" deixava
   de devolver "Chocolate Com Biscoito". Commit a29a6df, function redeployada.
+- Update (2026-12-28, 3): o resultado do parser em linguagem natural passou a
+  abrir num **modal de confirmação** ("Encontrei isto — confirma?"): cada item
+  com badge da fonte (BD/FS/OFF/≈), quantidade+unidade editáveis e kcal/macros,
+  total no fim e botão "Confirmar e adicionar (N)" — nada entra no rascunho sem
+  confirmar; clicar fora ou "fechar" cancela. Commit 085fbda, deploy success.
 - Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
   se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
   `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
