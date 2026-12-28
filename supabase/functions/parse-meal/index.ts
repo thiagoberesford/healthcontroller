@@ -176,6 +176,7 @@ REGRAS DE UNIDADES (a parte mais importante — NUNCA as convertes):
 REGRAS DE MARCA E PESQUISA:
 - Se houver marca ("iogurte da Mimosa", "falafel da Sementes do Mundo do Continente"), extrais: brand="Mimosa"/"Sementes do Mundo", store_hint="Continente" quando mencionada a loja.
 - product_search = o melhor termo de pesquisa em português para encontrar o produto numa base de alimentos (ex.: para "comi uns falaféis da Sementes do Mundo do Continente" → "falafel"). Sem marca, product_search pode ficar igual ao label.
+- REGRA IMPORTANTE: product_search tem de conter SEMPRE o NOME DO PRODUTO (a 1ª palavra significativa do que o utilizador disse): "natilha de chocolate" → "natilha chocolate" (NUNCA só "chocolate"); "iogurte natural da Mimosa" → "iogurte natural". Se tirares o nome do produto, o sistema encontra o alimento errado.
 
 VALORES NUTRICIONAIS (por 100 g/ml):
 - kcal_100g, protein_100g, carbs_100g, fat_100g: valores por 100g segundo tabelas nutricionais (para líquidos, por 100ml — numericamente quase igual).
@@ -195,11 +196,13 @@ Lista vazia se não houver alimentos.`;
    fazer uma pergunta de esclarecimento em vez de escolher às cegas */
 const SELECT_SYSTEM = `És o assistente de nutrição do Health Controller. Recebes um JSON com o "texto" original do utilizador, o "histórico" da conversa até aqui, e "itens": cada item tem label, brand, store_hint, product_search, quantity/unit/grams e uma lista de "candidatos" (j = índice, name, brand, kcal por 100g, portion, source: local = base de dados pessoal, fatsecret/openfoodfacts = produto de marca remota).
 
-TAREFA: para cada item, escolhe o candidato que corresponde MELHOR ao que o utilizador disse — atenção à marca, à loja (store_hint, ex.: "Continente" em category/source) e ao sabor/variante ("doce de leite" vs "caramelo" são produtos diferentes). Se vários candidatos forem plausíveis e não der para decidir pelo texto nem pelo histórico, devolve "question" com UMA pergunta curta em português de Portugal para desambiguar (ex.: "Querias as natilhas de doce de leite ou as de caramelo?") e deixa "picks" vazio nesse item.
+TAREFA: para cada item, escolhe o candidato que corresponde MELHOR ao que o utilizador disse — atenção à marca, à loja (store_hint, ex.: "Continente" em category/source) e ao sabor/variante ("doce de leite" vs "caramelo" são produtos diferentes).
+REGRA CRÍTICA: o candidato tem de conter a PALAVRA-CHAVE do produto no nome (ex.: para "natilha de chocolate" a palavra é "natilha"). Se NENHUM candidato tiver essa palavra (nem local nem remoto), devolve c = -1 nesse item — nunca escolhas um produto de categoria diferente só porque a marca bate.
+Se vários candidatos forem plausíveis e não der para decidir pelo texto nem pelo histórico, devolve "question" com UMA pergunta curta em português de Portugal para desambiguar (ex.: "Querias as natilhas de doce de leite ou as de caramelo?") e deixa "picks" vazio nesse item.
 
 Responde APENAS com JSON válido, sem markdown:
 {"picks": [{"i": 0, "c": 2}], "question": null}
-- picks: um por item resolvido; c é o índice em candidatos (j).
+- picks: um por item resolvido; c é o índice em candidatos (j), ou -1 se nenhum candidato serve.
 - question: string curta ou null. Nunca inventes candidatos fora da lista.`;
 
 // heurística de líquidos para validação de unidades
@@ -308,9 +311,12 @@ export function rankFoodsTop(
     const n = normName(f.name);
     const b = normFn(f.brand);
     const brandMatch = !!brandNorm && (b === brandNorm || b.includes(brandNorm));
+    const hasTermWord = words.length > 0 && n.includes(words[0]);
     const curated = f.source === "curado" || f.source === "generico" || !b || b === "meu registo";
     let s = 0;
     if (brandMatch) s += 200;
+    /* marca igual mas nome sem a palavra-chave do produto: não serve (ex.: natilha -> chocolate biscoito) */
+    if (brandMatch && !hasTermWord) s -= 150;
     if (n === termNorm) s += 120;
     else if (n.startsWith(termNorm)) s += 80;
     else if (words.length && words.every((w) => n.includes(w))) s += 60;
@@ -720,8 +726,15 @@ Deno.serve(async (req) => {
     if (!locals.length && term !== sanitizeTerm(label)) {
       locals = await localFoodCandidates(auth, sanitizeTerm(label), brand, storeHint, 8);
     }
-    for (const l of locals) candidates.push({ local: l });
-    if ((brand || storeHint) && offCalls < MAX_OFF_CALLS) {
+    /* se nenhum local tem a palavra-chave do produto, a local está fraca — ir ao remoto também */
+    const firstWord = termWords(term)[0] ?? "";
+    const strongLocal = firstWord
+      ? locals.filter((l) => normFn(String(l.name)).includes(firstWord))
+      : locals;
+    const weakLocal = locals.filter((l) => !strongLocal.includes(l));
+    const needRemote = brand || storeHint || !strongLocal.length;
+    let remoteCand: { remote: FsResult & { source: string } } | null = null;
+    if (needRemote && offCalls < MAX_OFF_CALLS) {
       offCalls++;
       let remote: FsResult | null = await fsSearch(term, brand);
       let remoteSource = "fatsecret";
@@ -735,8 +748,12 @@ Deno.serve(async (req) => {
           remoteSource = "openfoodfacts";
         }
       }
-      if (remote) candidates.push({ remote: { ...remote, source: remoteSource } });
+      if (remote) remoteCand = { remote: { ...remote, source: remoteSource } };
     }
+    /* ordem: locais fortes (com a palavra-chave) -> remoto -> locais fracos */
+    for (const l of strongLocal) candidates.push({ local: l });
+    if (remoteCand) candidates.push(remoteCand);
+    for (const l of weakLocal) candidates.push({ local: l });
     if (!candidates.length) candidates.push({}); // sem candidatos: segue como estimate
     parsed.push({ label, brand, storeHint, unit, quantity, grams, term, macros, candidates });
   }
@@ -792,7 +809,7 @@ Deno.serve(async (req) => {
         const c = Number(pk?.c);
         if (
           Number.isInteger(i) && i >= 0 && i < parsed.length &&
-          Number.isInteger(c) && c >= 0 && c < parsed[i].candidates.length
+          Number.isInteger(c) && (c === -1 || (c >= 0 && c < parsed[i].candidates.length))
         ) {
           picks[i] = c;
         }
@@ -811,9 +828,14 @@ Deno.serve(async (req) => {
   const items = [];
   for (let i = 0; i < parsed.length; i++) {
     const x = parsed[i];
-    const cand = x.candidates[picks[i] ?? 0] ?? {};
+    /* pick -1 = "nenhum local serve": usar o 1º remoto se houver; senão, estimate com review */
+    const picked = picks[i] ?? 0;
+    const cand = picked === -1
+      ? (x.candidates.find((c) => c.remote) ?? {})
+      : (x.candidates[picked] ?? {});
+    const noCandidate = picked === -1 && !cand.remote;
     let origin = "estimate";
-    let needsReview = false;
+    let needsReview = noCandidate; // nenhum candidato local nem remoto: estimativa marcada para revisão
     let macros = x.macros;
     let foodId: string | null = null;
     let foodName = x.label;
