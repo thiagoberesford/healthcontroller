@@ -190,6 +190,18 @@ Responde APENAS com JSON válido, sem markdown:
 {"items": [{"label": "…", "brand": null, "store_hint": null, "product_search": "…", "quantity": 250, "unit": "ml", "grams": 250, "kcal_100g": 43, "protein_100g": 2.4, "carbs_100g": 5, "fat_100g": 1.5}]}
 Lista vazia se não houver alimentos.`;
 
+/* segunda fase: escolher o melhor candidato por item, como numa conversa —
+   o modelo vê o texto original, o histórico e a lista de candidatos e pode
+   fazer uma pergunta de esclarecimento em vez de escolher às cegas */
+const SELECT_SYSTEM = `És o assistente de nutrição do Health Controller. Recebes um JSON com o "texto" original do utilizador, o "histórico" da conversa até aqui, e "itens": cada item tem label, brand, store_hint, product_search, quantity/unit/grams e uma lista de "candidatos" (j = índice, name, brand, kcal por 100g, portion, source: local = base de dados pessoal, fatsecret/openfoodfacts = produto de marca remota).
+
+TAREFA: para cada item, escolhe o candidato que corresponde MELHOR ao que o utilizador disse — atenção à marca, à loja (store_hint, ex.: "Continente" em category/source) e ao sabor/variante ("doce de leite" vs "caramelo" são produtos diferentes). Se vários candidatos forem plausíveis e não der para decidir pelo texto nem pelo histórico, devolve "question" com UMA pergunta curta em português de Portugal para desambiguar (ex.: "Querias as natilhas de doce de leite ou as de caramelo?") e deixa "picks" vazio nesse item.
+
+Responde APENAS com JSON válido, sem markdown:
+{"picks": [{"i": 0, "c": 2}], "question": null}
+- picks: um por item resolvido; c é o índice em candidatos (j).
+- question: string curta ou null. Nunca inventes candidatos fora da lista.`;
+
 // heurística de líquidos para validação de unidades
 const LIQUID_RE =
   /(leite|café|galão|chá|sopa|caldo|sumo|suco|água|refresco|cerveja|vinho|bebida|iogurte líquido|néctar|leite)/i;
@@ -279,13 +291,14 @@ export function termWords(t: string): string[] {
    - sem marca: curados/genéricos (source != openfoodfacts ou sem marca) ganham
      sobre produtos de marca (evita "queijo" -> "Queijo processed XYZ")
    - nome exato > prefixo > contém todas as palavras > contém a 1ª palavra */
-export function rankFoods(
+export function rankFoodsTop(
   rows: Record<string, unknown>[],
   term: string,
   brand: string | null,
-): Record<string, unknown> | null {
+  n = 8,
+): Record<string, unknown>[] {
   const words = termWords(term);
-  if (!words.length) return null;
+  if (!words.length) return [];
   // nome normalizado sem pontuação (o termo já vem sanitizado)
   const normName = (x: unknown) =>
     normFn(x).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -309,7 +322,80 @@ export function rankFoods(
     return { f, s };
   });
   scored.sort((a, b) => b.s - a.s);
-  return scored[0]?.s > 0 ? scored[0].f : null;
+  return scored.filter((x) => x.s > 0).slice(0, n).map((x) => x.f);
+}
+
+export function rankFoods(
+  rows: Record<string, unknown>[],
+  term: string,
+  brand: string | null,
+): Record<string, unknown> | null {
+  return rankFoodsTop(rows, term, brand, 1)[0] ?? null;
+}
+
+async function fetchFoodRows(
+  auth: string,
+  nameWords: string[],
+  brandWord: string | null,
+  storeWord: string | null,
+): Promise<Record<string, unknown>[]> {
+  const q = new URLSearchParams({
+    select: "id,name,brand,category,kcal,protein,carbs,fat,portion,source",
+    limit: "100",
+  });
+  // AND de todas as palavras no nome (cada chave repetida = filtro AND no PostgREST)
+  for (const w of nameWords) q.append("name", `ilike.*${w}*`);
+  if (brandWord) q.append("brand", `ilike.*${brandWord}*`);
+  if (storeWord) q.append("category", `ilike.*${storeWord}*`);
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/foods?${q}`, {
+    headers: { Authorization: auth, apikey: SUPABASE_ANON_KEY },
+  });
+  if (!r.ok) return [] as Record<string, unknown>[];
+  return (await r.json()) as Record<string, unknown>[];
+}
+
+async function localFoodCandidates(
+  auth: string,
+  term: string,
+  brand: string | null,
+  storeHint: string | null,
+  n = 8,
+): Promise<Record<string, unknown>[]> {
+  if (!SUPABASE_URL || !term) return [];
+  try {
+    const words = termWords(term);
+    if (!words.length) return [];
+    const brandWords = brand ? termWords(brand) : null;
+    const brandWord = brandWords && brandWords.length ? brandWords[0] : null;
+    const storeWord = storeHint ? termWords(storeHint)[0] ?? null : null;
+    // 1) todas as palavras no nome; 2) só as 2 primeiras; 3) só a 1ª
+    const attempts: string[][] = [words, words.slice(0, 2), words.slice(0, 1)];
+    let rows: Record<string, unknown>[] = [];
+    for (const w of attempts) {
+      rows = await fetchFoodRows(auth, w, null, null);
+      if (rows.length) break;
+    }
+    // com marca: procurar também por marca + 1ª palavra do termo
+    if (brand && brandWord) {
+      const byBrand = await fetchFoodRows(auth, words.slice(0, 1), brandWord, null);
+      if (byBrand.length) rows = [...rows, ...byBrand];
+    }
+    // com loja (ex.: "continente"): filtrar pela category "continente:..."
+    if (storeWord) {
+      const byStore = await fetchFoodRows(auth, words.slice(0, 2), brandWord, storeWord);
+      if (byStore.length) rows = [...byStore, ...rows];
+    }
+    if (!rows.length) return [];
+    // tirar duplicados por id
+    const seen = new Set<string>();
+    rows = rows.filter((f) => {
+      const key = String(f.id ?? `${f.brand}|${f.name}`);
+      return seen.has(key) ? false : (seen.add(key), true);
+    });
+    return rankFoodsTop(rows, term, brand, n);
+  } catch {
+    return [];
+  }
 }
 
 async function localFoodSearch(
@@ -317,49 +403,8 @@ async function localFoodSearch(
   term: string,
   brand: string | null,
 ): Promise<Record<string, unknown> | null> {
-  if (!SUPABASE_URL || !term) return null;
-  const fetchRows = async (nameWords: string[], brandWord: string | null) => {
-    const q = new URLSearchParams({
-      select: "id,name,brand,category,kcal,protein,carbs,fat,portion,source",
-      limit: "100",
-    });
-    // AND de todas as palavras no nome (cada chave repetida = filtro AND no PostgREST)
-    for (const w of nameWords) q.append("name", `ilike.*${w}*`);
-    if (brandWord) q.append("brand", `ilike.*${brandWord}*`);
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/foods?${q}`, {
-      headers: { Authorization: auth, apikey: SUPABASE_ANON_KEY },
-    });
-    if (!r.ok) return [] as Record<string, unknown>[];
-    return (await r.json()) as Record<string, unknown>[];
-  };
-  try {
-    const words = termWords(term);
-    if (!words.length) return null;
-    const brandWords = brand ? termWords(brand) : null;
-    const brandWord = brandWords && brandWords.length ? brandWords[0] : null;
-    // 1) todas as palavras no nome; 2) só as 2 primeiras; 3) só a 1ª
-    const attempts: string[][] = [words, words.slice(0, 2), words.slice(0, 1)];
-    let rows: Record<string, unknown>[] = [];
-    for (const w of attempts) {
-      rows = await fetchRows(w, null);
-      if (rows.length) break;
-    }
-    // com marca: procurar também por marca + 1ª palavra do termo
-    if (brand && brandWord) {
-      const byBrand = await fetchRows(words.slice(0, 1), brandWord);
-      if (byBrand.length) rows = [...rows, ...byBrand];
-    }
-    if (!rows.length) return null;
-    // tirar duplicados por id
-    const seen = new Set<string>();
-    rows = rows.filter((f) => {
-      const key = String(f.id ?? `${f.brand}|${f.name}`);
-      return seen.has(key) ? false : (seen.add(key), true);
-    });
-    return rankFoods(rows, term, brand);
-  } catch {
-    return null;
-  }
+  const list = await localFoodCandidates(auth, term, brand, null, 1);
+  return list[0] ?? null;
 }
 
 /* ---------- validação nutricional (Atwater) e porções por omissão ---------- */
@@ -557,9 +602,17 @@ Deno.serve(async (req) => {
     return json({ error: "body demasiado grande" }, req, 413);
   }
   let text = "";
+  let history: { role: string; content: string }[] = [];
   try {
     const body = JSON.parse(rawBody);
     text = String(body?.text ?? "").slice(0, 500);
+    /* só roles user/assistant e conteúdo string (senão injeta mensagens system) */
+    history = (Array.isArray(body?.history) ? body.history : [])
+      .filter(
+        (m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
+      )
+      .slice(-8)
+      .map((m) => ({ role: m.role as string, content: (m.content as string).slice(0, 2000) }));
   } catch {
     return json({ error: "body inválido" }, req, 400);
   }
@@ -586,6 +639,7 @@ Deno.serve(async (req) => {
   try {
     content = await askMistral([
       { role: "system", content: SYSTEM },
+      ...history,
       { role: "user", content: text },
     ]);
   } catch (e) {
@@ -610,6 +664,7 @@ Deno.serve(async (req) => {
     try {
       content = await askMistral([
         { role: "system", content: SYSTEM },
+        ...history,
         { role: "user", content: text },
         { role: "assistant", content },
         { role: "user", content: "Isso não é JSON válido no formato pedido. Responde APENAS com o objeto JSON de items, sem texto à volta." },
@@ -619,7 +674,21 @@ Deno.serve(async (req) => {
   }
 
   let offCalls = 0;
-  const items = [];
+  interface ParsedItem {
+    label: string;
+    brand: string | null;
+    storeHint: string | null;
+    unit: string;
+    quantity: number;
+    grams: number;
+    term: string;
+    macros: { kcal_100: number; protein_100: number; carbs_100: number; fat_100: number };
+    candidates: { local?: Record<string, unknown>; remote?: FsResult & { source: string } }[];
+  }
+  const parsed: ParsedItem[] = [];
+
+  /* fase 1: parse LLM + recolha de candidatos por item (base local top N +
+     remoto FatSecret/OFF quando há marca ou loja) */
   for (const it of (Array.isArray(raw) ? raw : []).slice(0, 20)) {
     const p = it as Record<string, unknown>;
     const label = String(p?.label ?? "").slice(0, 80);
@@ -632,46 +701,30 @@ Deno.serve(async (req) => {
     if (unit === "unidade" && grams > 0 && quantity <= 0) quantity = 1;
     if (unit !== "unidade" && quantity > 0) grams = quantity;
 
-    // ---- lookup: base local primeiro; OFF quando há marca ----
     let term = sanitizeTerm(String(p?.product_search || label)).slice(0, 60);
-    // termo de pesquisa limpo: a marca nunca entra no termo (vem à parte);
-    // "falafel Iglo" + brand="Iglo" -> termo "falafel"
+    // termo de pesquisa limpo: a marca nunca entra no termo (vem à parte)
     if (brand) {
       const brandWords = new Set(normFn(brand).split(/\s+/).filter(Boolean));
       const cleaned = term.split(/\s+/).filter((w) => !brandWords.has(normFn(w))).join(" ").trim();
       if (cleaned) term = cleaned;
     }
-    let origin = "estimate";
-    let needsReview = false;
-    let macros = {
+    const macros = {
       kcal_100: Math.max(0, Number(p?.kcal_100g) || 0),
       protein_100: Math.max(0, Number(p?.protein_100g) || 0),
       carbs_100: Math.max(0, Number(p?.carbs_100g) || 0),
       fat_100: Math.max(0, Number(p?.fat_100g) || 0),
     };
-    let foodId: string | null = null;
-    let foodName = label;
 
-    let local = await localFoodSearch(auth, term, brand);
-    if (!local && term !== sanitizeTerm(label)) {
-      local = await localFoodSearch(auth, sanitizeTerm(label), brand);
+    const candidates: ParsedItem["candidates"] = [];
+    let locals = await localFoodCandidates(auth, term, brand, storeHint, 8);
+    if (!locals.length && term !== sanitizeTerm(label)) {
+      locals = await localFoodCandidates(auth, sanitizeTerm(label), brand, storeHint, 8);
     }
-    if (local) {
-      origin = "local";
-      macros = {
-        kcal_100: Number(local.kcal) || macros.kcal_100,
-        protein_100: Number(local.protein) || 0,
-        carbs_100: Number(local.carbs) || 0,
-        fat_100: Number(local.fat) || 0,
-      };
-      foodId = String(local.id);
-      foodName = local.brand ? `${local.name} (${local.brand})` : String(local.name);
-    } else if (brand && offCalls < MAX_OFF_CALLS) {
-      // só itens com marca vão à procura remota; FatSecret (PT) primeiro, OFF depois
+    for (const l of locals) candidates.push({ local: l });
+    if ((brand || storeHint) && offCalls < MAX_OFF_CALLS) {
       offCalls++;
-      let remote: FsResult | null = null;
-      let remoteSource: "fatsecret" | "openfoodfacts" = "fatsecret";
-      remote = await fsSearch(term, brand);
+      let remote: FsResult | null = await fsSearch(term, brand);
+      let remoteSource = "fatsecret";
       if (!remote) {
         const off = await offSearch(term, brand);
         if (off) {
@@ -682,43 +735,138 @@ Deno.serve(async (req) => {
           remoteSource = "openfoodfacts";
         }
       }
-      if (remote && remote.kcal > 0) {
-        origin = remoteSource;
-        macros = { kcal_100: remote.kcal, protein_100: remote.protein, carbs_100: remote.carbs, fat_100: remote.fat };
-        foodName = remote.name || label;
-        foodId = `off-${slug(`${remote.name} ${remote.brand}`)}`;
-        needsReview = !remote.brandMatch; // produto genérico no lugar da marca pedida
-        // enriquecer a base: próxima vez sai local (JWT do user; nunca service key)
-        await upsertFood(auth, {
-          id: foodId,
-          name: (remote.name || label).slice(0, 60),
-          brand: remote.brand || brand,
-          category: storeHint ? `continente:${storeHint}` : "",
-          kcal: remote.kcal,
-          protein: remote.protein,
-          carbs: remote.carbs,
-          fat: remote.fat,
-          portion: 100,
-          source: remoteSource,
-        });
-      } else {
-        needsReview = true; // marca indicada mas produto não encontrado
+      if (remote) candidates.push({ remote: { ...remote, source: remoteSource } });
+    }
+    if (!candidates.length) candidates.push({}); // sem candidatos: segue como estimate
+    parsed.push({ label, brand, storeHint, unit, quantity, grams, term, macros, candidates });
+  }
+
+  /* fase 2: o Mistral escolhe o melhor candidato por item (ve texto + histórico);
+     se ficar ambíguo, devolve "question" e o utilizador responde como num chat */
+  let picks: Record<number, number> = {};
+  let question: string | null = null;
+  if (parsed.length) {
+    const selPayload = {
+      texto: text,
+      itens: parsed.map((x, i) => ({
+        i,
+        label: x.label,
+        brand: x.brand,
+        store_hint: x.storeHint,
+        product_search: x.term,
+        quantity: x.quantity,
+        unit: x.unit,
+        grams: x.grams,
+        candidatos: x.candidates.map((c, j) =>
+          c.local
+            ? {
+                j,
+                id: String(c.local.id),
+                name: String(c.local.name),
+                brand: (c.local.brand as string) || null,
+                kcal: Number(c.local.kcal) || 0,
+                portion: Number(c.local.portion) || 0,
+                source: String(c.local.source ?? "local"),
+              }
+            : {
+                j,
+                name: c.remote!.name,
+                brand: c.remote!.brand,
+                kcal: c.remote!.kcal,
+                source: c.remote!.source,
+              },
+        ),
+      })),
+    };
+    try {
+      const selContent = await askMistral([
+        { role: "system", content: SELECT_SYSTEM },
+        ...history,
+        { role: "user", content: JSON.stringify(selPayload) },
+      ]);
+      const c0 = selContent.trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim();
+      const doc = JSON.parse(c0.slice(c0.indexOf("{"), c0.lastIndexOf("}") + 1));
+      const arr = Array.isArray(doc?.picks) ? doc.picks : [];
+      for (const pk of arr) {
+        const i = Number(pk?.i);
+        const c = Number(pk?.c);
+        if (
+          Number.isInteger(i) && i >= 0 && i < parsed.length &&
+          Number.isInteger(c) && c >= 0 && c < parsed[i].candidates.length
+        ) {
+          picks[i] = c;
+        }
       }
+      if (typeof doc?.question === "string" && doc.question.trim()) {
+        question = doc.question.trim().slice(0, 300);
+      }
+    } catch {}
+  }
+  // se há pergunta de esclarecimento, devolve só a pergunta (o chat continua no próximo pedido)
+  if (question) {
+    return json({ items: [], question }, req);
+  }
+
+  /* fase 3: construir os itens com o candidato escolhido */
+  const items = [];
+  for (let i = 0; i < parsed.length; i++) {
+    const x = parsed[i];
+    const cand = x.candidates[picks[i] ?? 0] ?? {};
+    let origin = "estimate";
+    let needsReview = false;
+    let macros = x.macros;
+    let foodId: string | null = null;
+    let foodName = x.label;
+    let local: Record<string, unknown> | null = null;
+
+    if (cand.local) {
+      local = cand.local;
+      origin = "local";
+      macros = {
+        kcal_100: Number(local.kcal) || macros.kcal_100,
+        protein_100: Number(local.protein) || 0,
+        carbs_100: Number(local.carbs) || 0,
+        fat_100: Number(local.fat) || 0,
+      };
+      foodId = String(local.id);
+      foodName = local.brand ? `${local.name} (${local.brand})` : String(local.name);
+    } else if (cand.remote && cand.remote.kcal > 0) {
+      const remote = cand.remote;
+      origin = remote.source;
+      macros = { kcal_100: remote.kcal, protein_100: remote.protein, carbs_100: remote.carbs, fat_100: remote.fat };
+      foodName = remote.name || x.label;
+      foodId = `off-${slug(`${remote.name} ${remote.brand}`)}`;
+      needsReview = !remote.brandMatch; // produto genérico no lugar da marca pedida
+      // enriquecer a base: próxima vez sai local (JWT do user; nunca service key)
+      await upsertFood(auth, {
+        id: foodId,
+        name: (remote.name || x.label).slice(0, 60),
+        brand: remote.brand || x.brand || "",
+        category: x.storeHint ? `continente:${x.storeHint}` : "",
+        kcal: remote.kcal,
+        protein: remote.protein,
+        carbs: remote.carbs,
+        fat: remote.fat,
+        portion: 100,
+        source: origin,
+      });
     }
 
     // ---- validação de unidades pós-parse ----
+    let unit = x.unit;
     if (origin !== "estimate") {
-      const looksLiquid = LIQUID_RE.test(foodName) || LIQUID_RE.test(label);
+      const looksLiquid = LIQUID_RE.test(foodName) || LIQUID_RE.test(x.label);
       if (unit === "g" && looksLiquid) unit = "ml";
       else if (unit === "ml" && !looksLiquid) {
         unit = "g";
         needsReview = true;
       }
-    } else if (unit === "ml" && !LIQUID_RE.test(label)) {
+    } else if (unit === "ml" && !LIQUID_RE.test(x.label)) {
       needsReview = true; // unidade suspeita sem match para validar
     }
 
     // ---- porções por omissão ----
+    let { quantity, grams } = x;
     const localPortion = local ? Number(local.portion) || null : null;
     let portionDefault = false;
     if (unit === "unidade" && quantity > 0 && grams <= 0) {
@@ -744,7 +892,7 @@ Deno.serve(async (req) => {
     const scale = (v: number) => (g > 0 ? (v * g) / 100 : 0);
     items.push({
       label: foodName,
-      brand,
+      brand: x.brand,
       unit,
       quantity,
       grams: g,
@@ -763,6 +911,5 @@ Deno.serve(async (req) => {
     });
   }
 
-  // sem _debug: não vazar estados internos dos upstreams para o cliente
   return json({ items }, req);
 });

@@ -25,6 +25,7 @@ const todayIso = () => {
 export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal }) {
   const [input, setInput] = useState("");
   const [preview, setPreview] = useState(null);
+  const [nlHistory, setNlHistory] = useState([]); // conversa com o parser (perguntas de esclarecimento)
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [pending, setPending] = useState([]);
@@ -197,7 +198,20 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
 
   const analyze = async () => {
     if (!input.trim()) return setPreview(null);
-    setPreview(await api.parseMeal(input));
+    const res = await api.parseMeal(input, nlHistory);
+    if (res?.question) {
+      // o parser ficou com dúvidas: mostra a pergunta e continua a conversa no próximo envio
+      setNlHistory((h) => [
+        ...h,
+        { role: "user", content: input },
+        { role: "assistant", content: res.question },
+      ]);
+      setInput("");
+      setPreview(null);
+      return;
+    }
+    setNlHistory([]);
+    setPreview(res);
   };
 
   /* unificador: os itens analisados juntam-se ao rascunho da refeição
@@ -230,6 +244,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
     ]);
     setInput("");
     setPreview(null);
+    setNlHistory([]);
   };
 
   /* definir manualmente os valores de um item estimado (≈) e guardar
@@ -588,6 +603,22 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         <h3 className="mb-3 text-sm font-semibold" style={{ color: C.text }}>
           Registrar refeição em linguagem natural
         </h3>
+        {nlHistory.some((m) => m.role === "assistant") && (
+          <div className="mb-2 flex flex-col items-start gap-1">
+            {nlHistory
+              .filter((m) => m.role === "assistant")
+              .slice(-2)
+              .map((m, i) => (
+                <div
+                  key={i}
+                  className="max-w-full rounded-lg px-3 py-1.5 text-xs"
+                  style={{ background: C.tealSoft, color: C.teal, border: `1px solid ${C.teal}` }}
+                >
+                  {m.content}
+                </div>
+              ))}
+          </div>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             className="flex-1 rounded-lg px-3 py-2 text-sm outline-none"

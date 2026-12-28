@@ -197,13 +197,13 @@ export const api = {
 
   // ---------------- nutrição ----------------
 
-  async parseMeal(text) {
+  async parseMeal(text, history = []) {
     const { parseMealLocal, macrosOf, computeTotals, matchFoodLabel } = await import("./foodParser");
     const foods = await this.listFoods();
 
     // NL = sempre o LLM; determinista é só fallback
     const det = parseMealLocal(text, foods);
-    const wrap = (items, unknown) => {
+    const wrap = (items, unknown, question) => {
       const lite = items.map((p) => ({
         label: p.label,
         grams: p.grams,
@@ -221,14 +221,14 @@ export const api = {
       const t = lite.length
         ? computeTotals(lite)
         : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-      return { items: lite, unknown, totals: { label: "Total", grams: 0, ...t } };
+      return { items: lite, unknown, totals: { label: "Total", grams: 0, ...t }, ...(question ? { question } : {}) };
     };
 
     // 1) LLM (edge function Mistral) — item a item ancorado à base
     const sb = supabase();
     if (sb) {
       try {
-        const { data, error } = await sb.functions.invoke("parse-meal", { body: { text } });
+        const { data, error } = await sb.functions.invoke("parse-meal", { body: { text, history } });
         if (error) {
           // deixar o erro chegar ao utilizador (não engolir)
           return {
@@ -255,7 +255,7 @@ export const api = {
             needs_review: !!it.needs_review,
             estimated: (it.origin || "estimate") === "estimate",
           }));
-          return wrap(items, data.unknown || []);
+          return wrap(items, data.unknown || [], data.question || null);
         }
       } catch (e) {}
     }

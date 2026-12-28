@@ -61,7 +61,9 @@ const safeWord = (v: unknown) => (/^[a-z_]{1,40}$/.test(String(v ?? "")) ? Strin
 /* valor entre aspas para filtros PostgREST (escapa " duplicando) */
 const pgq = (v: unknown) => `"${String(v).replaceAll('"', '""')}"`;
 
-const SYSTEM = `És o treinador do Health Controller. Responde em português de Portugal, com frases curtas e os números reais das ferramentas. Nunca inventas dados; se faltarem dados, dizes claramente o que falta. Podes fazer 2-3 chamadas a ferramentas antes de responder.
+const systemPrompt = () => `És o treinador do Health Controller. Responde em português de Portugal, com frases curtas e os números reais das ferramentas. Nunca inventas dados; se faltarem dados, dizes claramente o que falta. Podes fazer 2-3 chamadas a ferramentas antes de responder.
+
+HOJE É ${today()} (dia exato em ${TZ}, calculado no servidor). Toda âncora temporal — "hoje", "esta semana", "últimos N dias", "ontem" — conta SEMPRE a partir desta data, incluindo hoje. O arquivo Garmin termina a 04/10/2026, mas essa NÃO é a data atual: nunca uses 04/10/2026 (nem outra data do arquivo) como âncora "agora". Para períodos relativos usa o parâmetro days das ferramentas (o servidor calcula start/end a partir de hoje) ou end_date=${today()}.
 
 Contexto do utilizador:
 - Histórico de treinos: 7 anos de Garmin (arquivo congelado até 04/10/2026), depois Suunto em direto
@@ -100,8 +102,9 @@ const TOOLS = [
         type: "object",
         properties: {
           metric: { type: "string", description: "sleep_hours | hrv | resting_hr | steps | active_kcal | total_kcal" },
-          start_date: { type: "string", description: "YYYY-MM-DD (opcional)" },
-          end_date: { type: "string", description: "YYYY-MM-DD (opcional)" },
+          start_date: { type: "string", description: "YYYY-MM-DD (opcional; nunca depois de hoje)" },
+          end_date: { type: "string", description: "YYYY-MM-DD (opcional; o servidor limita a hoje)" },
+          days: { type: "number", description: "alternativa a start/end: últimos N dias incluindo hoje (o servidor calcula)" },
         },
         required: ["metric"],
       },
@@ -202,12 +205,43 @@ async function pg(auth: string, path: string): Promise<Record<string, unknown>[]
   }
 }
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-const today = () => iso(new Date());
+/* dia exato do utilizador (Europe/Lisbon), não UTC — âncoras temporais
+   ("hoje", "últimos N dias") têm de usar sempre esta data do servidor */
+const TZ = "Europe/Lisbon";
+const tzParts = (d: Date) => {
+  const p = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(d);
+  const g = (t: string) => Number(p.find((x) => x.type === t)?.value);
+  return { y: g("year"), m: g("month"), d: g("day") };
+};
+const isoTZ = (y: number, m: number, d: number) =>
+  `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const today = () => {
+  const { y, m, d } = tzParts(new Date());
+  return isoTZ(y, m, d);
+};
 const addDays = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return iso(d);
+  const { y, m, d } = tzParts(new Date());
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return isoTZ(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+};
+
+/* janela temporal sempre ancorada ao servidor: end nunca passa de hoje;
+   se vier "days", o servidor calcula start/end e ignora as datas do modelo */
+const clampWindow = (a: Record<string, unknown>, defDays = 30): { start: string; end: string } => {
+  const now = today();
+  let end = safeDate(a.end_date) ?? now;
+  if (end > now) end = now;
+  let start = safeDate(a.start_date);
+  const days = Number(a.days);
+  if (Number.isFinite(days) && days > 0) {
+    start = addDays(-(Math.min(Math.round(days), 365) - 1));
+    end = now;
+  }
+  if (!start) start = addDays(-defDays);
+  if (start > end) start = end;
+  return { start, end };
 };
 
 function summarizeActivities(rows: Record<string, unknown>[]) {
@@ -252,8 +286,7 @@ function summarizeMetric(metric: string, rows: Record<string, unknown>[]) {
 
 const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>) => Promise<unknown>> = {
   async query_activities(auth, a) {
-    const sd = safeDate(a.start_date);
-    const ed = safeDate(a.end_date);
+    const { start: sd, end: ed } = clampWindow(a, 30);
     const ty = safeWord(a.type);
     const lim = Math.min(Number(a.limit) || 50, 200);
     const p = new URLSearchParams({
@@ -278,8 +311,7 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
     const metric = String(a.metric || "");
     const allowed = ["sleep_hours", "hrv", "resting_hr", "steps", "active_kcal", "total_kcal"];
     if (!allowed.includes(metric)) return { error: `métrica inválida; usa uma de: ${allowed.join(", ")}` };
-    const start = safeDate(a.start_date) ?? addDays(-30);
-    const end = safeDate(a.end_date) ?? today();
+    const { start, end } = clampWindow(a, 30);
     const rows = (await pg(
       auth,
       `daily?select=date,source,${metric}&date=gte.${start}&date=lte.${end}&order=date.asc&limit=1000`,
@@ -288,8 +320,7 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
   },
 
   async query_body(auth, a) {
-    const start = safeDate(a.start_date) ?? addDays(-30);
-    const end = safeDate(a.end_date) ?? today();
+    const { start, end } = clampWindow(a, 30);
     const rows = (await pg(
       auth,
       `body_metrics?select=date,weight,body_fat,muscle,water,bone_mass,visceral_fat,protein,bmi` +
@@ -299,7 +330,8 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
   },
 
   async query_meals(auth, a) {
-    const day = safeDate(a.date);
+    let day = safeDate(a.date);
+    if (day && day > today()) day = today();
     if (day) {
       const meals = (await pg(auth, `meals?select=text,time,totals&date=eq.${day}&order=time.asc`)) ?? [];
       const daily = (await pg(auth, `daily?select=date,active_kcal&date=eq.${day}`)) ?? [];
@@ -309,12 +341,13 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
       return { date: day, meals, ingested_kcal: Math.round(inK), active_kcal: daily[0]?.active_kcal ?? null };
     }
     const days = Math.min(Number(a.days) || 7, 30);
-    const start = addDays(-days + 1);
+    const start = addDays(-days + 1); // últimos N dias incluindo hoje
+    const end = today();
     const meals = (await pg(
-      auth, `meals?select=date,time,text,totals&date=gte.${start}&order=date.asc&limit=400`,
+      auth, `meals?select=date,time,text,totals&date=gte.${start}&date=lte.${end}&order=date.asc&limit=400`,
     )) ?? [];
     const daily = (await pg(
-      auth, `daily?select=date,active_kcal&date=gte.${start}&order=date.asc&limit=400`,
+      auth, `daily?select=date,active_kcal&date=gte.${start}&date=lte.${end}&order=date.asc&limit=400`,
     )) ?? [];
     const activeMap = new Map(daily.map((d) => [String(d.date).slice(0, 10), Number(d.active_kcal) || 0]));
     const byDay: Record<string, { ingested: number; meals: number }> = {};
@@ -342,7 +375,8 @@ const TOOL_RUNNERS: Record<string, (auth: string, args: Record<string, unknown>)
   },
 
   async query_activity_detail(auth, a) {
-    const day = safeDate(a.date) ?? today();
+    let day = safeDate(a.date) ?? today();
+    if (day > today()) day = today();
     const acts = (await pg(
       auth,
       `activities?select=source,source_key,name,type,start,distance_km,duration_s,kcal,avg_hr` +
@@ -652,7 +686,7 @@ Deno.serve(async (req) => {
   }
 
   const messages: unknown[] = [
-    { role: "system", content: SYSTEM },
+    { role: "system", content: systemPrompt() },
     ...history,
     { role: "user", content: question },
   ];
