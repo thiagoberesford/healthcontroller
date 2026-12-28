@@ -634,7 +634,24 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
         </div>
 
         {preview && (
-          <div className="mt-4 rounded-lg p-3" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
+            style={{ background: "rgba(4,10,24,.66)", backdropFilter: "var(--glass-blur)", WebkitBackdropFilter: "var(--glass-blur)" }}
+            onClick={() => setPreview(null)}
+          >
+            <div
+              className="w-full max-w-lg rounded-xl p-4"
+              style={{ background: C.pop, border: `1px solid ${C.glassBorder}`, boxShadow: "var(--shadow-lift)" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-semibold" style={{ color: C.text }}>
+                Encontrei isto — confirma?
+              </h4>
+              <button onClick={() => setPreview(null)} className="text-xs font-semibold" style={{ color: C.muted }}>
+                fechar
+              </button>
+            </div>
             {preview.items.length ? (
               <>
                 <div className="space-y-2">
@@ -806,10 +823,10 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                   </p>
                 )}
                 <button onClick={addPreviewToPending} className="mt-1 w-full rounded-lg py-2 text-sm font-semibold" style={{ background: C.orange, color: C.accentInk }}>
-                  Adicionar à refeição ({preview.items.length})
+                  Confirmar e adicionar ({preview.items.length})
                 </button>
                 <p className="mt-1 text-center text-[11px]" style={{ color: C.muted }}>
-                  Junta-se ao rascunho acima — confirma a refeição completa lá
+                  Só entra no rascunho se confirmares aqui — podes ajustar quantidades antes
                 </p>
               </>
             ) : (
@@ -825,6 +842,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                 LLM indisponível: {preview.llmError}
               </p>
             )}
+            </div>
           </div>
         )}
       </Card>
