@@ -11,8 +11,7 @@ import { PLAN_TYPES, planType, planTypeMeta } from "../lib/planTypes.js";
    lê-se o plano como um mapa, não como uma lista. */
 
 const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-const WEEKS = 6; // colunas visíveis
-const PAST_WEEKS = 2; // quantas antes da semana de hoje
+const DEFAULT_WEEKS = 2; // por defeito: semana atual + a seguinte
 
 const mondayOf = (iso) => {
   const d = new Date(`${iso}T12:00:00`);
@@ -87,6 +86,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
   const [planned, setPlanned] = useState(null);
   const [actIndex, setActIndex] = useState(() => new Map());
   const [suggestions, setSuggestions] = useState([]);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -109,8 +109,16 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
   const today = dateKey(new Date());
 
   const model = useMemo(() => {
-    const start = addDays(mondayOf(today), -7 * PAST_WEEKS);
-    const weeks = Array.from({ length: WEEKS }, (_, i) => {
+    /* a janela começa sempre na semana atual — nada de semanas passadas */
+    const start = mondayOf(today);
+    const future = (planned || []).filter((p) => p.date >= start);
+    const lastPlanned = future.reduce((m, p) => (p.date > m ? p.date : m), start);
+    const spanDays = Math.round(
+      (new Date(`${lastPlanned}T12:00:00`) - new Date(`${start}T12:00:00`)) / 86400000,
+    );
+    const weeksNeeded = Math.max(DEFAULT_WEEKS, Math.floor(spanDays / 7) + 1);
+    const count = expanded ? weeksNeeded : DEFAULT_WEEKS;
+    const weeks = Array.from({ length: count }, (_, i) => {
       const from = addDays(start, i * 7);
       return {
         from,
@@ -128,17 +136,19 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
 
     const inWindow = (planned || []).filter((p) => p.date >= start && p.date <= end);
     const done = inWindow.filter((p) => plannedIsDone(p, actIndex));
-    const late = inWindow.filter((p) => p.date < today && !plannedIsDone(p, actIndex));
+    /* em atraso é global: qualquer planeado antes de hoje que não foi feito */
+    const late = (planned || []).filter((p) => p.date < today && !plannedIsDone(p, actIndex));
     return {
       weeks,
       byDate,
       start,
       end,
+      hasMore: future.some((p) => p.date > addDays(start, DEFAULT_WEEKS * 7 - 1)),
       total: inWindow.length,
       done: done.length,
       late: late.sort((a, b) => (a.date < b.date ? 1 : -1)),
     };
-  }, [planned, actIndex, today]);
+  }, [planned, actIndex, today, expanded]);
 
   /* próximos 7 dias: tipo de sessão por dia (para a faixa inferior) */
   const next7 = useMemo(
@@ -172,10 +182,11 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
     ? (planned || []).find((p) => p.id === suggestion.id)?.name
     : null;
   const pct = model.total ? (model.done / model.total) * 100 : 0;
-  /* só semanas com pelo menos uma sessão marcada */
-  const weeksShown = model.weeks.filter((w) =>
-    w.days.some((d) => (model.byDate.get(d) || []).length > 0),
-  );
+  /* por defeito: semana atual + seguinte, sempre (nem mais nem menos);
+     expandido: todas as semanas carregadas, sem as vazias */
+  const weeksShown = expanded
+    ? model.weeks.filter((w) => w.days.some((d) => (model.byDate.get(d) || []).length > 0))
+    : model.weeks;
   const typesShown = [...new Set((planned || []).map(planType))];
 
   return (
@@ -201,6 +212,15 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             </Chip>
           )}
           {suggestion && <Chip tone="accent">sugestão de troca</Chip>}
+          {model.hasMore && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+              style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+            >
+              {expanded ? "ver menos" : "ver mais semanas"}
+            </button>
+          )}
           {onOpenTraining && (
             <button
               onClick={onOpenTraining}
