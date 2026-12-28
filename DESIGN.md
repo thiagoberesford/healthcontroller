@@ -991,6 +991,13 @@ Pedido do utilizador (unslop + impeccable + hallmark, conteúdo/features mantido
   as semanas ficarem com a mesma altura; semanas sem nenhuma sessão marcada são
   escondidas (`weeksShown`), com estado vazio "sem sessões planeadas neste período".
   Commit 9941602, deploy success.
+- Update §38 (2026-12-28): a janela do calendário **começa sempre na semana atual**
+  (nada de semanas passadas). Por defeito mostram-se **apenas 2 semanas** (atual +
+  seguinte, sempre — nem mais nem menos); se houver treinos carregados além disso,
+  aparece o botão "ver mais semanas" (expande para todas as semanas com sessões,
+  escondendo as vazias) / "ver menos". "Em atraso" passou a ser global (qualquer
+  planeado antes de hoje não feito), chip e rail mantêm-se. Header mostra o intervalo
+  visível (ex.: 28/12 — 10/01). Commit bf96526, deploy success.
 
 ## 39. Várias provas-alvo (2026-12-26)
 
