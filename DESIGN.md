@@ -1047,6 +1047,13 @@ prova (id fixo `'target'`).
   com badge da fonte (BD/FS/OFF/≈), quantidade+unidade editáveis e kcal/macros,
   total no fim e botão "Confirmar e adicionar (N)" — nada entra no rascunho sem
   confirmar; clicar fora ou "fechar" cancela. Commit 085fbda, deploy success.
+- Update (2026-12-28, 4): bug do "Failed to send a request to the Edge Function"
+  — o mapping de candidatos fazia `c.remote!.name` com o placeholder vazio {} e
+  rebentava com 500 sem cabeçalhos CORS (o browser reporta como erro de fetch).
+  Corrigido (tri-state no map) e o handler passou a envolver tudo num
+  try/catch que devolve sempre JSON com CORS. Testado localmente em Node com
+  stubs: o pedido real do utilizador devolve 200 com os 3 itens. Commit 1ef7ee5,
+  function redeployada.
 - Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
   se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
   `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
