@@ -52,6 +52,11 @@ export default function App() {
     } catch (e) {}
   };
   const [lightTheme, setLightTheme] = useState(savedThemeIsLight());
+  /* aplica o tema guardado no arranque (a classe 'light' no <html>) —
+     tem de ficar antes de qualquer early return (regras dos hooks) */
+  useEffect(() => {
+    setTheme(lightTheme);
+  }, []);
   const [mode, setMode] = useState("local");
   const [user, setUser] = useState(SUPABASE_ENABLED ? undefined : null);
   const [recovery, setRecovery] = useState(false);

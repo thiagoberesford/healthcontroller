@@ -586,6 +586,12 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           {/* ---- plano: calendário de sessões (herói do ecrã) ---- */}
           <PlanCalendar refreshKey={refreshKey} onOpenTraining={onOpenTraining} />
 
+          {/* ---- hidratação + check-in: em cima, fáceis de usar ---- */}
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {!hiddenCards.includes("hyd") && <HydrationCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("checkin") && <CheckinCard refreshKey={refreshKey} />}
+          </div>
+
           {/* ---- personalizar dashboard ---- */}
           <div className="flex justify-end">
             <div className="relative">
@@ -629,12 +635,12 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </div>
           </div>
 
-          {/* ---- prova-alvo + carga semanal + corpo ---- */}
+          {/* ---- prova-alvo + carga semanal + correlações + corpo + lembretes ---- */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {!hiddenCards.includes("race") && <RaceCountdownCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("load") && <WeeklyLoadCard refreshKey={refreshKey} />}
-            {!hiddenCards.includes("body") && <BodyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("corr") && <CorrelationsCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("body") && <BodyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("rem") && <RemindersCard refreshKey={refreshKey} />}
           </div>
 
@@ -750,9 +756,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   </div>
                 </div>
           </Card>
-
-            {!hiddenCards.includes("hyd") && <HydrationCard refreshKey={refreshKey} />}
-            {!hiddenCards.includes("checkin") && <CheckinCard refreshKey={refreshKey} />}
           </div>
 
           {/* ---- preditor + atividades recentes ---- */}
@@ -1069,6 +1072,16 @@ const fmtRace = (s) => {
     : `${m}:${String(sec).padStart(2, "0")}`;
 };
 
+/* eixo do gráfico de predições: compacto ("6:40", "1h23") e sem risco de corte */
+const fmtRaceAxis = (s) => {
+  if (!s) return "0";
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = Math.round(s % 60);
+  if (h) return `${h}h${String(m).padStart(2, "0")}`;
+  return `${m}:${String(sec).padStart(2, "0")}`;
+};
+
 function RacePredictorCard({ todayLoad }) {
   const [evo, setEvo] = useState(null);
   const races = [
@@ -1136,7 +1149,7 @@ function RacePredictorCard({ todayLoad }) {
                 <AreaGradient id="gPM" color={C.purple} from={0.12} to={0} />
                 <CartesianGrid stroke={C.gridLine} vertical={false} />
                 <XAxis dataKey="label" {...axisProps} />
-                <YAxis {...axisProps} tickFormatter={(s) => fmtRace(s)} width={44} />
+                <YAxis {...axisProps} tickFormatter={fmtRaceAxis} width={40} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v) => [fmtRace(v)]} />
                 <Area type="monotone" dataKey="pred_5k" stroke={C.teal} strokeWidth={1.6} fill="url(#gP5)" dot={false} name="5 km" isAnimationActive={false} />
                 <Area type="monotone" dataKey="pred_10k" stroke={C.blue} strokeWidth={1.6} fill="url(#gP10)" dot={false} name="10 km" isAnimationActive={false} />
