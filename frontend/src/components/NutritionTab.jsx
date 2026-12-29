@@ -46,6 +46,12 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
   const [goalMsg, setGoalMsg] = useState(null);
   const [plans, setPlans] = useState([]); // meal plans guardados
   const [planMsg, setPlanMsg] = useState(null);
+  // popup de confirmação: trocar item por outro da base / criar novo / remover
+  const [swapI, setSwapI] = useState(null);
+  const [swapQ, setSwapQ] = useState("");
+  const [swapNew, setSwapNew] = useState(false);
+  const [swapForm, setSwapForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
+  const [swapMsg, setSwapMsg] = useState(null);
 
   const loadFoods = () => api.listFoods().then(setFoods);
 
@@ -81,6 +87,96 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
       })
       .slice(0, 30);
   }, [query, foods]);
+
+  /* pesquisa dentro do popup de confirmação (botão "trocar") */
+  const swapSuggestions = useMemo(() => {
+    const q = normQ(swapQ.trim());
+    if (!q) return foods.slice(0, 12);
+    const terms = q.split(/\s+/).filter(Boolean);
+    return foods
+      .filter((f) => {
+        const hay = normQ(`${f.name} ${f.brand}`);
+        return terms.every((t) => hay.includes(t));
+      })
+      .slice(0, 12);
+  }, [swapQ, foods]);
+
+  const previewTotalsOf = (items) =>
+    items.reduce(
+      (acc, x) => ({
+        kcal: acc.kcal + (x.kcal || 0),
+        protein: +(acc.protein + (x.protein || 0)).toFixed(1),
+        carbs: +(acc.carbs + (x.carbs || 0)).toFixed(1),
+        fat: +(acc.fat + (x.fat || 0)).toFixed(1),
+      }),
+      { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+    );
+
+  /* trocar o alimento do item i por outro da base (mantém quantidade/unidade) */
+  const applyFoodToItem = (i, f) => {
+    if (!preview) return;
+    const grams = preview.items[i].grams || preview.items[i].quantity || f.portion || 100;
+    const s = (v) => (grams > 0 ? (v * grams) / 100 : 0);
+    const kcal100 = Number(f.kcal) || 0;
+    const items = preview.items.map((x, j) =>
+      j === i
+        ? {
+            ...x,
+            label: f.brand && f.brand !== "Meu registo" ? `${f.name} (${f.brand})` : f.name,
+            kcal_100: kcal100,
+            protein_100: Number(f.protein) || 0,
+            carbs_100: Number(f.carbs) || 0,
+            fat_100: Number(f.fat) || 0,
+            kcal: Math.round(s(kcal100)),
+            protein: +s(Number(f.protein) || 0).toFixed(1),
+            carbs: +s(Number(f.carbs) || 0).toFixed(1),
+            fat: +s(Number(f.fat) || 0).toFixed(1),
+            origin: "local",
+            estimated: false,
+            needs_review: false,
+            food_id: f.id ?? x.food_id ?? null,
+            grams,
+          }
+        : x
+    );
+    setPreview({ ...preview, items, totals: { label: "Total", ...previewTotalsOf(items) } });
+    setSwapI(null);
+    setSwapQ("");
+    setSwapNew(false);
+    setSwapMsg(null);
+  };
+
+  /* criar alimento novo na base e usá-lo no item i */
+  const saveNewFoodForItem = async (i) => {
+    const num = (v) => parseFloat(String(v || "0").replace(",", ".")) || 0;
+    const kcal = num(swapForm.kcal);
+    if (!swapForm.name.trim() || !kcal) {
+      setSwapMsg("Nome e kcal/100g são obrigatórios.");
+      return;
+    }
+    const saved = await api.addFood({
+      name: swapForm.name.trim(),
+      brand: "",
+      kcal,
+      protein: num(swapForm.protein),
+      carbs: num(swapForm.carbs),
+      fat: num(swapForm.fat),
+      portion: 100,
+    });
+    if (!saved) {
+      setSwapMsg("Não foi possível guardar (Supabase?).");
+      return;
+    }
+    await loadFoods();
+    applyFoodToItem(i, saved);
+  };
+
+  const removePreviewItem = (i) => {
+    if (!preview) return;
+    const items = preview.items.filter((_, j) => j !== i);
+    setPreview({ ...preview, items, totals: { label: "Total", ...previewTotalsOf(items) } });
+    if (swapI === i) setSwapI(null);
+  };
 
   const addPending = (f) => {
     setPending((p) => [
@@ -737,6 +833,27 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                                 ✎ definir
                               </button>
                             )}
+                            <button
+                              onClick={() => {
+                                setSwapI(swapI === i ? null : i);
+                                setSwapQ("");
+                                setSwapNew(false);
+                                setSwapMsg(null);
+                              }}
+                              className="rounded-lg px-2 py-1 text-xs font-semibold"
+                              style={{ background: C.card, border: `1px solid ${C.border}`, color: C.teal }}
+                              title="Escolher outro alimento da minha base"
+                            >
+                              trocar
+                            </button>
+                            <button
+                              onClick={() => removePreviewItem(i)}
+                              className="px-1 text-xs"
+                              style={{ color: C.red }}
+                              title="Remover este item"
+                            >
+                              ✕
+                            </button>
                           </span>
                         </div>
                         {manualEdit?.i === i && (
@@ -792,6 +909,73 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                               </button>
                             </div>
                             {manualMsg && <p className="mt-1 text-xs" style={{ color: C.red }}>{manualMsg}</p>}
+                          </div>
+                        )}
+                        {swapI === i && (
+                          <div className="mt-2 rounded-lg p-2" style={{ background: C.card, border: `1px solid ${C.border}` }}>
+                            <input
+                              autoFocus
+                              className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                              placeholder="Procurar na minha base…"
+                              value={swapQ}
+                              onChange={(e) => setSwapQ(e.target.value)}
+                              style={inputStyle}
+                            />
+                            <div className="mt-1 max-h-44 overflow-y-auto">
+                              {swapSuggestions.map((f, k) => (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  onClick={() => applyFoodToItem(i, f)}
+                                  className="flex w-full items-center justify-between px-2 py-1.5 text-left text-sm hover:brightness-125"
+                                >
+                                  <span className="min-w-0 truncate">
+                                    <span style={{ color: C.text }}>{f.name}</span>
+                                    {f.brand && f.brand !== "Meu registo" && (
+                                      <span style={{ color: C.muted }}> · {f.brand}</span>
+                                    )}
+                                  </span>
+                                  <span className="ml-3 shrink-0 text-xs" style={{ color: C.muted }}>
+                                    {Math.round(f.kcal)} kcal/100g
+                                  </span>
+                                </button>
+                              ))}
+                              {swapQ.trim() && swapSuggestions.length === 0 && (
+                                <p className="px-2 py-1 text-xs" style={{ color: C.muted }}>
+                                  Sem resultados na base — cria um novo abaixo.
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => setSwapNew((v) => !v)}
+                              className="mt-1 text-xs font-semibold"
+                              style={{ color: C.teal }}
+                            >
+                              {swapNew ? "− cancelar novo" : "+ criar alimento novo"}
+                            </button>
+                            {swapNew && (
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <input
+                                  className="min-w-36 flex-1 rounded-lg px-2 py-1 text-xs outline-none"
+                                  placeholder="Nome do alimento"
+                                  value={swapForm.name}
+                                  onChange={(e) => setSwapForm({ ...swapForm, name: e.target.value })}
+                                  style={inputStyle}
+                                />
+                                <input type="number" className="w-20 rounded-lg px-2 py-1 text-xs outline-none" placeholder="kcal/100" value={swapForm.kcal} onChange={(e) => setSwapForm({ ...swapForm, kcal: e.target.value })} style={inputStyle} />
+                                <input type="number" className="w-16 rounded-lg px-2 py-1 text-xs outline-none" placeholder="P" value={swapForm.protein} onChange={(e) => setSwapForm({ ...swapForm, protein: e.target.value })} style={inputStyle} />
+                                <input type="number" className="w-16 rounded-lg px-2 py-1 text-xs outline-none" placeholder="C" value={swapForm.carbs} onChange={(e) => setSwapForm({ ...swapForm, carbs: e.target.value })} style={inputStyle} />
+                                <input type="number" className="w-16 rounded-lg px-2 py-1 text-xs outline-none" placeholder="G" value={swapForm.fat} onChange={(e) => setSwapForm({ ...swapForm, fat: e.target.value })} style={inputStyle} />
+                                <button
+                                  onClick={() => saveNewFoodForItem(i)}
+                                  className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+                                  style={{ background: C.green, color: C.accentInk }}
+                                >
+                                  guardar e usar
+                                </button>
+                              </div>
+                            )}
+                            {swapMsg && <p className="mt-1 text-xs" style={{ color: C.red }}>{swapMsg}</p>}
                           </div>
                         )}
                       </div>
