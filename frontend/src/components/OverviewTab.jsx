@@ -348,7 +348,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
         </>
       ) : !last ? (
         <Card className="p-8 text-center text-sm" style={{ color: C.muted }}>
-          Sem dados diários no Supabase — corra o import do snapshot.
+          Ainda sem dados — corre o import do snapshot Garmin no menu (Definições → Importar CSV).
         </Card>
       ) : (
         <>
@@ -497,7 +497,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 </Ring>
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px]" style={{ color: C.text }}>
-                    {sleepLast ? fmtDate(sleepLast.date) : "sem registo"}
+                    {sleepLast ? fmtDate(sleepLast.date) : "sem registo de sono esta noite — o relógio sincroniza de manhã"}
                   </p>
                   <p className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
                     {sleepLast?.sleepEfficiency ? `eficiência ${Math.round(sleepLast.sleepEfficiency)}%` : ""}
@@ -662,7 +662,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               <Card className="p-4">
                 <SectionHead title="Preditor de prova" />
                 <p className="py-4 text-xs" style={{ color: C.muted }}>
-                  Sem predições — falta carga corrida suficiente nos últimos meses.
+                  Ainda sem predições — acumula carga de corrida nos próximos treinos e a previsão aparece aqui.
                 </p>
               </Card>
             )}

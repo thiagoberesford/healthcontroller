@@ -1191,3 +1191,19 @@ Regras duras respeitadas: zero literais de cor fora dos dois blocos `:root`;
   `lang="pt-BR"`→"pt-PT", theme-color atualizado, apple title "HC".
 
 Build passa. Commits: 3a585be (P0) + este (P1).
+
+## 46. Redesign "pista à noite" — ondas P2/P3: tabs no detalhe, mini-pista, estados vazios (2026-12-29)
+
+- **ActivityDetail**: os 6 gráficos de séries (ritmo, elevação, cadência,
+  potência, SpO₂, HRV) passaram de grelha 2-col para **tabs** (uma série
+  grande, 220px, de cada vez) — o modal tinha 8 gráficos num só scroll.
+- **Mini-pista no countdown da prova** (`RaceTimeline`): a barra reta deu
+  lugar a um **oval SVG** — corredor (acento) em "hoje" à esquerda, pontos
+  dos treinos planeados ao longo do arco, bandeira rosa na prova à direita.
+- **Estados vazios com ação**: "Ainda sem dados — corre o import do snapshot
+  Garmin no menu (Definições → Importar CSV)"; sono vazio explica que o
+  relógio sincroniza de manhã; preditor vazio diz o que falta acumular.
+- P3 parcialmente: mapa do percurso como cartão largo ficou de fora (mudaria
+  a grelha bento inteira); tema claro já tem personalidade própria via tokens.
+
+Build passa. Commit desta onda a seguir a 8ed0927.

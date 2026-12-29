@@ -90,6 +90,8 @@ export default function ActivityDetail({ activity, onClose }) {
   const [note, setNote] = useState({ rpe: null, feeling: "" });
   const [strengthRows, setStrengthRows] = useState(null);
   const [lastStrength, setLastStrength] = useState([]);
+  /* tab ativa dos gráficos de séries (índice em seriesPanels) */
+  const [seriesTab, setSeriesTab] = useState(0);
 
   const a = activity;
   const isStrength = a?.type === "strength_training" || a?.type === "gym";
@@ -475,6 +477,121 @@ export default function ActivityDetail({ activity, onClose }) {
       : []),
   ];
 
+  /* séries do SML agrupadas em tabs (um gráfico grande de cada vez em vez de
+     uma grelha de 6 — o modal deixava de caber num scroll) */
+  const seriesPanels = [
+    paceSeries.length > 1 && {
+      key: "pace",
+      title: "Ritmo no tempo",
+      note: "minuto a minuto, a partir da distância",
+      node: (
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={paceSeries}>
+            <AreaGradient id="gPace" color={C.orange} from={0.3} to={0} />
+            <CartesianGrid stroke={C.gridLine} vertical={false} />
+            <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(paceSeries.length)} />
+            <YAxis
+              {...axisProps}
+              reversed
+              domain={["dataMin - 15", "dataMax + 15"]}
+              tickFormatter={(s) => fmtPace(1000 / s)}
+            />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              formatter={(v) => [`${fmtPace(1000 / v)} /km`, "Ritmo"]}
+              labelFormatter={(v) => `${v} min`}
+            />
+            <Area type="monotone" dataKey="pace" stroke={C.orange} strokeWidth={2} fill="url(#gPace)" dot={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      ),
+    },
+    elevChart.length > 1 && {
+      key: "elev",
+      title: "Perfil de elevação",
+      note: "altitude ao longo do treino",
+      node: (
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={elevChart}>
+            <AreaGradient id="gElev" color={C.blue} from={0.3} to={0} />
+            <CartesianGrid stroke={C.gridLine} vertical={false} />
+            <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(elevChart.length)} />
+            <YAxis {...axisProps} domain={["dataMin - 10", "dataMax + 10"]} tickFormatter={(v) => Math.round(v)} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} m`, "Altitude"]} labelFormatter={(v) => `${v} min`} />
+            <Area type="monotone" dataKey="value" stroke={C.blue} strokeWidth={2} fill="url(#gElev)" dot={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      ),
+    },
+    cadChart.length > 1 && {
+      key: "cad",
+      title: "Cadência",
+      note: "passos por minuto",
+      node: (
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={cadChart}>
+            <AreaGradient id="gCad" color={C.teal} from={0.3} to={0} />
+            <CartesianGrid stroke={C.gridLine} vertical={false} />
+            <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(cadChart.length)} />
+            <YAxis {...axisProps} domain={["dataMin - 5", "dataMax + 5"]} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} spm`, "Cadência"]} labelFormatter={(v) => `${v} min`} />
+            <Area type="monotone" dataKey="value" stroke={C.teal} strokeWidth={2} fill="url(#gCad)" dot={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      ),
+    },
+    powerChart.length > 1 && {
+      key: "pow",
+      title: "Potência",
+      note: a.avg_power ? `média ${Math.round(a.avg_power)} W` : "watts",
+      node: (
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={powerChart}>
+            <AreaGradient id="gPow" color={C.orange} from={0.3} to={0} />
+            <CartesianGrid stroke={C.gridLine} vertical={false} />
+            <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(powerChart.length)} />
+            <YAxis {...axisProps} domain={[0, "dataMax + 20"]} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} W`, "Potência"]} labelFormatter={(v) => `${v} min`} />
+            <Area type="monotone" dataKey="value" stroke={C.orange} strokeWidth={2} fill="url(#gPow)" dot={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      ),
+    },
+    spo2Chart.length > 1 && {
+      key: "spo2",
+      title: "SpO₂",
+      note: "saturação de oxigénio (%)",
+      node: (
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={spo2Chart}>
+            <AreaGradient id="gSpo2" color={C.green} from={0.3} to={0} />
+            <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(spo2Chart.length)} />
+            <YAxis {...axisProps} domain={[85, 100]} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} %`, "SpO₂"]} labelFormatter={(v) => `${v} min`} />
+            <Area type="monotone" dataKey="value" stroke={C.green} strokeWidth={2} fill="url(#gSpo2)" dot={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      ),
+    },
+    hrvChart.length > 1 && {
+      key: "hrv",
+      title: "HRV",
+      note: "variabilidade da FC (ms)",
+      node: (
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={hrvChart}>
+            <AreaGradient id="gHrv" color={C.purple} from={0.3} to={0} />
+            <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(hrvChart.length)} />
+            <YAxis {...axisProps} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} ms`, "HRV"]} labelFormatter={(v) => `${v} min`} />
+            <Area type="monotone" dataKey="value" stroke={C.purple} strokeWidth={2} fill="url(#gHrv)" dot={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      ),
+    },
+  ].filter(Boolean);
+  const activePanel = seriesPanels[Math.min(seriesTab, seriesPanels.length - 1)];
+
   return (
     <Modal onClose={onClose} labelledBy="activity-title">
         <div className="mb-5 flex items-start justify-between gap-4">
@@ -722,105 +839,33 @@ export default function ActivityDetail({ activity, onClose }) {
               </div>
             )}
 
-            {/* séries do SML: cada gráfico só aparece se a série existir */}
-            {hasExtraSeries && (
-              <div className="grid gap-5 sm:grid-cols-2">
-                {paceSeries.length > 1 && (
-                  <SeriesPanel title="Ritmo no tempo" note="minuto a minuto, a partir da distância">
-                    <ResponsiveContainer width="100%" height={180}>
-                      <AreaChart data={paceSeries}>
-                        <AreaGradient id="gPace" color={C.orange} from={0.3} to={0} />
-                        <CartesianGrid stroke={C.gridLine} vertical={false} />
-                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(paceSeries.length)} />
-                        <YAxis
-                          {...axisProps}
-                          reversed
-                          domain={["dataMin - 15", "dataMax + 15"]}
-                          tickFormatter={(s) => fmtPace(1000 / s)}
-                        />
-                        <Tooltip
-                          contentStyle={tooltipStyle}
-                          formatter={(v) => [`${fmtPace(1000 / v)} /km`, "Ritmo"]}
-                          labelFormatter={(v) => `${v} min`}
-                        />
-                        <Area type="monotone" dataKey="pace" stroke={C.orange} strokeWidth={2} fill="url(#gPace)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </SeriesPanel>
-                )}
-
-                {elevChart.length > 1 && (
-                  <SeriesPanel title="Perfil de elevação" note="altitude ao longo do treino">
-                    <ResponsiveContainer width="100%" height={180}>
-                      <AreaChart data={elevChart}>
-                        <AreaGradient id="gElev" color={C.blue} from={0.3} to={0} />
-                        <CartesianGrid stroke={C.gridLine} vertical={false} />
-                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(elevChart.length)} />
-                        <YAxis {...axisProps} domain={["dataMin - 10", "dataMax + 10"]} tickFormatter={(v) => Math.round(v)} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} m`, "Altitude"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.blue} strokeWidth={2} fill="url(#gElev)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </SeriesPanel>
-                )}
-
-                {cadChart.length > 1 && (
-                  <SeriesPanel title="Cadência" note="passos por minuto">
-                    <ResponsiveContainer width="100%" height={180}>
-                      <AreaChart data={cadChart}>
-                        <AreaGradient id="gCad" color={C.teal} from={0.3} to={0} />
-                        <CartesianGrid stroke={C.gridLine} vertical={false} />
-                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(cadChart.length)} />
-                        <YAxis {...axisProps} domain={["dataMin - 5", "dataMax + 5"]} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} spm`, "Cadência"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.teal} strokeWidth={2} fill="url(#gCad)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </SeriesPanel>
-                )}
-
-                {powerChart.length > 1 && (
-                  <SeriesPanel title="Potência" note={a.avg_power ? `média ${Math.round(a.avg_power)} W` : "watts"}>
-                    <ResponsiveContainer width="100%" height={180}>
-                      <AreaChart data={powerChart}>
-                        <AreaGradient id="gPow" color={C.orange} from={0.3} to={0} />
-                        <CartesianGrid stroke={C.gridLine} vertical={false} />
-                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(powerChart.length)} />
-                        <YAxis {...axisProps} domain={[0, "dataMax + 20"]} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} W`, "Potência"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.orange} strokeWidth={2} fill="url(#gPow)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </SeriesPanel>
-                )}
-
-                {spo2Chart.length > 1 && (
-                  <SeriesPanel title="SpO₂" note="saturação de oxigénio (%)">
-                    <ResponsiveContainer width="100%" height={180}>
-                      <AreaChart data={spo2Chart}>
-                        <AreaGradient id="gSpo2" color={C.green} from={0.3} to={0} />
-                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(spo2Chart.length)} />
-                        <YAxis {...axisProps} domain={[85, 100]} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} %`, "SpO₂"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.green} strokeWidth={2} fill="url(#gSpo2)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </SeriesPanel>
-                )}
-
-                {hrvChart.length > 1 && (
-                  <SeriesPanel title="HRV" note="variabilidade da FC (ms)">
-                    <ResponsiveContainer width="100%" height={180}>
-                      <AreaChart data={hrvChart}>
-                        <AreaGradient id="gHrv" color={C.purple} from={0.3} to={0} />
-                        <XAxis dataKey="min" unit="′" {...axisProps} interval={tickInterval(hrvChart.length)} />
-                        <YAxis {...axisProps} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${Math.round(v)} ms`, "HRV"]} labelFormatter={(v) => `${v} min`} />
-                        <Area type="monotone" dataKey="value" stroke={C.purple} strokeWidth={2} fill="url(#gHrv)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </SeriesPanel>
-                )}
+            {/* séries do SML em tabs: um gráfico grande de cada vez */}
+            {hasExtraSeries && activePanel && (
+              <div>
+                <div className="mb-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Séries do treino">
+                  {seriesPanels.map((p, i) => {
+                    const on = i === Math.min(seriesTab, seriesPanels.length - 1);
+                    return (
+                      <button
+                        key={p.key}
+                        role="tab"
+                        aria-selected={on}
+                        onClick={() => setSeriesTab(i)}
+                        className="rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors"
+                        style={{
+                          background: on ? C.teal : C.glassStrong,
+                          color: on ? C.accentInk : C.muted,
+                          border: `1px solid ${on ? C.teal : C.hair}`,
+                        }}
+                      >
+                        {p.title}
+                      </button>
+                    );
+                  })}
+                </div>
+                <SeriesPanel title={activePanel.title} note={activePanel.note}>
+                  {activePanel.node}
+                </SeriesPanel>
               </div>
             )}
 

@@ -323,39 +323,53 @@ export function RaceCountdownCard({ refreshKey }) {
 function RaceTimeline({ days, workouts }) {
   const today = new Date(`${dateKey(new Date())}T12:00:00`);
   const span = Math.max(days || 1, 1);
+  /* mini-pista: oval visto de cima; t=0 é "hoje" (esquerda), t=1 é a prova
+     (direita), a travelling pelo arco superior */
+  const CX = 150, CY = 38, RX = 138, RY = 24;
+  const pt = (t) => {
+    const ang = Math.PI * (1 - Math.min(1, Math.max(0, t)));
+    return [CX + RX * Math.cos(ang), CY - RY * Math.sin(ang)];
+  };
   return (
     <div className="mt-4">
-      <div className="relative h-5">
-        {/* trilho de vidro */}
-        <div
-          className="absolute inset-x-0 top-1.5 h-1.5 rounded-full"
-          style={{ background: C.track }}
-        />
+      <svg viewBox="0 0 300 76" className="w-full" role="img" aria-label={`Faltam ${span} dias para a prova, ${workouts.length} treinos planeados`}>
+        {/* pista */}
+        <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke={C.track} strokeWidth="7" />
+        <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke={C.trackLineSoft} strokeWidth="1" strokeDasharray="5 6" />
+        {/* treinos planeados ao longo da pista */}
         {workouts.map((p) => {
           const offset = Math.round((new Date(`${p.date}T12:00:00`) - today) / 86400000);
-          const left = Math.min(98, Math.max(0, (offset / span) * 100));
+          const [x, y] = pt(offset / span);
           return (
-            <span
-              key={p.id}
-              className="absolute top-0.5 h-3 w-3 rounded-full"
-              style={{
-                left: `${left}%`,
-                background: C.teal,
-              }}
-              title={`${p.name} · ${fmtDate(p.date)}`}
-            />
+            <circle key={p.id} cx={x} cy={y} r="4" fill={C.teal}>
+              <title>{`${p.name} · ${fmtDate(p.date)}`}</title>
+            </circle>
           );
         })}
-        <span
-          className="absolute top-0 h-4 w-4 rounded-full"
-          style={{
-            right: 0,
-            background: C.pink,
-            transform: "translateX(50%)",
-          }}
-          title="dia da prova"
-        />
-      </div>
+        {/* corredor = hoje */}
+        {(() => {
+          const [x, y] = pt(0);
+          return (
+            <g>
+              <circle cx={x} cy={y} r="7" fill={C.teal} />
+              <circle cx={x} cy={y} r="3" fill={C.accentInk} />
+              <title>hoje</title>
+            </g>
+          );
+        })()}
+        {/* bandeira = dia da prova */}
+        {(() => {
+          const [x, y] = pt(1);
+          return (
+            <g>
+              <line x1={x} y1={y} x2={x} y2={y - 14} stroke={C.muted} strokeWidth="1.5" />
+              <path d={`M ${x} ${y - 14} l 12 4 l -12 4 z`} fill={C.pink}>
+                <title>dia da prova</title>
+              </path>
+            </g>
+          );
+        })()}
+      </svg>
       <div className="flex items-baseline justify-between text-xs" style={{ color: C.muted }}>
         <span>hoje</span>
         <span>{workouts.length ? `${workouts.length} treinos até lá` : "sem treinos planeados"}</span>
