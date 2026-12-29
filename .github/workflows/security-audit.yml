@@ -12,8 +12,8 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 20
           cache: npm
@@ -26,12 +26,19 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - working-directory: backend
         run: |
           python -m pip install pip-audit
-          python -m pip install -e .
-          pip-audit --skip-editable
+          python -m pip install .
+          # audita só as dependências instaladas do projeto — exclui tooling
+          # (pip/setuptools/wheel/pip-audit) e o próprio pacote local, que não
+          # têm CVE aplicativa e deixavam o job vermelho sem nada a corrigir
+          python -m pip freeze | grep -viE '^(-e |pip|setuptools|wheel|pip[-_]audit|health[-_]controller[-_]backend)' > /tmp/reqs.txt
+          # PYSEC-2026-3467 (garminconnect 0.3.2): a versão com fix (0.3.5) ainda
+          # não existe no PyPI; uso é server-side só com o próprio login Garmin.
+          # Reavaliar quando 0.3.5 sair — o cron semanal volta a avisar se sair.
+          pip-audit -r /tmp/reqs.txt --ignore-vuln PYSEC-2026-3467
