@@ -1128,3 +1128,35 @@ audita só o `pip freeze` filtrado das dependências reais. `PYSEC-2026-3467`
 não existe no PyPI — o cron semanal continua a vigiar. Actions v4 (node20,
 deprecated) -> v6 nos workflows deploy e security-audit. Commit 6dd3236;
 reproduzido em venv fresco local (exit 0) e deploy com v6 a passar.
+
+## 44. Redesign "pista à noite" — onda P0: tokens, paleta única, cartões opacos, fontes próprias (2026-12-29)
+
+Seguindo o relatório design-hallmark-unslop (scratch), a pele v3/v4 ("dark glass
+reel") dá lugar à direção "pista de atletismo à noite":
+
+- **Base near-black neutro-quente** (`--bg #0b0c0e`, `--card #131418`,
+  `--card2 #1a1c22`, hairline `rgba(255,255,255,.08)`); tema claro próprio:
+  papel osso `#f6f3ee` + acento `#e04e0f`.
+- **Um acento de marca** (laranja pista `#ff5c1a` / `--accent`, `--route` para
+  as polylines dos mapas) + **4 semânticas** (ok/warn/bad/info). Os tokens
+  legados foram remapeados por valor (`teal`→acento, `orange`→warn,
+  `green`→ok, `red`→bad, `blue`→info) para não tocar em dezenas de usos;
+  `cyan/sky/purple/pink` ficam só como cores de série de gráfico.
+- **Cartões opacos** (`.tile` = `--card` + border + raio 10px, sem
+  backdrop-filter); vidro (`--glass*`) reservado a chrome flutuante (topbar,
+  modal, menu, FAB). Halos radiais `.app-glow` eliminados. Sombras neutras,
+  sem inset highlight. Raio único 10px.
+- **Glow só no anel herói de prontidão**: todos os `--glow-*` menos o do acento
+  ficaram transparentes e os usos pontuais foram removidos (FAB do coach,
+  numerais do bento, anéis do sono, barras de progresso, timeline da prova).
+- **Fontes próprias self-hosted** (OFL, em `src/fonts/`, servidas pelo Vite com
+  a base `/healthcontroller/`): Space Grotesk (UI, pesos 400–700) + IBM Plex
+  Mono 400/500/600 (`.numeral` e eixos dos gráficos). CSP já tinha
+  `font-src 'self'`.
+- **Sem tilt 3D** nos cartões (`Card` perdeu o pointermove), FAB sem
+  `hover:scale`, `transition-all`→nomeado nas pills, hover do menu de
+  Definições por classe, `IconButton` 32→40px, footer sem "build …".
+- Mapa: linha do percurso em `--route` (halo largo + linha fina).
+
+Regras duras respeitadas: zero literais de cor fora dos dois blocos `:root`;
+`npm run build` passa; fontes verificadas no dist com a base correta.

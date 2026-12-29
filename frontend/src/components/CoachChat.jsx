@@ -110,12 +110,12 @@ export default function CoachChat() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform hover:scale-105 max-sm:bottom-[4.75rem]"
+          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-colors max-sm:bottom-[4.75rem]"
           style={{
             background: C.teal,
-            border: `3px solid ${C.glassBorder}`,
+            border: `1px solid ${C.border}`,
             color: C.accentInk,
-            boxShadow: `0 0 24px ${C.glowTeal}, var(--shadow-lift)`,
+            boxShadow: "var(--shadow-lift)",
           }}
           title="Treinador"
           aria-label="Abrir o treinador"

@@ -51,17 +51,17 @@ export default function SleepDetail({ day, series, onClose }) {
       </div>
 
       <div className="flex items-center gap-4">
-        <Ring size={92} stroke={8} value={hoursPct} color={C.purple} glow={C.glowPurple} label="horas de sono">
+        <Ring size={92} stroke={8} value={hoursPct} color={C.purple} label="horas de sono">
           <span className="numeral" style={{ fontSize: 17, lineHeight: 1 }}>
             {day.sleepHours ? fmtSleep(day.sleepHours) : "—"}
           </span>
-          <span className="mt-0.5 text-[9px]" style={{ color: C.muted }}>horas</span>
+          <span className="mt-0.5 text-[11px]" style={{ color: C.muted }}>horas</span>
         </Ring>
-        <Ring size={92} stroke={8} value={score ?? 0} color={C.blue} glow={C.glowBlue} label="pontuação do sono">
+        <Ring size={92} stroke={8} value={score ?? 0} color={C.blue} label="pontuação do sono">
           <span className="numeral" style={{ fontSize: 17, lineHeight: 1 }}>
             {score != null ? Math.round(score) : "—"}
           </span>
-          <span className="mt-0.5 text-[9px]" style={{ color: C.muted }}>/100</span>
+          <span className="mt-0.5 text-[11px]" style={{ color: C.muted }}>/100</span>
         </Ring>
         <div className="min-w-0 flex-1">
           {day.sleepEfficiency != null && (

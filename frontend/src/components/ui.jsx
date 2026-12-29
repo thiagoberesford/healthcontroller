@@ -3,34 +3,11 @@ import { createPortal } from "react-dom";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { C, fmtTime } from "../theme.js";
 
-/* Superfície base de vidro: translúcida + blur + hairline + sombra suave
-   (classe .tile em index.css; hover levanta 2px). */
-/* tilt 3D leve por ponteiro (estilo vanilla-tilt, sem dep): só com transform */
-export function Card({ children, style, className = "", tilt = false, onClick }) {
-  const ref = React.useRef(null);
-  const onMove = (e) => {
-    if (!tilt) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(900px) rotateX(${(-py * 4).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateY(-2px)`;
-  };
-  const onLeave = () => {
-    const el = ref.current;
-    if (el) el.style.transform = "";
-  };
+/* Superfície base opaca (classe .tile em index.css; hover levanta 2px).
+   Sem tilt 3D: o produto é um painel operacional, não uma demo. */
+export function Card({ children, style, className = "", onClick }) {
   return (
-    <div
-      ref={ref}
-      className={`tile ${className}`}
-      style={style}
-      onClick={onClick}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-    >
+    <div className={`tile ${className}`} style={style} onClick={onClick}>
       {children}
     </div>
   );

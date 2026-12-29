@@ -21,7 +21,8 @@ const TABS = [
   { id: "shoes", label: "Ténis", sub: "quilometragem por par" },
 ];
 
-/* botão de ícone do shell (32px, sem moldura — hairline só no hover) */
+/* botão de ícone do shell (40px — alvo de toque >=44px com padding do contentor,
+   sem moldura) */
 function IconButton({ onClick, title, children, active }) {
   return (
     <button
@@ -29,7 +30,7 @@ function IconButton({ onClick, title, children, active }) {
       title={title}
       aria-label={title}
       aria-pressed={active}
-      className="flex h-8 w-8 items-center justify-center rounded-md transition-colors"
+      className="flex h-10 w-10 items-center justify-center rounded-md transition-colors"
       style={{ color: active ? C.text : C.muted, background: active ? C.glassStrong : "transparent" }}
     >
       {children}
@@ -138,10 +139,8 @@ export default function App() {
   const menuRow = (onClick, icon, label, extra) => (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors"
+      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors hover:bg-[var(--glass-strong)]"
       style={{ color: C.text }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = C.glassStrong)}
-      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
     >
       <span style={{ color: C.muted, display: "flex" }}>{icon}</span>
       <span className="flex-1 truncate">{label}</span>
@@ -172,7 +171,7 @@ export default function App() {
           toggleTheme,
           lightTheme ? ic(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>) : ic(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />),
           lightTheme ? "Tema claro" : "Tema escuro",
-          <span className="text-[10px]" style={{ color: C.muted }}>{lightTheme ? "on" : "on"}</span>,
+          <span className="text-[11px]" style={{ color: C.muted }}>{lightTheme ? "on" : "on"}</span>,
         )}
         {menuRow(() => setRefreshKey((k) => k + 1), ic(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></>), "Atualizar dados")}
         <div className="my-1.5" style={{ borderTop: `1px solid ${C.hair}` }} />
@@ -196,7 +195,7 @@ export default function App() {
         {menuRow(() => importInputRef.current?.click(), ic(<path d="M12 15V3m0 0L8 7m4-4l4 4M4 21h16" />), "Importar CSV")}
         <input ref={importInputRef} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={doImport} />
         {(exportMsg || importMsg) && (
-          <p className="px-2.5 pb-1 pt-1 text-[10px]" style={{ color: C.muted }}>
+          <p className="px-2.5 pb-1 pt-1 text-[11px]" style={{ color: C.muted }}>
             {exportMsg || importMsg}
           </p>
         )}
@@ -205,7 +204,7 @@ export default function App() {
   );
 
   return (
-    <div className="app-glow isolate min-h-screen" style={{ background: C.bg }}>
+    <div className="isolate min-h-screen" style={{ background: C.bg }}>
       <TrackBackground />
 
       <div className="mx-auto max-w-[1180px] px-4 pb-24 pt-4 sm:px-8 sm:pt-6">
@@ -233,11 +232,9 @@ export default function App() {
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 aria-current={on ? "page" : undefined}
-                className="flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] transition-all"
+                className="flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] transition-[background-color,color,border-color,box-shadow]"
                 style={{
-                  background: on
-                      ? "linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg)"
-                      : "var(--bg)", /* fundo = cor da página: a linha da pista para no botão */
+                  background: on ? "var(--glass-strong)" : "var(--bg)",
                   color: on ? C.text : C.muted,
                   fontWeight: on ? 650 : 500,
                   border: `1px solid ${on ? C.glassBorder : C.hair}`,
@@ -285,7 +282,6 @@ export default function App() {
         <footer className="mt-10 text-[11px]" style={{ color: C.muted }}>
           Treinos: arquivo Garmin (7 anos) + Suunto em direto · nutrição com LLM · plano Treinus ·
           balança Xiaomi BLE — tudo no Supabase (login)
-          <span className="ml-2 opacity-60">· build 2026-12-25</span>
         </footer>
       </div>
 

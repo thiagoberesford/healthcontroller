@@ -2,177 +2,222 @@
 @tailwind components;
 @tailwind utilities;
 
-/* tema: dark cinza-preto por omissão (pista laranja animada no fundo);
-   classe 'light' no <html> troca as vars. Cartões de vidro translúcido com
-   blur por cima do fundo, acentos vívidos como tokens semânticos.
+/* fontes próprias self-hosted (OFL) — o CSP já permite font-src 'self' */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./fonts/space-grotesk-var.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* tema: near-black neutro-quente por omissão ("pista à noite" — o corredor e
+   a linha da rota são a assinatura; a classe 'light' troca as vars).
+   Um acento de marca (laranja pista) + 4 semânticas; cyan/sky/purple/pink
+   existem só como cores de série de gráfico, nunca em chrome de UI.
    REGRA DURA: nenhum literal de cor fora destes dois blocos :root. */
 :root {
-  /* base azul-marinho escuro (tema default) — a pista laranja no fundo dá
-     a cor; os cartões de vidro assentam por cima */
-  --bg: #081226;
-  --card: #0e1c38;
-  --card2: #14264a;
-  --border: #22355e;
-  --text: #eaf0fb;
-  --muted: #8fa3c8;
+  --bg: #0b0c0e;
+  --card: #131418;
+  --card2: #1a1c22;
+  --border: rgba(255, 255, 255, .08);
+  --text: #eceef2;
+  --muted: #9aa0ae;
 
-  /* acentos vívidos (reel): ciano/elétrico, teal, sky, azul, verde, laranja,
-     roxo, rosa, vermelho */
+  /* acento de marca único + linha de rota no mapa */
+  --accent: #ff5c1a;
+  --route: #ff5c1a;
+  --accent-ink: #160800;
+  /* semânticas: ok / warn / bad / info */
+  --ok: #3ecf7a;
+  --warn: #f5a524;
+  --bad: #ef5350;
+  --info: #7aa2f7;
+
+  /* tokens legados de acento remapeados para a nova paleta (o "teal" era o
+     acento de-facto e passa a ser o laranja de pista; orange→warn,
+     green→ok, red→bad, blue→info) */
+  --teal: #ff5c1a;
+  --orange: #f5a524;
+  --green: #3ecf7a;
+  --red: #ef5350;
+  --blue: #7aa2f7;
+  /* só séries de gráfico (dados), nunca chrome de UI */
   --cyan: #22d3ee;
-  --teal: #2dd4bf;
   --sky: #38bdf8;
-  --blue: #3b82f6;
-  --green: #4ade80;
-  --orange: #fb923c;
   --purple: #a78bfa;
   --pink: #f472b6;
-  --red: #f87171;
-  --accent-ink: #06101f;
 
   /* tints de estado (chips, pills de sessão) */
   --cyan-soft: rgba(34, 211, 238, .14);
-  --teal-soft: rgba(45, 212, 191, .13);
+  --teal-soft: rgba(255, 92, 26, .13);
   --sky-soft: rgba(56, 189, 248, .14);
-  --blue-soft: rgba(59, 130, 246, .16);
-  --green-soft: rgba(74, 222, 128, .13);
-  --orange-soft: rgba(251, 146, 60, .14);
+  --blue-soft: rgba(122, 162, 247, .16);
+  --green-soft: rgba(62, 207, 122, .13);
+  --orange-soft: rgba(245, 165, 36, .14);
   --purple-soft: rgba(167, 139, 250, .15);
   --pink-soft: rgba(244, 114, 182, .14);
-  --red-soft: rgba(248, 113, 113, .13);
+  --red-soft: rgba(239, 83, 80, .13);
 
-  /* glow: drop-shadow suave de anéis e numerais herói (reel) */
-  --glow-cyan: rgba(34, 211, 238, .5);
-  --glow-teal: rgba(45, 212, 191, .5);
-  --glow-sky: rgba(56, 189, 248, .5);
-  --glow-blue: rgba(59, 130, 246, .45);
-  --glow-green: rgba(74, 222, 128, .55);
-  --glow-orange: rgba(251, 146, 60, .55);
-  --glow-pink: rgba(244, 114, 182, .55);
-  --glow-red: rgba(248, 113, 113, .55);
+  /* glow: só o anel herói de prontidão pode ter glow (--glow-teal = acento);
+     os restantes ficam transparentes para nenhum uso residual brilhar */
+  --glow-teal: rgba(255, 92, 26, .5);
+  --glow-cyan: rgba(0, 0, 0, 0);
+  --glow-sky: rgba(0, 0, 0, 0);
+  --glow-blue: rgba(0, 0, 0, 0);
+  --glow-green: rgba(0, 0, 0, 0);
+  --glow-orange: rgba(0, 0, 0, 0);
+  --glow-pink: rgba(0, 0, 0, 0);
+  --glow-red: rgba(0, 0, 0, 0);
 
   /* tinta de acento sobre fundos tingidos (chips, pílulas): no escuro é o
-     próprio acento vívido; no claro é um tom 800 para contraste >=4.5:1 */
+     próprio acento; no claro é um tom 800 para contraste >=4.5:1 */
   --cyan-ink: #22d3ee;
-  --teal-ink: #2dd4bf;
+  --teal-ink: #ff5c1a;
   --sky-ink: #38bdf8;
-  --blue-ink: #3b82f6;
-  --green-ink: #4ade80;
-  --orange-ink: #fb923c;
+  --blue-ink: #7aa2f7;
+  --green-ink: #3ecf7a;
+  --orange-ink: #f5a524;
   --purple-ink: #a78bfa;
   --pink-ink: #f472b6;
-  --red-ink: #f87171;
+  --red-ink: #ef5350;
 
-  --focus: #7dd3fc;
-  --overlay: rgba(5, 11, 28, .78);
+  --focus: #ff8a4d;
+  --overlay: rgba(5, 6, 8, .72);
   /* linha de grelha dos gráficos e poço das barras de progresso */
-  --grid-line: rgba(148, 163, 184, .1);
-  --track: rgba(255, 255, 255, .06);
+  --grid-line: rgba(255, 255, 255, .06);
+  --track: rgba(255, 255, 255, .05);
   /* pista de corrida do fundo: enchimento e linhas dos corredores */
-  --track-bg: rgba(251, 146, 60, .06);
-  --track-line: rgba(251, 146, 60, .3);
-  --track-line-soft: rgba(251, 146, 60, .17);
+  --track-bg: rgba(255, 92, 26, .06);
+  --track-line: rgba(255, 92, 26, .3);
+  --track-line-soft: rgba(255, 92, 26, .17);
 
-  /* camada de vidro: translúcido sobre o fundo azul com halos, blur 18px,
-     hairline clara, radius grande, sombra suave */
-  --glass: rgba(140, 170, 255, .05);
-  --glass-strong: rgba(140, 170, 255, .09);
-  --glass-border: rgba(140, 170, 255, .15);
-  --glass-hair: rgba(140, 170, 255, .1);
-  --glass-blur: saturate(160%) blur(18px);
-  --shadow-card: 0 12px 32px -12px rgba(2, 6, 20, .6),
-    inset 0 1px 0 rgba(190, 210, 255, .07);
-  --shadow-lift: 0 18px 44px -14px rgba(2, 6, 20, .7),
-    inset 0 1px 0 rgba(190, 210, 255, .1);
-  /* superfície pop (tooltips, menus, modal): vidro mais fechado + blur */
-  --pop: rgba(8, 16, 36, .92);
-  /* halos do fundo (usados uma vez, no layer fixo do body) */
-  --glow-a: rgba(34, 211, 238, .17);
-  --glow-b: rgba(59, 130, 246, .15);
-  --glow-c: rgba(244, 114, 182, .09);
+  /* vidro reservado a chrome flutuante (topbar, modais, menu, FAB): cartões
+     de conteúdo são opacos (.tile usa --card) */
+  --glass: rgba(19, 20, 24, .72);
+  --glass-strong: rgba(255, 255, 255, .05);
+  --glass-border: var(--border);
+  --glass-hair: rgba(255, 255, 255, .06);
+  --glass-blur: saturate(140%) blur(14px);
+  /* sombras neutras, pequenas, só em superfícies flutuantes */
+  --shadow-card: 0 10px 28px -14px rgba(0, 0, 0, .55);
+  --shadow-lift: 0 18px 44px -14px rgba(0, 0, 0, .65);
+  /* superfície pop (tooltips, menus, modal) */
+  --pop: rgba(19, 20, 24, .94);
 
-  --radius-card: 18px;
+  --radius-card: 10px;
   --radius-sm: 10px;
   --radius-pill: 999px;
   --sidebar-w: 216px;
+  --font-ui: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root.light {
-  --bg: #edf1f8;
+  /* tema claro com personalidade própria: papel osso quente (pista ao
+     amanhecer), acento laranja escuro p/ contraste >=4.5:1 */
+  --bg: #f6f3ee;
   --card: #ffffff;
-  --card2: #eef1f7;
-  --border: #dde3ee;
-  --text: #101828;
-  --muted: #5d6b85;
+  --card2: #efece6;
+  --border: rgba(23, 24, 28, .1);
+  --text: #17181c;
+  --muted: #5c6068;
 
-  /* acentos um tom mais profundos para contraste sobre branco */
+  --accent: #e04e0f;
+  --route: #e04e0f;
+  --accent-ink: #fff4ee;
+  --ok: #15803d;
+  --warn: #b45309;
+  --bad: #b91c1c;
+  --info: #1d4ed8;
+
+  /* acentos legados remapeados (teal = acento de marca) */
+  --teal: #e04e0f;
+  --orange: #b45309;
+  --green: #15803d;
+  --red: #b91c1c;
+  --blue: #1d4ed8;
+  /* só séries de gráfico */
   --cyan: #0891b2;
-  --teal: #0d9488;
   --sky: #0284c7;
-  --blue: #2563eb;
-  --green: #16a34a;
-  --orange: #ea580c;
   --purple: #7c3aed;
   --pink: #db2777;
-  --red: #dc2626;
-  --accent-ink: #071018;
 
   --cyan-soft: rgba(8, 145, 178, .1);
-  --teal-soft: rgba(13, 148, 136, .1);
+  --teal-soft: rgba(224, 78, 15, .1);
   --sky-soft: rgba(2, 132, 199, .1);
-  --blue-soft: rgba(37, 99, 235, .1);
-  --green-soft: rgba(22, 163, 74, .1);
-  --orange-soft: rgba(234, 88, 12, .11);
+  --blue-soft: rgba(29, 78, 216, .1);
+  --green-soft: rgba(21, 128, 61, .1);
+  --orange-soft: rgba(180, 83, 9, .11);
   --purple-soft: rgba(124, 58, 237, .1);
   --pink-soft: rgba(219, 39, 119, .1);
-  --red-soft: rgba(220, 38, 38, .1);
+  --red-soft: rgba(185, 28, 28, .1);
 
-  --glow-cyan: rgba(8, 145, 178, .4);
-  --glow-teal: rgba(13, 148, 136, .4);
-  --glow-sky: rgba(2, 132, 199, .4);
-  --glow-blue: rgba(37, 99, 235, .4);
-  --glow-green: rgba(22, 163, 74, .42);
-  --glow-orange: rgba(234, 88, 12, .42);
-  --glow-pink: rgba(219, 39, 119, .42);
-  --glow-red: rgba(220, 38, 38, .42);
+  --glow-teal: rgba(224, 78, 15, .4);
+  --glow-cyan: rgba(0, 0, 0, 0);
+  --glow-sky: rgba(0, 0, 0, 0);
+  --glow-blue: rgba(0, 0, 0, 0);
+  --glow-green: rgba(0, 0, 0, 0);
+  --glow-orange: rgba(0, 0, 0, 0);
+  --glow-pink: rgba(0, 0, 0, 0);
+  --glow-red: rgba(0, 0, 0, 0);
 
   /* tinta de acento sobre tingidos no claro: tons 800 (contraste >=4.5:1) */
   --cyan-ink: #0e7490;
-  --teal-ink: #0f766e;
+  --teal-ink: #c2410c;
   --sky-ink: #075985;
   --blue-ink: #1d4ed8;
   --green-ink: #166534;
-  --orange-ink: #9a3412;
+  --orange-ink: #92400e;
   --purple-ink: #6b21a8;
   --pink-ink: #be185d;
   --red-ink: #991b1b;
 
-  --focus: #0b63c5;
+  --focus: #c2410c;
   --overlay: rgba(20, 28, 40, .35);
   --grid-line: rgba(15, 23, 42, .08);
-  --track: rgba(15, 23, 42, .07);
-  --track-bg: rgba(234, 88, 12, .085);
-  --track-line: rgba(234, 88, 12, .34);
-  --track-line-soft: rgba(234, 88, 12, .18);
+  --track: rgba(15, 23, 42, .06);
+  --track-bg: rgba(224, 78, 15, .07);
+  --track-line: rgba(224, 78, 15, .32);
+  --track-line-soft: rgba(224, 78, 15, .16);
 
-  /* vidro no claro: branco leitoso com hairline escura e sombra suave */
-  --glass: rgba(255, 255, 255, .68);
-  --glass-strong: rgba(15, 23, 42, .05);
-  --glass-border: rgba(15, 23, 42, .12);
-  --glass-hair: rgba(15, 23, 42, .09);
-  --glass-blur: saturate(140%) blur(18px);
-  --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, .18),
-    inset 0 1px 0 rgba(255, 255, 255, .7);
-  --shadow-lift: 0 16px 38px -14px rgba(15, 23, 42, .26),
-    inset 0 1px 0 rgba(255, 255, 255, .8);
-  --pop: rgba(255, 255, 255, .92);
-  --glow-a: rgba(8, 145, 178, .1);
-  --glow-b: rgba(37, 99, 235, .09);
-  --glow-c: rgba(219, 39, 119, .06);
+  /* vidro no claro (só chrome flutuante): branco leitoso */
+  --glass: rgba(255, 255, 255, .75);
+  --glass-strong: rgba(15, 23, 42, .04);
+  --glass-border: var(--border);
+  --glass-hair: rgba(23, 24, 28, .08);
+  --glass-blur: saturate(140%) blur(14px);
+  --shadow-card: 0 10px 26px -16px rgba(23, 24, 28, .25);
+  --shadow-lift: 0 18px 40px -16px rgba(23, 24, 28, .3);
+  --pop: rgba(255, 255, 255, .95);
 
-  --radius-card: 18px;
+  --radius-card: 10px;
   --radius-sm: 10px;
   --radius-pill: 999px;
   --sidebar-w: 216px;
+  --font-ui: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* clip (não hidden): mantém sticky/fixed a funcionar; evita scroll lateral
@@ -185,8 +230,7 @@ body {
 body {
   background-color: var(--bg);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
@@ -197,33 +241,30 @@ body {
 }
 
 @layer components {
-  /* etiqueta micro: caixa alta, tracking largo (look do reel), sempre
-     secundária. É a única forma sancionada de caixa alta no produto. */
+  /* etiqueta secundária: 11px sentence case, sem tracking — a caixa alta
+     desapareceu do produto */
   .micro {
-    font-size: 10px;
-    line-height: 1.25;
-    font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
+    font-size: 11px;
+    line-height: 1.3;
+    font-weight: 500;
     color: var(--muted);
   }
 
-  /* numeral: tabular e com tracking negativo — o herói dos tiles */
+  /* numeral: mono de instrumento (cronómetro), peso 600 */
   .numeral {
+    font-family: var(--font-num);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -.02em;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
   }
 
-  /* tile de vidro: translúcido, hairline clara, blur do que está por baixo,
-     radius grande e sombra suave; hover levanta 2px (só transform/opacity) */
+  /* tile opaco: superfície sólida + hairline + raio único; o fundo animado
+     fica visível nas margens e nos vazios, não através dos cartões.
+     hover levanta 2px (só transform/sombra) */
   .tile {
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
     box-shadow: var(--shadow-card);
     transition:
       transform 0.22s ease,
@@ -245,22 +286,8 @@ body {
 
   /* superfície de dados dentro de um tile (well), sem segunda moldura */
   .well {
-    background: var(--glass-strong);
+    background: var(--card2);
     border-radius: var(--radius-sm);
-  }
-
-  /* céu do fundo: três halos fracos, fixos, para o vidro ter o que desfocar.
-     Não é decoração: é o que dá profundidade às camadas de vidro. */
-  .app-glow::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(1100px 620px at 12% -10%, var(--glow-a), transparent 62%),
-      radial-gradient(900px 560px at 88% 4%, var(--glow-b), transparent 60%),
-      radial-gradient(1000px 700px at 50% 115%, var(--glow-c), transparent 65%);
   }
 }
 

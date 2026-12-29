@@ -41,8 +41,8 @@ function MapCard({ polyline }) {
     const tiles = mapTiles();
     L.tileLayer(tiles.base, { attribution: MAP_ATTRIBUTION, maxZoom: 16 }).addTo(map);
     L.tileLayer(tiles.reference, { maxZoom: 16 }).addTo(map);
-    L.polyline(polyline, { color: C.cyan, weight: 8, opacity: 0.16, interactive: false }).addTo(map);
-    const line = L.polyline(polyline, { color: C.cyan, weight: 3, opacity: 0.95 }).addTo(map);
+    L.polyline(polyline, { color: C.route, weight: 8, opacity: 0.16, interactive: false }).addTo(map);
+    const line = L.polyline(polyline, { color: C.route, weight: 3, opacity: 0.95 }).addTo(map);
     L.circleMarker(polyline[0], { radius: 5, color: C.green, fillColor: C.green, fillOpacity: 1 }).addTo(map);
     L.circleMarker(polyline[polyline.length - 1], { radius: 5, color: C.red, fillColor: C.red, fillOpacity: 1 }).addTo(map);
     map.fitBounds(line.getBounds(), { padding: [18, 18] });

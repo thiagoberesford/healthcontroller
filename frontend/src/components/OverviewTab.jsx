@@ -342,7 +342,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           {/* ---- linha herói: anel de prontidão + sono + plano de hoje ---- */}
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {/* prontidão: anel grande com glow verde/âmbar/vermelho por estado */}
-            <Card tilt className="anim-rise p-4" style={{ animationDelay: "0ms" }}>
+            <Card className="anim-rise p-4" style={{ animationDelay: "0ms" }}>
               <div className="flex items-start justify-between gap-2">
                 <Micro>prontidão · {fmtDate(last.date)}</Micro>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -399,7 +399,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
 
             {/* sono: card clicável -> detalhe; anéis de horas + nota + estágios */}
             <Card
-              tilt
               className="anim-rise cursor-pointer p-4"
               style={{ animationDelay: "70ms" }}
               onClick={() => sleepLast && setSleepOpen(true)}
@@ -425,20 +424,18 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   stroke={8}
                   value={sleepPct}
                   color={C.purple}
-                  glow={C.glowPurple}
                   label="horas de sono"
                 >
                   <span className="numeral" style={{ fontSize: 16, lineHeight: 1 }}>
                     {sleepLast?.sleepHours ? fmtSleep(sleepLast.sleepHours) : "—"}
                   </span>
-                  <span className="mt-0.5 text-[9px]" style={{ color: C.muted }}>horas</span>
+                  <span className="mt-0.5 text-[11px]" style={{ color: C.muted }}>horas</span>
                 </Ring>
                 <Ring
                   size={84}
                   stroke={8}
                   value={sleepLast?.sleepScore ?? 0}
                   color={C.blue}
-                  glow={C.glowBlue}
                   label="pontuação do sono"
                 >
                   <span className="numeral" style={{ fontSize: 16, lineHeight: 1 }}>
@@ -510,7 +507,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   <ProgressTrack
                     pct={planPct}
                     color={C.teal}
-                    glow={C.glowTeal}
                     label="Progresso do plano"
                   />
                 </div>
@@ -593,7 +589,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           {/* ---- forma (números) + hidratação + check-in, sem sobras de altura ---- */}
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {/* forma: CTL/ATL/TSB + meta mensal */}
-            <Card tilt className="p-4">
+            <Card className="p-4">
                 <Micro>forma</Micro>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {[
@@ -628,7 +624,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                     <ProgressTrack
                       pct={goal ? ((todayLoad?.month_km || 0) / goal) * 100 : 0}
                       color={(todayLoad?.month_km || 0) >= goal ? C.teal : C.blue}
-                      glow={(todayLoad?.month_km || 0) >= goal ? C.glowTeal : C.glowBlue}
                       label="Progresso da meta mensal"
                     />
                   </div>
@@ -821,8 +816,7 @@ function HydrationCard({ refreshKey, bare = false }) {
       <div className="mt-2">
         <ProgressTrack
           pct={pct}
-          color={goalDone ? C.green : C.cyan}
-          glow={goalDone ? C.glowGreen : C.glowCyan}
+          color={goalDone ? C.green : C.blue}
           height={5}
           label="Hidratação de hoje"
         />

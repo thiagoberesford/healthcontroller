@@ -223,7 +223,6 @@ export function RaceCountdownCard({ refreshKey }) {
                 fontSize: 30,
                 lineHeight: 1,
                 color: days != null && days <= 14 ? C.orange : C.pink,
-                filter: `drop-shadow(0 0 12px ${days != null && days <= 14 ? C.glowOrange : C.glowPink})`,
               }}
             >
               {Math.max(0, days)}
@@ -251,9 +250,8 @@ export function RaceCountdownCard({ refreshKey }) {
                   <p
                     className={isTarget ? "text-base font-bold" : "text-base"}
                     style={{
-                      color: isTarget ? C.cyan : C.text,
+                      color: isTarget ? C.accent : C.text,
                       fontVariantNumeric: "tabular-nums",
-                      filter: isTarget ? `drop-shadow(0 0 8px ${C.glowCyan})` : undefined,
                     }}
                   >
                     {fmtRecord(v)}
@@ -288,7 +286,6 @@ export function RaceCountdownCard({ refreshKey }) {
                   style={{
                     background: isActive ? C.teal : "transparent",
                     border: `1.5px solid ${isActive ? C.teal : isAuto ? C.muted : C.hair}`,
-                    boxShadow: isActive ? `0 0 6px ${C.glowTeal}` : undefined,
                   }}
                 />
                 <span className="min-w-0 flex-1 truncate">
@@ -344,7 +341,6 @@ function RaceTimeline({ days, workouts }) {
               style={{
                 left: `${left}%`,
                 background: C.teal,
-                boxShadow: `0 0 8px ${C.glowTeal}`,
               }}
               title={`${p.name} · ${fmtDate(p.date)}`}
             />
@@ -356,7 +352,6 @@ function RaceTimeline({ days, workouts }) {
             right: 0,
             background: C.pink,
             transform: "translateX(50%)",
-            boxShadow: `0 0 10px ${C.glowPink}`,
           }}
           title="dia da prova"
         />
@@ -436,7 +431,6 @@ export function WeeklyLoadCard({ refreshKey }) {
             fontSize: 30,
             lineHeight: 1,
             color: C.pink,
-            filter: `drop-shadow(0 0 12px ${C.glowPink})`,
           }}
         >
           {num(Math.round(weekTss || total))}
@@ -497,9 +491,9 @@ function ThumbMap({ polyline }) {
     const tiles = mapTiles();
     L.tileLayer(tiles.base, { maxZoom: 16 }).addTo(map);
     L.tileLayer(tiles.reference, { maxZoom: 16 }).addTo(map);
-    // halo largo sob a linha vívida (efeito glow do percurso, sem filtros)
-    L.polyline(polyline, { color: C.cyan, weight: 7, opacity: 0.18, interactive: false }).addTo(map);
-    const line = L.polyline(polyline, { color: C.cyan, weight: 2.5, opacity: 0.95 }).addTo(map);
+    // halo largo sob a linha de rota (laranja de marca)
+    L.polyline(polyline, { color: C.route, weight: 7, opacity: 0.18, interactive: false }).addTo(map);
+    const line = L.polyline(polyline, { color: C.route, weight: 2.5, opacity: 0.95 }).addTo(map);
     L.circleMarker(polyline[0], { radius: 4, color: C.green, fillColor: C.green, fillOpacity: 1 }).addTo(map);
     map.fitBounds(line.getBounds(), { padding: [10, 10] });
     return () => map.remove();

@@ -13,6 +13,9 @@ export const C = {
   get text() { return cssVar("--text"); },
   get muted() { return cssVar("--muted"); },
   get cyan() { return cssVar("--cyan"); },
+  /* acento de marca único (laranja pista) e linha de rota no mapa */
+  get accent() { return cssVar("--accent"); },
+  get route() { return cssVar("--route"); },
   get teal() { return cssVar("--teal"); },
   get sky() { return cssVar("--sky"); },
   get blue() { return cssVar("--blue"); },
@@ -74,10 +77,10 @@ export const glowOf = (name) =>
 
 export const axisProps = {
   fontSize: 11,
-  /* sem linhas de eixo pesadas: só os ticks, a muted */
+  /* sem linhas de eixo pesadas: só os ticks, a muted, em mono de instrumento */
   axisLine: false,
   tickLine: false,
-  get tick() { return { fill: C.muted, fontSize: 11 }; },
+  get tick() { return { fill: C.muted, fontSize: 11, fontFamily: "var(--font-num)" }; },
   /* E4: menos ticks no eixo X em mobile (<640px); desktop mantém o
      auto-thinning do Recharts (preserveEnd) — interval=0 forçava todos */
   get interval() {

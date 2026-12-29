@@ -237,7 +237,6 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         <ProgressTrack
           pct={pct}
           color={model.late.length ? C.orange : C.teal}
-          glow={model.late.length ? C.glowOrange : C.glowTeal}
           label="Progresso do plano"
         />
       </div>
