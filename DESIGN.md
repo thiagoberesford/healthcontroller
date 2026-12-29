@@ -1235,3 +1235,18 @@ Frontend:
 Nota: um useMemo colocado depois de um early return partiu o Overview com
 React error #310 — corrigido (hooks antes de qualquer return). Build passa;
 screenshots headless verificados (heatmap + overview sem erros).
+
+## 48. perspetiva-utilizador onda 2 — resumos de período, partilha PNG, .ics (2026-12-29)
+
+- Vista **Relatório** em Treinos passou a ter Semana / Mês / Ano (o anual é o
+  `AnnualReport` existente). Semana/mês mostram grelha de métricas (km, sessões,
+  tempo, kcal, TSS, CTL fim, prontidão média, sono médio, HRV médio vs base 60d,
+  plano cumprido), destaque da maior carga do período e uma sugestão simples
+  (carga >15% acima da média das 5 semanas anteriores / prontidão média <50).
+- **Partilhar imagem**: cartão-resumo 1080×1350 em canvas (cores lidas das CSS vars
+  em runtime — sem literais), exportado como PNG.
+- **Exportar .ics**: botão no relatório gera `healthcontroller-plano.ics` com
+  os treinos planeados (Treinus) e as provas-alvo — importável no calendário do
+  telemóvel.
+
+Build passa. Commit a seguir a d323f10.

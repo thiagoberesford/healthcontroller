@@ -22,7 +22,7 @@ import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
-import { YearHeatmap, ComparePeriods } from "./AnalysisViews.jsx";
+import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs } from "./AnalysisViews.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -491,6 +491,7 @@ export default function TrainingTab({ refreshKey }) {
   const [calReload, setCalReload] = useState(0); // bump para recarregar os calendários
   const [showRoutes, setShowRoutes] = useState(false);
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
+  const [reportKind, setReportKind] = useState("week"); // week | month | year
   const [actIndex, setActIndex] = useState(() => new Map());
 
   useEffect(() => {
@@ -757,13 +758,47 @@ export default function TrainingTab({ refreshKey }) {
       {compareOpen && <ComparePeriods />}
 
       {viewMode === "relatorio" && (
-        <AnnualReport
-          year={reportYear}
-          onYearChange={setReportYear}
-          prs={prs}
-          shoes={shoes}
-          assignments={assignments}
-        />
+        <>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: "week", label: "Semana" },
+              { id: "month", label: "Mês" },
+              { id: "year", label: "Ano" },
+            ].map((k) => (
+              <button
+                key={k.id}
+                onClick={() => setReportKind(k.id)}
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+                style={{
+                  background: reportKind === k.id ? C.teal : C.card,
+                  color: reportKind === k.id ? C.accentInk : C.muted,
+                  border: `1px solid ${reportKind === k.id ? C.teal : C.border}`,
+                }}
+              >
+                {k.label}
+              </button>
+            ))}
+            <button
+              onClick={() => exportPlanIcs()}
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+              style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}
+              title="Exporta o plano Treinus e as provas para o calendrier (.ics)"
+            >
+              Exportar .ics
+            </button>
+          </div>
+          {reportKind === "year" ? (
+            <AnnualReport
+              year={reportYear}
+              onYearChange={setReportYear}
+              prs={prs}
+              shoes={shoes}
+              assignments={assignments}
+            />
+          ) : (
+            <PeriodSummary kind={reportKind} />
+          )}
+        </>
       )}
 
       {showRoutes && <RoutesHeatmap onClose={() => setShowRoutes(false)} />}

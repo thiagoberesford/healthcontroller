@@ -314,3 +314,258 @@ export function ComparePeriods() {
     </Card>
   );
 }
+
+/* ---- Resumo de período (semana/mês) + partilha PNG + export .ics ---- */
+
+const fmtBigDur = (s) => {
+  const h = Math.floor(s / 3600);
+  const m = Math.round((s % 3600) / 60);
+  return h ? `${h}h${String(m).padStart(2, "0")}` : `${m}min`;
+};
+
+/* cartão-resumo como imagem PNG (canvas, cores lidas das CSS vars) */
+function sharePng(title, subtitle, stats, note) {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+  const bg = v("--bg", "#0b0c0e");
+  const card = v("--card", "#131418");
+  const text = v("--text", "#eceef2");
+  const muted = v("--muted", "#9aa0ae");
+  const accent = v("--accent", "#ff5c1a");
+  const c = document.createElement("canvas");
+  c.width = 1080;
+  c.height = 1350;
+  const x = c.getContext("2d");
+  x.fillStyle = bg;
+  x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = accent;
+  x.fillRect(0, 0, c.width, 10);
+  x.fillStyle = muted;
+  x.font = "500 30px 'Space Grotesk', sans-serif";
+  x.fillText("HEALTH CONTROLLER", 70, 110);
+  x.fillStyle = text;
+  x.font = "600 64px 'Space Grotesk', sans-serif";
+  x.fillText(title, 70, 200);
+  x.fillStyle = muted;
+  x.font = "400 32px 'Space Grotesk', sans-serif";
+  x.fillText(subtitle, 70, 255);
+  // grelha 2 colunas de números
+  const cols = 2;
+  const cw = (c.width - 140) / cols;
+  stats.forEach((s, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const px = 70 + col * cw;
+    const py = 340 + row * 220;
+    x.fillStyle = card;
+    x.beginPath();
+    x.roundRect(px, py, cw - 30, 180, 16);
+    x.fill();
+    x.fillStyle = accent;
+    x.font = "600 58px 'IBM Plex Mono', monospace";
+    x.fillText(s.value, px + 26, py + 82);
+    x.fillStyle = muted;
+    x.font = "400 27px 'Space Grotesk', sans-serif";
+    x.fillText(s.label, px + 26, py + 132);
+  });
+  if (note) {
+    x.fillStyle = muted;
+    x.font = "400 28px 'Space Grotesk', sans-serif";
+    x.fillText(note, 70, c.height - 70);
+  }
+  c.toBlob((b) => {
+    if (!b) return;
+    const u = URL.createObjectURL(b);
+    const a = document.createElement("a");
+    a.href = u;
+    a.download = "healthcontroller-resumo.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }, "image/png");
+}
+
+/* export .ics do plano Treinus + provas-alvo */
+export async function exportPlanIcs() {
+  const [planned, races] = await Promise.all([
+    api.listPlannedWorkouts(),
+    api.listRaceTargets(),
+  ]);
+  const esc = (s) =>
+    String(s || "").replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  const dt = (d) => String(d).replaceAll("-", "") + "T090000";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HealthController//PT"];
+  for (const p of planned || []) {
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:hc-plan-${p.id}@healthcontroller`,
+      `DTSTART:${dt(p.date)}`,
+      `SUMMARY:${esc(`Treino: ${p.name || ""}`)}`,
+      "END:VEVENT",
+    );
+  }
+  for (const r of races || []) {
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:hc-race-${r.id}@healthcontroller`,
+      `DTSTART:${dt(r.race_date)}`,
+      `SUMMARY:${esc(`Prova: ${r.name || ""} (${r.distance_km} km)`)}`,
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar" });
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = u;
+  a.download = "healthcontroller-plano.ics";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+
+/* resumo da semana (7d) ou do mês corrente, com destaques e sugestão */
+export function PeriodSummary({ kind }) {
+  const [data, setData] = useState(null);
+
+  const range = useMemo(() => {
+    const end = dateKey(new Date());
+    if (kind === "week") return { start: addDays(end, -6), end, label: "Últimos 7 dias" };
+    const now = new Date();
+    return {
+      start: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`,
+      end,
+      label: `Mês de ${now.toLocaleDateString("pt-PT", { month: "long" })}`,
+    };
+  }, [kind]);
+
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    (async () => {
+      const tlStart = addDays(range.start, -45); // CTL no início do período
+      const [acts, tload, daily, planned] = await Promise.all([
+        api.listGarminActivities(range.start, range.end),
+        api.listTrainingLoad(tlStart, range.end),
+        api.listGarminDaily(range.start, range.end),
+        api.listPlannedWorkouts(),
+      ]);
+      if (!alive) return;
+      const runs = (acts || []).filter((a) => RUN_TYPES.has(a.type));
+      const km = +runs.reduce((s, a) => s + (a.distance_km || 0), 0).toFixed(1);
+      const time = (acts || []).reduce((s, a) => s + (a.duration_s || 0), 0);
+      const kcal = Math.round((acts || []).reduce((s, a) => s + (a.kcal || 0), 0));
+      const tss = Math.round((tload || []).filter((r) => r.date >= range.start).reduce((s, r) => s + (r.tss || 0), 0));
+      const ctlFirst = (tload || []).find((r) => r.date >= range.start)?.ctl;
+      const ctlLast = (tload || []).filter((r) => r.date <= range.end).pop()?.ctl;
+      const ready = (tload || []).filter((r) => r.date >= range.start && r.readiness != null).map((r) => r.readiness);
+      const readinessAvg = ready.length ? Math.round(ready.reduce((a, b) => a + b, 0) / ready.length) : null;
+      const sleeps = (daily || []).filter((d) => d.sleep_hours).map((d) => d.sleep_hours);
+      const sleepAvg = sleeps.length ? +(sleeps.reduce((a, b) => a + b, 0) / sleeps.length).toFixed(1) : null;
+      const hrvs = (daily || []).filter((d) => d.hrv).map((d) => d.hrv);
+      const hrvAvg = hrvs.length ? Math.round(hrvs.reduce((a, b) => a + b, 0) / hrvs.length) : null;
+      const band = (tload || []).filter((r) => r.date <= range.end && r.hrv_base_avg).pop();
+      // plano cumprido no período
+      const inRange = (planned || []).filter((p) => String(p.date) >= range.start && String(p.date) <= range.end);
+      const idx = new Map();
+      for (const a of acts || []) {
+        const d = String(a.start).slice(0, 10);
+        if (!idx.has(d)) idx.set(d, []);
+        idx.get(d).push(a);
+      }
+      const done = inRange.filter((p) => {
+        const list = idx.get(String(p.date)) || [];
+        return list.some((a) => RUN_TYPES.has(a.type) || a.type === "strength" || a.type === "gym");
+      }).length;
+      const biggest = [...(acts || [])].sort((a, b) => (b.tss || 0) - (a.tss || 0))[0];
+      // sugestão simples a partir dos dados
+      let note = null;
+      const wk = (tload || []).filter((r) => r.date >= addDays(range.end, -6));
+      const wkTss = wk.reduce((s, r) => s + (r.tss || 0), 0);
+      const prev5 = [];
+      for (let w = 1; w <= 5; w++) {
+        let s = 0;
+        for (let i = 0; i < 7; i++) {
+          const r = (tload || []).find((x) => x.date === addDays(range.end, -(w * 7 + i)));
+          s += r?.tss || 0;
+        }
+        prev5.push(s);
+      }
+      const prevAvg = prev5.length ? prev5.reduce((a, b) => a + b, 0) / prev5.length : 0;
+      if (prevAvg > 0 && wkTss > prevAvg * 1.15)
+        note = "Carga acima da média recente — a próxima semana pode ser mais leve.";
+      else if (readinessAvg != null && readinessAvg < 50)
+        note = "Prontidão média baixa — prioriza recuperação.";
+      else note = "Semana dentro do esperado — manter o plano.";
+      setData({
+        acts: acts || [], km, time, kcal, tss, ctlFirst, ctlLast, readinessAvg, sleepAvg,
+        hrvAvg, hrvBand: band ? Math.round(band.hrv_base_avg) : null,
+        planDone: done, planTotal: inRange.length, biggest, note, wkTss: Math.round(wkTss),
+      });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [range.start, range.end]);
+
+  const stats = data
+    ? [
+        { label: "Km (corrida)", value: data.km.toLocaleString("pt-PT") },
+        { label: "Sessões", value: String(data.acts.length) },
+        { label: "Tempo", value: fmtBigDur(data.time) },
+        { label: "Kcal", value: data.kcal.toLocaleString("pt-PT") },
+        { label: "TSS total", value: data.tss.toLocaleString("pt-PT") },
+        { label: "CTL fim", value: data.ctlLast != null ? Math.round(data.ctlLast) : "—" },
+        { label: "Prontidão média", value: data.readinessAvg != null ? `${data.readinessAvg}/100` : "—" },
+        { label: "Sono médio", value: data.sleepAvg != null ? `${data.sleepAvg}h` : "—" },
+        { label: "HRV médio", value: data.hrvAvg != null ? `${data.hrvAvg} ms` : "—" },
+        { label: "Plano cumprido", value: data.planTotal ? `${data.planDone}/${data.planTotal}` : "—" },
+      ]
+    : [];
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold" style={{ color: C.text }}>
+          Resumo · {range.label}
+        </h3>
+        <button
+          disabled={!data}
+          onClick={() =>
+            sharePng(
+              kind === "week" ? "Resumo semanal" : "Resumo mensal",
+              `${fmtDate(range.start)} – ${fmtDate(range.end)}`,
+              stats,
+              data?.note,
+            )
+          }
+          className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
+          style={{ background: C.teal, color: C.accentInk }}
+        >
+          Partilhar imagem
+        </button>
+      </div>
+      {!data ? (
+        <p className="py-6 text-xs" style={{ color: C.muted }}>a carregar…</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-xl p-3" style={{ background: C.glassStrong, border: `1px solid ${C.hair}` }}>
+                <div className="micro">{s.label}</div>
+                <div className="numeral mt-1" style={{ fontSize: 22 }}>
+                  {s.value}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[12px]" style={{ color: C.muted }}>
+            {data.biggest && (
+              <>Maior carga: {Math.round(data.biggest.tss || 0)} TSS ({fmtDate(data.biggest.start)}) · </>
+            )}
+            {data.hrvBand ? `HRV base 60d ${data.hrvBand} ms · ` : ""}
+            {data.note}
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}
