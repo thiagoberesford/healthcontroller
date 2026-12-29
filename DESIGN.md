@@ -1084,3 +1084,20 @@ prova (id fixo `'target'`).
   série do último `query_daily` antes do texto; o frontend (`CoachChat.jsx`)
   renderiza um `MiniChart` (recharts, barras teal por dia, sem animação) dentro
   da bolha da resposta. Commit 4e8c6da, function redeployada, deploy success.
+
+## 41. Sono: detalhe ao clicar no card + anel da nota + evolução acumulada (2026-12-29)
+
+- Card "Sono · última noite" (OverviewTab) passou a ter **dois anéis**: horas
+  (roxo, vs meta 9h) e **nota/pontuação do sono** (azul, /100), com data,
+  eficiência e FC repouso ao lado; a barra de estágios continua em baixo.
+- O card é agora **clicável** (Card faz forward de onClick em ui.jsx — antes o
+  onClick era descartado) e abre o modal `SleepDetail.jsx`: anéis horas+nota,
+  eficiência, latência para adormecer, HRV da noite, FC repouso, **horas em
+  cada intervalo** (profundo/leve/REM/acordado em h:mm e %, com barras) e as
+  **últimas 10 noites** acumuladas (horas + nota por dia). Dados vêm do sync
+  Suunto (deep_min/light_min/rem_min/awake_min/sleep_score/sleep_efficiency/
+  sleep_onset_min já guardados em daily).
+- O botão **evolução** do sono abre o MetricDetail já com a comparação
+  "Sono vs. pontuação" (preset existente), acumulado em 7d/30d/90d/1ano/tudo.
+- Verificado em headless Chrome com mock de 14 dias: card com 7:24/82 e modal
+  com intervalos 1h10/3h30/1h30/0h25 + lista de noites. Commit 143a6fb.
