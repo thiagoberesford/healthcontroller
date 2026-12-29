@@ -635,13 +635,22 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </div>
           </div>
 
-          {/* ---- prova-alvo + carga semanal + correlações + corpo + lembretes ---- */}
+          {/* ---- prova-alvo + carga semanal + correlações + corpo + lembretes + forma ---- */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {!hiddenCards.includes("race") && <RaceCountdownCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("load") && <WeeklyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("corr") && <CorrelationsCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("body") && <BodyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("rem") && <RemindersCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("forma") && (
+              <FormaNumbersCard
+                todayLoad={todayLoad}
+                goal={goal}
+                goalInput={goalInput}
+                setGoalInput={setGoalInput}
+                saveGoal={saveGoal}
+              />
+            )}
           </div>
 
           {/* ---- forma (14d, áreas em gradiente) + coluna forma/hidratação ---- */}
@@ -688,75 +697,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               )}
           </Card>
           )}
-
-          {/* ---- forma (números) + hidratação + check-in, sem sobras de altura ---- */}
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {/* forma: CTL/ATL/TSB + meta mensal */}
-            <Card className="p-4">
-                <Micro>forma</Micro>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {[
-                    { k: "CTL", v: todayLoad?.ctl, c: C.green, t: "42d" },
-                    { k: "ATL", v: todayLoad?.atl, c: C.red, t: "7d" },
-                    { k: "TSB", v: todayLoad?.tsb, c: C.blue, t: "hoje" },
-                  ].map((m) => (
-                    <div key={m.k}>
-                      <span className="numeral" style={{ fontSize: 20, color: m.c }}>
-                        {m.v == null ? "—" : Math.round(m.v)}
-                      </span>
-                      <p className="micro mt-0.5">{m.k}</p>
-                      <p className="text-[11px]" style={{ color: C.muted }}>{m.t}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <Micro>sequência</Micro>
-                    <span className="text-[12px]" style={{ color: C.text }}>
-                      {todayLoad?.streak ?? 0} dias
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <Micro>monotonia · strain</Micro>
-                    <span className="text-[12px]" style={{ color: C.text }}>
-                      {todayLoad?.monotonia != null ? todayLoad.monotonia : "—"} ·{" "}
-                      {todayLoad?.strain != null ? Math.round(todayLoad.strain) : "—"}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <Micro>mês</Micro>
-                    <span className="text-[12px]" style={{ color: C.text }}>
-                      {Math.round(todayLoad?.month_km ?? 0)} km{goal ? ` / ${goal}` : ""}
-                    </span>
-                  </div>
-                  <div className="mt-1.5">
-                    <ProgressTrack
-                      pct={goal ? ((todayLoad?.month_km || 0) / goal) * 100 : 0}
-                      color={(todayLoad?.month_km || 0) >= goal ? C.teal : C.blue}
-                      label="Progresso da meta mensal"
-                    />
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-2">
-                    <input
-                      type="number"
-                      className="w-20 rounded-md px-2 py-1 text-base outline-none sm:text-xs"
-                      placeholder="meta km"
-                      value={goalInput}
-                      onChange={(e) => setGoalInput(e.target.value)}
-                      style={{ background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text }}
-                    />
-                    <button
-                      onClick={saveGoal}
-                      className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
-                      style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
-                    >
-                      definir meta
-                    </button>
-                  </div>
-                </div>
-          </Card>
-          </div>
 
           {/* ---- preditor + atividades recentes ---- */}
           <div className="grid gap-2 lg:grid-cols-2">
@@ -1081,6 +1021,76 @@ const fmtRaceAxis = (s) => {
   if (h) return `${h}h${String(m).padStart(2, "0")}`;
   return `${m}:${String(sec).padStart(2, "0")}`;
 };
+
+/* forma (números): CTL/ATL/TSB + sequência + meta mensal — vive na grelha principal, ao lado dos lembretes */
+function FormaNumbersCard({ todayLoad, goal, goalInput, setGoalInput, saveGoal }) {
+  return (
+    <Card className="p-4">
+      <Micro>forma</Micro>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {[
+          { k: "CTL", v: todayLoad?.ctl, c: C.green, t: "42d" },
+          { k: "ATL", v: todayLoad?.atl, c: C.red, t: "7d" },
+          { k: "TSB", v: todayLoad?.tsb, c: C.blue, t: "hoje" },
+        ].map((m) => (
+          <div key={m.k}>
+            <span className="numeral" style={{ fontSize: 20, color: m.c }}>
+              {m.v == null ? "—" : Math.round(m.v)}
+            </span>
+            <p className="micro mt-0.5">{m.k}</p>
+            <p className="text-[11px]" style={{ color: C.muted }}>{m.t}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
+        <div className="flex items-baseline justify-between gap-2">
+          <Micro>sequência</Micro>
+          <span className="text-[12px]" style={{ color: C.text }}>
+            {todayLoad?.streak ?? 0} dias
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <Micro>monotonia · strain</Micro>
+          <span className="text-[12px]" style={{ color: C.text }}>
+            {todayLoad?.monotonia != null ? todayLoad.monotonia : "—"} ·{" "}
+            {todayLoad?.strain != null ? Math.round(todayLoad.strain) : "—"}
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <Micro>mês</Micro>
+          <span className="text-[12px]" style={{ color: C.text }}>
+            {Math.round(todayLoad?.month_km ?? 0)} km{goal ? ` / ${goal}` : ""}
+          </span>
+        </div>
+        <div className="mt-1.5">
+          <ProgressTrack
+            pct={goal ? ((todayLoad?.month_km || 0) / goal) * 100 : 0}
+            color={(todayLoad?.month_km || 0) >= goal ? C.teal : C.blue}
+            label="Progresso da meta mensal"
+          />
+        </div>
+        <div className="mt-2.5 flex items-center gap-2">
+          <input
+            type="number"
+            className="w-20 rounded-md px-2 py-1 text-base outline-none sm:text-xs"
+            placeholder="meta km"
+            value={goalInput}
+            onChange={(e) => setGoalInput(e.target.value)}
+            style={{ background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text }}
+          />
+          <button
+            onClick={saveGoal}
+            className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
+            style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+          >
+            definir meta
+          </button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 function RacePredictorCard({ todayLoad }) {
   const [evo, setEvo] = useState(null);

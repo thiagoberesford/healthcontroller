@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { C } from "../theme.js";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth } from "../lib/garmin.js";
-import { Card, Chip, Micro, ProgressTrack, SectionHead } from "./ui.jsx";
+import { Card, Chip, Micro, ProgressTrack } from "./ui.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
 import { PLAN_TYPES, planType, planTypeMeta } from "../lib/planTypes.js";
 
@@ -150,16 +150,6 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
     };
   }, [planned, actIndex, today, expanded]);
 
-  /* próximos 7 dias: tipo de sessão por dia (para a faixa inferior) */
-  const next7 = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => {
-        const date = addDays(today, i);
-        return { date, sessions: model.byDate.get(date) || [] };
-      }),
-    [model, today],
-  );
-
   const upcoming = useMemo(
     () =>
       (planned || [])
@@ -206,11 +196,6 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {model.late.length > 0 && (
-            <Chip tone="warn">
-              {model.late.length} {model.late.length === 1 ? "em atraso" : "em atraso"}
-            </Chip>
-          )}
           {suggestion && <Chip tone="accent">sugestão de troca</Chip>}
           {model.hasMore && (
             <button
@@ -329,30 +314,9 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
           </div>
         </div>
 
-        {/* ---- rail em 3 colunas abaixo das semanas ---- */}
-        <div className="grid gap-2 sm:grid-cols-3">
-          <RailPanel
-            title="em atraso"
-            aside={<span className="numeral" style={{ fontSize: 16 }}>{model.late.length}</span>}
-          >
-            {model.late.length === 0 ? (
-              <p className="mt-1 text-[11px]" style={{ color: C.muted }}>nada em atraso</p>
-            ) : (
-              <ul className="mt-1.5 space-y-1">
-                {model.late.slice(0, 6).map((p) => (
-                  <li key={p.id} className="flex items-baseline justify-between gap-1">
-                    <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
-                      {cleanName(p.name)}
-                    </span>
-                    <span className="shrink-0 text-[11px]" style={{ color: C.muted }}>
-                      {dayMonth(p.date)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </RailPanel>
-
+        {/* ---- rail abaixo das semanas (em atraso não aparece no cartão Hoje;
+             as sessões não feitas continuam visíveis nas células dos dias, a laranja) ---- */}
+        <div className="grid gap-2 sm:grid-cols-2">
           <RailPanel title="próximo treino">
             {upcoming.length === 0 ? (
               <p className="mt-1 text-[11px]" style={{ color: C.muted }}>sem treinos futuros</p>
@@ -409,38 +373,6 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         </span>
       </div>
 
-      {/* ---- faixa dos próximos 7 dias ---- */}
-      <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
-        <SectionHead title="Próximos 7 dias" />
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-          {next7.map(({ date, sessions }) => {
-            const isToday = date === today;
-            const first = sessions[0];
-            const meta = first ? planTypeMeta(first) : null;
-            return (
-              <div
-                key={date}
-                className="well p-2"
-                style={{
-                  border: `1px solid ${isToday ? C.teal : "transparent"}`,
-                  background: isToday ? C.tealSoft : C.glassStrong,
-                }}
-              >
-                <div className="flex items-baseline justify-between gap-1">
-                  <span className="text-[11px] font-semibold" style={{ color: isToday ? C.teal : C.muted }}>
-                    {WEEKDAYS[(new Date(`${date}T12:00:00`).getDay() + 6) % 7]}
-                  </span>
-                  <span className="text-[11px]" style={{ color: C.muted }}>{date.slice(8, 10)}</span>
-                </div>
-                <p className="mt-1.5 truncate text-[11px] font-semibold" style={{ color: meta ? solid(meta.ink) : C.muted }}>
-                  {first ? PLAN_TYPES[planType(first)].label : "—"}
-                </p>
-                <div className="mt-1.5 h-[3px] rounded-full" style={{ background: meta ? solid(meta.soft) : C.hair }} />
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </Card>
   );
 }
