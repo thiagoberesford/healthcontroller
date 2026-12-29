@@ -1060,6 +1060,16 @@ prova (id fixo `'target'`).
   document.body) usado no `Modal` partilhado e nos overlays manuais
   (NutritionTab, CoachChat, TrainingTab, ShoeAssignModal, settings). Verificado
   em headless Chrome: modal centrado a cobrir o viewport. Commit 1564f31.
+- Update (2026-12-28, 6): o Mistral devolvia 0 itens para frases com vários
+  componentes e o frontend caía no fallback determinista (só apanhava a
+  geleia). A edge function ganhou um **chunker determinista** (fase 1b): separa
+  a frase em componentes, deteta quantidade/unidade/loja ("2 fatias de pao
+  branco" | "10g de geleia ... pingo doce" | "uma natilha de doce de leite") e
+  pesquisa cada um na BD local -> FatSecret -> OFF, cobrindo também componentes
+  que o LLM esqueça; devolve `unknown` com as palavras não cobertas.
+  Testado em Node com stubs: LLM vazio -> 3 itens locais corretos; LLM normal ->
+  3 itens sem duplicados. Frontend: fix escala no rascunho (kcal total era
+  tratado como per-100g: 25 kcal -> 3 kcal). Commit f0b79bf, function redeployada.
 - Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
   se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
   `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
