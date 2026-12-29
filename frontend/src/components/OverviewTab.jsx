@@ -229,8 +229,13 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const readinessGlow =
     readiness == null ? null : readiness > 75 ? C.glowGreen : readiness >= 50 ? C.glowOrange : C.glowRed;
   /* progresso do plano (X de Y sessões) — mesma regra do PlanCalendar */
-  const planDone = planned.filter((p) => plannedIsDone(p, actIndex)).length;
-  const planTotal = planned.length;
+  /* progresso do plano NO MÊS CORRENTE (quando começar o bloco específico de
+     maratona, trocar para contar os treinos acumulados de corrida) */
+  const monthPrefix = dateKey(new Date()).slice(0, 7);
+  const monthLabel = new Date().toLocaleDateString("pt-PT", { month: "long" });
+  const plannedMonth = planned.filter((p) => String(p.date || "").startsWith(monthPrefix));
+  const planDone = plannedMonth.filter((p) => plannedIsDone(p, actIndex)).length;
+  const planTotal = plannedMonth.length;
   const planPct = planTotal ? (planDone / planTotal) * 100 : 0;
   /* anel do sono: horas dormidas sobre meta de 9h */
   const sleepPct = sleepLast?.sleepHours ? Math.min(100, (sleepLast.sleepHours / 9) * 100) : 0;
@@ -495,7 +500,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               <div className="mt-auto pt-3">
                 <div className="border-t pt-2.5" style={{ borderColor: C.hair }}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <Micro>plano</Micro>
+                  <Micro>plano · {monthLabel}</Micro>
                   <span className="text-[12px]" style={{ color: C.muted }}>
                     <span className="numeral" style={{ fontSize: 16, color: C.text }}>{planDone}</span>
                     {" de "}{planTotal} sessões feitas
