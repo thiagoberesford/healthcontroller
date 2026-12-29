@@ -1394,3 +1394,23 @@ painel dia de prova com pace alvo 1:35:00).
   cartão do plano. Eficiência de sono e body_resources já existiam como métricas.
 
 Build passa; screenshots headless verificados (lembretes, personalizar, pesquisa).
+
+## 57. correções pós-onda 10 — tema claro, layout do Hoje, correlações, eixo de predições (2026-12-29)
+
+- **Tema claro no arranque**: `setTheme` só corria no toggle; havia um
+  `useEffect` de mount que aplica a classe `light` no `<html>` assim que a app
+  carrega (colocado antes dos early returns de login, por causa das regras dos
+  hooks). Verificado em screenshot headless com tema claro forçado.
+- **Hidratação + check-in no topo do Hoje**: `HydrationCard` e `CheckinCard`
+  movidos para uma grelha própria logo abaixo do `PlanCalendar` (ainda
+  respeitam o "Personalizar"); a grelha inferior ficou só com o cartão de
+  números de forma.
+- **Correlações visíveis**: ordem da grelha principal do Overview passou a
+  prova-alvo, carga semanal, correlações, carga corporal, lembretes —
+  as correlações ficam na 1.ª linha em vez de "perdidas" no fim.
+- **Eixo do gráfico "Evolução das predições"**: novo `fmtRaceAxis` compacto
+  ("6:40", "1h23", sem hora zero à esquerda) no `tickFormatter` do eixo Y
+  do modal do preditor, com `width` 40 — deixa de cortar o "0" de "0:06:40".
+  O `fmtRace` da tabela não mudou.
+
+Build passa; push para main (deploy automático).
