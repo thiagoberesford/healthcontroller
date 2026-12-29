@@ -36,7 +36,7 @@ import {
   activityIndex,
   plannedIsDone,
 } from "./BentoCards.jsx";
-import { CorrelationsCard, InsightCard } from "./AnalysisViews.jsx";
+import { CorrelationsCard, InsightCard, RemindersCard } from "./AnalysisViews.jsx";
 import { planTypeMeta } from "../lib/planTypes.js";
 import PlanCalendar from "./PlanCalendar.jsx";
 
@@ -130,6 +130,24 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const [planned, setPlanned] = useState([]);
   const [goal, setGoal] = useState(null);
   const [goalInput, setGoalInput] = useState("");
+  /* dashboard personalizável: cartões ocultos (localStorage) */
+  const [hiddenCards, setHiddenCards] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("hc-hidden-cards") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [custOpen, setCustOpen] = useState(false);
+  const toggleCard = (id) => {
+    setHiddenCards((h) => {
+      const nh = h.includes(id) ? h.filter((x) => x !== id) : [...h, id];
+      try {
+        localStorage.setItem("hc-hidden-cards", JSON.stringify(nh));
+      } catch {}
+      return nh;
+    });
+  };
 
   /* dados "ao vivo": carregar + refrescar a cada 60s e quando o
      separador volta a ficar visível (o sync do Mac corre à hora) */
@@ -568,15 +586,60 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           {/* ---- plano: calendário de sessões (herói do ecrã) ---- */}
           <PlanCalendar refreshKey={refreshKey} onOpenTraining={onOpenTraining} />
 
+          {/* ---- personalizar dashboard ---- */}
+          <div className="flex justify-end">
+            <div className="relative">
+              <button
+                onClick={() => setCustOpen((v) => !v)}
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+                style={{ background: custOpen ? C.teal : C.card, color: custOpen ? C.accentInk : C.muted, border: `1px solid ${custOpen ? C.teal : C.border}` }}
+              >
+                Personalizar
+              </button>
+              {custOpen && (
+                <div
+                  className="absolute right-0 z-20 mt-1 w-56 rounded-xl p-3 shadow-xl"
+                  style={{ background: C.card, border: `1px solid ${C.border}` }}
+                >
+                  <p className="mb-2 text-[11px] font-semibold" style={{ color: C.muted }}>
+                    Mostrar no painel
+                  </p>
+                  {[
+                    ["race", "Provas-alvo"],
+                    ["load", "Carga semanal"],
+                    ["body", "Carga corporal"],
+                    ["corr", "Correlações"],
+                    ["rem", "Lembretes"],
+                    ["forma", "Forma (14d)"],
+                    ["hyd", "Hidratação"],
+                    ["checkin", "Check-in"],
+                  ].map(([id, label]) => (
+                    <label key={id} className="flex cursor-pointer items-center gap-2 py-1 text-xs" style={{ color: C.text }}>
+                      <input
+                        type="checkbox"
+                        checked={!hiddenCards.includes(id)}
+                        onChange={() => toggleCard(id)}
+                        style={{ accentColor: C.teal }}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* ---- prova-alvo + carga semanal + corpo ---- */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <RaceCountdownCard refreshKey={refreshKey} />
-            <WeeklyLoadCard refreshKey={refreshKey} />
-            <BodyLoadCard refreshKey={refreshKey} />
-            <CorrelationsCard refreshKey={refreshKey} />
+            {!hiddenCards.includes("race") && <RaceCountdownCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("load") && <WeeklyLoadCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("body") && <BodyLoadCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("corr") && <CorrelationsCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("rem") && <RemindersCard refreshKey={refreshKey} />}
           </div>
 
           {/* ---- forma (14d, áreas em gradiente) + coluna forma/hidratação ---- */}
+          {!hiddenCards.includes("forma") && (
           <Card className="flex flex-col p-4">
               <SectionHead
                 title="Forma (CTL · ATL · TSB, 14d)"
@@ -618,6 +681,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 <p className="py-6 text-xs" style={{ color: C.muted }}>Sem série de carga suficiente.</p>
               )}
           </Card>
+          )}
 
           {/* ---- forma (números) + hidratação + check-in, sem sobras de altura ---- */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -685,10 +749,10 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                     </button>
                   </div>
                 </div>
-            </Card>
+          </Card>
 
-            <HydrationCard refreshKey={refreshKey} />
-            <CheckinCard refreshKey={refreshKey} />
+            {!hiddenCards.includes("hyd") && <HydrationCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("checkin") && <CheckinCard refreshKey={refreshKey} />}
           </div>
 
           {/* ---- preditor + atividades recentes ---- */}

@@ -92,6 +92,9 @@ export default function ActivityDetail({ activity, onClose }) {
   const [note, setNote] = useState({ rpe: null, feeling: "" });
   const [strengthRows, setStrengthRows] = useState(null);
   const [lastStrength, setLastStrength] = useState([]);
+  /* tags da atividade + todas (para sugestões) */
+  const [allTags, setAllTags] = useState([]);
+  const [tagInput, setTagInput] = useState("");
   /* tab ativa dos gráficos de séries (índice em seriesPanels) */
   const [seriesTab, setSeriesTab] = useState(0);
 
@@ -118,6 +121,9 @@ export default function ActivityDetail({ activity, onClose }) {
     api.getActivityNote(activity.source, activity.source_key).then((n) => {
       if (alive && n) setNote({ rpe: n.rpe ?? null, feeling: n.feeling || "" });
     });
+    api.listActivityTags().then((t) => {
+      if (alive) setAllTags(t || []);
+    });
     if ((activity.type === "strength_training" || activity.type === "gym")) {
       api.listStrengthSets(activity.source, activity.source_key).then((rows) => {
         if (alive) setStrengthRows(rows || []);
@@ -141,6 +147,27 @@ export default function ActivityDetail({ activity, onClose }) {
       alive = false;
     };
   }, [activity]);
+
+  const myTags = allTags
+    .filter((t) => t.source === activity.source && String(t.source_key) === String(activity.source_key))
+    .map((t) => t.tag);
+  const suggestions = [...new Set(allTags.map((t) => t.tag))]
+    .filter((t) => !myTags.includes(t) && (!tagInput || t.includes(tagInput.trim().toLowerCase())))
+    .slice(0, 6);
+
+  const addTag = async (tag) => {
+    const clean = String(tag || tagInput).trim().toLowerCase().replace(/\s+/g, " ");
+    if (!clean || myTags.includes(clean)) return;
+    if (await api.addActivityTag(activity.source, String(activity.source_key), clean)) {
+      setAllTags((ts) => [...ts, { source: activity.source, source_key: String(activity.source_key), tag: clean }]);
+      setTagInput("");
+    }
+  };
+  const removeTag = async (tag) => {
+    if (await api.deleteActivityTag(activity.source, String(activity.source_key), tag)) {
+      setAllTags((ts) => ts.filter((t) => !(t.source === activity.source && String(t.source_key) === String(activity.source_key) && t.tag === tag)));
+    }
+  };
 
   const addStrengthRow = () => {
     setStrengthRows((rows) => [
@@ -737,6 +764,43 @@ export default function ActivityDetail({ activity, onClose }) {
             onBlur={(e) => saveNote({ feeling: e.target.value })}
             style={{ background: C.card, border: `1px solid ${C.border}`, color: C.text }}
           />
+        </div>
+
+        <div className="mb-5 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs" style={{ color: C.muted }}>
+            Etiquetas:
+          </span>
+          {myTags.map((t) => (
+            <span
+              key={t}
+              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+              style={{ background: "color-mix(in srgb, var(--teal) 14%, transparent)", color: C.teal, border: `1px solid ${C.hair}` }}
+            >
+              {t}
+              <button onClick={() => removeTag(t)} aria-label={`remover ${t}`} style={{ color: C.teal }}>
+                ×
+              </button>
+            </span>
+          ))}
+          <input
+            className="w-28 rounded-lg px-2 py-1 text-xs outline-none"
+            placeholder="+ tag"
+            list="activity-tags-list"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addTag();
+              }
+            }}
+            style={{ background: C.card, border: `1px solid ${C.border}`, color: C.text }}
+          />
+          <datalist id="activity-tags-list">
+            {suggestions.map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
         </div>
 
         {isStrength && (

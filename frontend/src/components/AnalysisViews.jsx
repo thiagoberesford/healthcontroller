@@ -3,8 +3,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { C } from "../theme.js";
 import { api } from "../lib/api.js";
-import { addDays, dateKey, dayMonth, fmtDate, fmtPace, RUN_TYPES } from "../lib/garmin.js";
+import { addDays, dateKey, dayMonth, fmtDate, fmtPace, RUN_TYPES, TYPE_LABEL } from "../lib/garmin.js";
 import { mapTiles } from "../lib/mapTiles.js";
+import { planType } from "../lib/planTypes.js";
 import { Card, Micro } from "./ui.jsx";
 
 const fmtDur = (s) => {
@@ -445,11 +446,12 @@ export function PeriodSummary({ kind }) {
     setData(null);
     (async () => {
       const tlStart = addDays(range.start, -45); // CTL no início do período
-      const [acts, tload, daily, planned] = await Promise.all([
+      const [acts, tload, daily, planned, checkins] = await Promise.all([
         api.listGarminActivities(range.start, range.end),
         api.listTrainingLoad(tlStart, range.end),
         api.listGarminDaily(range.start, range.end),
         api.listPlannedWorkouts(),
+        api.listCheckins ? api.listCheckins(range.start, range.end) : [],
       ]);
       if (!alive) return;
       const runs = (acts || []).filter((a) => RUN_TYPES.has(a.type));
@@ -478,6 +480,31 @@ export function PeriodSummary({ kind }) {
         const list = idx.get(String(p.date)) || [];
         return list.some((a) => RUN_TYPES.has(a.type) || a.type === "strength" || a.type === "gym");
       }).length;
+      // plano por bloco (tipo do treino planeado) — só faz sentido no mês
+      const blockOf = (p) => {
+        const t = planType(p.name || "");
+        return RUN_TYPES.has(t) ? "corrida" : t === "strength_training" || t === "gym" ? "força" : "outro";
+      };
+      const byBlock = {};
+      for (const p of inRange) {
+        const b = blockOf(p);
+        const list = idx.get(String(p.date)) || [];
+        const ok = list.some((a) => RUN_TYPES.has(a.type) || a.type === "strength" || a.type === "gym");
+        byBlock[b] = byBlock[b] || { total: 0, done: 0 };
+        byBlock[b].total += 1;
+        if (ok) byBlock[b].done += 1;
+      }
+      const planByBlock = Object.entries(byBlock)
+        .map(([b, v]) => `${b} ${v.total ? Math.round((v.done / v.total) * 100) : 0}%`)
+        .join(" · ");
+      // dias perfeitos: prontidão >=80 + treino desse dia + check-in 5
+      const moodByDate = Object.fromEntries((checkins || []).map((c) => [c.date, c.mood]));
+      const readyByDate = Object.fromEntries((tload || []).map((r) => [r.date, r.readiness]));
+      let perfect = 0;
+      for (const d of Object.keys(idx)) {
+        if (d < range.start || d > range.end) continue;
+        if ((readyByDate[d] ?? 0) >= 80 && moodByDate[d] === 5) perfect += 1;
+      }
       const biggest = [...(acts || [])].sort((a, b) => (b.tss || 0) - (a.tss || 0))[0];
       // sugestão simples a partir dos dados
       let note = null;
@@ -502,6 +529,7 @@ export function PeriodSummary({ kind }) {
         acts: acts || [], km, time, kcal, tss, ctlFirst, ctlLast, readinessAvg, sleepAvg,
         hrvAvg, hrvBand: band ? Math.round(band.hrv_base_avg) : null,
         planDone: done, planTotal: inRange.length, biggest, note, wkTss: Math.round(wkTss),
+        planByBlock, perfect,
       });
     })();
     return () => {
@@ -521,6 +549,8 @@ export function PeriodSummary({ kind }) {
         { label: "Sono médio", value: data.sleepAvg != null ? `${data.sleepAvg}h` : "—" },
         { label: "HRV médio", value: data.hrvAvg != null ? `${data.hrvAvg} ms` : "—" },
         { label: "Plano cumprido", value: data.planTotal ? `${data.planDone}/${data.planTotal}` : "—" },
+        ...(kind === "week" ? [{ label: "Dias perfeitos", value: `${data.perfect} (prontidão≥80 + check-in 5)` }] : []),
+        ...(kind === "month" && data.planByBlock ? [{ label: "Plano por bloco", value: data.planByBlock }] : []),
       ]
     : [];
 
@@ -1378,6 +1408,61 @@ export function InsightCard({ refreshKey }) {
       <p className="mt-1 text-[13px] leading-snug" style={{ color: C.text }}>
         {ins.text}
       </p>
+    </Card>
+  );
+}
+
+/* ---- Lembretes in-app (sem push): deteta vazios em activity_notes (RPE),
+   body_metrics (pesagem) e hidratação do dia. Só mostra o que falta. ---- */
+const WATER_GOAL = 3000;
+
+export function RemindersCard({ refreshKey }) {
+  const [items, setItems] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    const today = dateKey(new Date());
+    (async () => {
+      const out = [];
+      const [acts, body, hyd] = await Promise.all([
+        api.listGarminActivities(addDays(today, -3), today),
+        api.listBody(),
+        api.listHydration(today),
+      ]);
+      const last = (acts || []).find((a) => a.duration_s > 300);
+      if (last) {
+        const n = await api.getActivityNote(last.source, String(last.source_key));
+        if (!n?.rpe) out.push(`Regista o RPE do treino de ${dayMonth(String(last.start).slice(0, 10))} (${last.name || TYPE_LABEL[last.type] || "treino"}).`);
+      }
+      const lastBody = (body || []).filter((b) => b.date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+      if (!lastBody || addDays(today, -7) > lastBody.date) {
+        const dias = lastBody ? Math.round((new Date(today) - new Date(lastBody.date + "T12:00:00")) / 86400000) : null;
+        out.push(dias ? `Última pesagem há ${dias} dias — vai pesar-te.` : "Ainda sem pesagem — adiciona a primeira no separador Corpo.");
+      }
+      const todayMl = (hyd || []).filter((h) => h.date === today).reduce((s, h) => s + (h.ml || 0), 0);
+      if (todayMl < WATER_GOAL) out.push(`Hidratação abaixo da meta: ${(todayMl / 1000).toFixed(1)}L de ${(WATER_GOAL / 1000).toFixed(1)}L.`);
+      if (alive) setItems(out);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  if (items === null) return null;
+  if (items.length === 0) return null; // sem lembretes = sem card
+  return (
+    <Card className="p-4">
+      <h3 className="text-[13px] font-semibold" style={{ color: C.text }}>
+        Lembretes
+      </h3>
+      <ul className="mt-2 space-y-1.5">
+        {items.map((t) => (
+          <li key={t} className="flex gap-2 text-xs" style={{ color: C.text }}>
+            <span style={{ color: C.orange }}>·</span>
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

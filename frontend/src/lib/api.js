@@ -1353,6 +1353,50 @@ export const api = {
   },
 
   /* Coach chat: streaming SSE; onEvent recebe {type:"tools"|"token"|"done"|"error"} */
+  /* tags por atividade (etiquetas + pesquisa) */
+  async listActivityTags() {
+    const sb = supabase();
+    if (!sb) return [];
+    try {
+      const { data, error } = await sb
+        .from("activity_tags")
+        .select("source,source_key,tag");
+      if (error) return [];
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  async addActivityTag(source, sourceKey, tag) {
+    const sb = supabase();
+    if (!sb || !tag) return false;
+    try {
+      const { error } = await sb
+        .from("activity_tags")
+        .upsert({ source, source_key: sourceKey, tag }, { onConflict: "source,source_key,tag" });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async deleteActivityTag(source, sourceKey, tag) {
+    const sb = supabase();
+    if (!sb || !tag) return false;
+    try {
+      const { error } = await sb
+        .from("activity_tags")
+        .delete()
+        .eq("source", source)
+        .eq("source_key", sourceKey)
+        .eq("tag", tag);
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  },
+
   /* insight diário (LLM): lê a linha de hoje; se não existir, gera via edge function */
   async getInsight(date) {
     const sb = supabase();

@@ -1372,3 +1372,25 @@ No card **Provas-alvo** (Overview):
 
 Build passa; screenshot headless verificado (prova a 5 dias: CTL 59 · TSB +9,
 painel dia de prova com pace alvo 1:35:00).
+
+## 56. perspetiva-utilizador onda 10 — tags/pesquisa, dashboard personalizável, lembretes, extras §10 (2026-12-29)
+
+- **Tags + pesquisa** (item 19): migração `20260101020000_activity_tags.sql`
+  (aplicada em produção); api `listActivityTags/addActivityTag/deleteActivityTag`;
+  chips + input com sugestões (datalist) no ActivityDetail; campo de pesquisa no
+  topo da tab Treinos filtra histórico por nome, tipo ou tag.
+- **Dashboard personalizável** (item 17): botão "Personalizar" no Overview com
+  checkboxes para mostrar/ocultar cartões (provas, carga semanal, carga
+  corporal, correlações, lembretes, forma, hidratação, check-in); persistido em
+  localStorage (`hc-hidden-cards`).
+- **Lembretes in-app** (itens 6/28, sem push): `RemindersCard` no Overview —
+  deteta último treino sem RPE, última pesagem há >7d e hidratação de hoje
+  abaixo dos 3L; só aparece quando há algo por fazer.
+- **Extras §10**: resumo semanal ganhou "Dias perfeitos" (prontidão≥80 +
+  check-in 5 + treino no dia); resumo mensal ganhou "Plano por bloco"
+  (corrida/força/outro %); relatório anual ganhou "rotas/sítios diferentes"
+  (rotas detetadas com última vez no ano); sugestão de ténis para o próximo
+  treino de corrida planeado (par ativo com menor % de vida útil usada) acima do
+  cartão do plano. Eficiência de sono e body_resources já existiam como métricas.
+
+Build passa; screenshots headless verificados (lembretes, personalizar, pesquisa).

@@ -22,6 +22,7 @@ import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
+import { planType } from "../lib/planTypes.js";
 import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs, BestEffortsView, RoutesView, StrengthView } from "./AnalysisViews.jsx";
 
 const PERIODS = [
@@ -478,6 +479,8 @@ export default function TrainingTab({ refreshKey }) {
   const [prevActs, setPrevActs] = useState([]);
   const [visible, setVisible] = useState(30);
   const [prs, setPrs] = useState([]);
+  const [query, setQuery] = useState("");
+  const [tagRows, setTagRows] = useState([]);
   const [vo2, setVo2] = useState([]);
   const [planned, setPlanned] = useState([]);
   const [openGuide, setOpenGuide] = useState(null);
@@ -504,6 +507,33 @@ export default function TrainingTab({ refreshKey }) {
       .listGarminActivities(addDays(dateKey(new Date()), -10))
       .then((acts) => setActIndex(activityIndex(acts)));
   }, [refreshKey]);
+
+  /* sugestão de ténis para o próximo treino de corrida planeado: o par
+     ativo com menor % de vida útil usada (km usados / target_km) */
+  const [allActs, setAllActs] = useState([]);
+  useEffect(() => {
+    api.listGarminActivities().then((a) => setAllActs(a || []));
+  }, [refreshKey]);
+  const shoeHint = useMemo(() => {
+    if (!shoes.length || !planned.length || !allActs.length) return null;
+    const today = dateKey(new Date());
+    const nextRun = planned
+      .filter((p) => p.date >= today && RUN_TYPES.has(planType(p.name || "")))
+      .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    if (!nextRun) return null;
+    const kmByShoe = {};
+    for (const s of shoes) kmByShoe[s.id] = s.start_km || 0;
+    for (const m of assignments) {
+      const a = allActs.find((x) => x.source === m.source && x.source_key === m.source_key);
+      if (a?.distance_km) kmByShoe[m.shoe_id] = (kmByShoe[m.shoe_id] || 0) + a.distance_km;
+    }
+    const active = shoes.filter((s) => !s.retired);
+    if (!active.length) return null;
+    const best = [...active].sort(
+      (a, b) => (kmByShoe[a.id] || 0) / (a.target_km || 700) - (kmByShoe[b.id] || 0) / (b.target_km || 700),
+    )[0];
+    return { name: best.name, km: Math.round(kmByShoe[best.id] || 0), workout: nextRun };
+  }, [shoes, planned, allActs, assignments]);
 
   /* corridas novas sem ténis atribuído -> popup de confirmação */
   const unshodRuns = useMemo(() => {
@@ -543,6 +573,16 @@ export default function TrainingTab({ refreshKey }) {
       days: period.days,
     };
   }, [periodId, custom, period]);
+
+  useEffect(() => {
+    let alive = true;
+    api.listActivityTags().then((t) => {
+      if (alive) setTagRows(t || []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -643,7 +683,30 @@ export default function TrainingTab({ refreshKey }) {
     };
   }, [acts, days, end]);
 
-  const shown = acts ? acts.slice(0, visible) : [];
+  const tagByKey = useMemo(() => {
+    const m = {};
+    for (const t of tagRows) {
+      const k = `${t.source}|${t.source_key}`;
+      (m[k] = m[k] || []).push(t.tag);
+    }
+    return m;
+  }, [tagRows]);
+
+  const shown = useMemo(() => {
+    if (!acts) return [];
+    const q = query.trim().toLowerCase();
+    const list = q
+      ? acts.filter((a) => {
+          const tags = tagByKey[`${a.source}|${a.source_key}`] || [];
+          return (
+            String(a.name || "").toLowerCase().includes(q) ||
+            String(a.type || "").toLowerCase().includes(q) ||
+            tags.some((t) => t.includes(q))
+          );
+        })
+      : acts;
+    return list.slice(0, visible);
+  }, [acts, visible, query, tagByKey]);
 
   const selectPeriod = (id) => {
     if (id === "custom" && !custom.start && !custom.end && start && end) {
@@ -669,7 +732,17 @@ export default function TrainingTab({ refreshKey }) {
         <h2 className="text-sm font-semibold" style={{ color: C.text }}>
           {title}
         </h2>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            className="w-44 rounded-lg px-3 py-1.5 text-xs outline-none"
+            placeholder="Pesquisar nome, tipo ou tag…"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisible(30);
+            }}
+            style={{ background: C.card, border: `1px solid ${C.border}`, color: C.text }}
+          />
           {PERIODS.map((p) => (
             <button
               key={p.id}
@@ -877,6 +950,12 @@ export default function TrainingTab({ refreshKey }) {
         <>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
             <div className="flex min-w-0 flex-col space-y-4">
+              {shoeHint && (
+                <Micro>
+                  Sugestão de ténis para {shoeHint.workout.name} ({fmtDate(shoeHint.workout.date)}):{" "}
+                  <b style={{ color: C.teal }}>{shoeHint.name}</b> ({shoeHint.km} km usados)
+                </Micro>
+              )}
               <PlannedCard
                 planned={planned}
                 openGuide={openGuide}
@@ -1447,8 +1526,10 @@ function RoutesHeatmap({ onClose }) {
 /* C3: relatório anual */
 function AnnualReport({ year, onYearChange, prs, shoes, assignments }) {
   const [acts, setActs] = useState(null);
+  const [routes, setRoutes] = useState([]);
   useEffect(() => {
     api.listGarminActivities(`${year}-01-01`, `${year}-12-31`).then(setActs);
+    api.listRoutes().then((r) => setRoutes(r || []));
   }, [year]);
 
   const r = useMemo(() => {
@@ -1498,8 +1579,11 @@ function AnnualReport({ year, onYearChange, prs, shoes, assignments }) {
         ).padStart(2, "0")} /km (${fmtDate(fastest.start)})`,
       );
     if (biggest) moments.push(`Maior carga: ${Math.round(biggest.tss || 0)} TSS (${fmtDate(biggest.start)})`);
+    // "corrida fora": rotas distintas usadas no ano (sítios diferentes)
+    const places = (routes || []).filter((x) => String(x.last_date || "").startsWith(String(year))).length;
+    if (places > 0) moments.push(`Correste em ${places} rotas/sítios diferentes`);
     return { km, time, kcal, sessions: acts.length, consistentWeeks, monthly, shoeRows, moments };
-  }, [acts, assignments, shoes]);
+  }, [acts, assignments, shoes, routes, year]);
 
   const yearPrs = (prs || []).filter((p) => String(p.date).startsWith(String(year)));
 
