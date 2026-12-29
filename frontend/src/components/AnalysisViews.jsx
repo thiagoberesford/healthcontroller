@@ -1,7 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { C } from "../theme.js";
 import { api } from "../lib/api.js";
-import { addDays, dateKey, dayMonth, fmtDate, RUN_TYPES } from "../lib/garmin.js";
+import { addDays, dateKey, dayMonth, fmtDate, fmtPace, RUN_TYPES } from "../lib/garmin.js";
+import { mapTiles } from "../lib/mapTiles.js";
 import { Card, Micro } from "./ui.jsx";
 
 const fmtDur = (s) => {
@@ -676,3 +679,195 @@ const fmtPaceSafe = (ms) => {
   const tot = Math.round(1000 / ms);
   return `${Math.floor(tot / 60)}:${String(tot % 60).padStart(2, "0")}`;
 };
+
+/* ---- Rotas recorrentes: detetadas no sync (>=3 repetições, grelha ~200m).
+   Lista de rotas + ao clicar, mini-mapa do traçado e efforts (data, duração,
+   pace) nessa rota. ---- */
+function RouteThumbMap({ polyline }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!ref.current || !polyline?.length) return;
+    const map = L.map(ref.current, { attributionControl: false, zoomControl: false });
+    const tiles = mapTiles();
+    L.tileLayer(tiles.base, { maxZoom: 16 }).addTo(map);
+    L.tileLayer(tiles.reference, { maxZoom: 16 }).addTo(map);
+    L.polyline(polyline, { color: C.route, weight: 7, opacity: 0.18, interactive: false }).addTo(map);
+    const line = L.polyline(polyline, { color: C.route, weight: 2.5, opacity: 0.95 }).addTo(map);
+    L.circleMarker(polyline[0], { radius: 4, color: C.green, fillColor: C.green, fillOpacity: 1 }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [10, 10] });
+    return () => map.remove();
+  }, [polyline]);
+
+  return (
+    <div
+      ref={ref}
+      style={{ height: 180, borderRadius: "var(--radius-sm)", border: `1px solid ${C.hair}` }}
+      aria-label="Mapa da rota"
+    />
+  );
+}
+
+export function RoutesView({ onOpenActivity }) {
+  const [routes, setRoutes] = useState(null);
+  const [sel, setSel] = useState(null); // rota selecionada
+  const [efforts, setEfforts] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    api.listRoutes().then((r) => {
+      if (!alive) return;
+      setRoutes(r || []);
+      if (r && r.length) setSel(r[0]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sel) {
+      setEfforts(null);
+      return;
+    }
+    let alive = true;
+    setEfforts(null);
+    api.listRouteActivities(sel.id).then((e) => {
+      if (alive) setEfforts(e || []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sel]);
+
+  const bestPace = sel && sel.best_s && sel.dist_bucket_km
+    ? fmtPace((sel.dist_bucket_km * 1000) / sel.best_s)
+    : null;
+
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold" style={{ color: C.text }}>
+          Rotas recorrentes
+        </h3>
+        <Micro>{routes ? `${routes.length} rotas detetadas (≥3 repetições)` : "a carregar…"}</Micro>
+      </div>
+
+      {!routes ? (
+        <Micro>a carregar rotas…</Micro>
+      ) : routes.length === 0 ? (
+        <Micro>Ainda sem rotas recorrentes — uma rota conta a partir da 3.ª vez que a corres.</Micro>
+      ) : (
+        <div className="mt-2 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr style={{ color: C.muted }} className="text-left text-xs">
+                  <th className="px-1 py-1.5 font-medium">Rota</th>
+                  <th className="px-1 py-1.5 font-medium text-right">Vezes</th>
+                  <th className="px-1 py-1.5 font-medium text-right">Melhor</th>
+                  <th className="px-1 py-1.5 font-medium text-right">Pace</th>
+                  <th className="px-1 py-1.5 font-medium text-right">Última</th>
+                </tr>
+              </thead>
+              <tbody>
+                {routes.map((r) => {
+                  const active = sel && sel.id === r.id;
+                  const pace =
+                    r.best_s && r.dist_bucket_km
+                      ? fmtPace((r.dist_bucket_km * 1000) / r.best_s)
+                      : "—";
+                  return (
+                    <tr
+                      key={r.id}
+                      onClick={() => setSel(r)}
+                      className="cursor-pointer border-t"
+                      style={{
+                        borderColor: C.hair,
+                        background: active ? "color-mix(in srgb, var(--teal) 12%, transparent)" : "transparent",
+                      }}
+                    >
+                      <td className="px-1 py-2 font-medium" style={{ color: active ? C.teal : C.text }}>
+                        {r.label || `Rota ~${r.dist_bucket_km?.toFixed(1)} km`}
+                      </td>
+                      <td className="px-1 py-2 text-right" style={{ color: C.muted }}>
+                        {r.count}x
+                      </td>
+                      <td className="px-1 py-2 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                        {r.best_s ? fmtDur(r.best_s) : "—"}
+                      </td>
+                      <td className="px-1 py-2 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                        {pace}
+                      </td>
+                      <td className="px-1 py-2 text-right" style={{ color: C.muted }}>
+                        {r.last_date ? fmtDate(r.last_date) : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            {sel && (
+              <>
+                <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <span className="text-sm font-semibold" style={{ color: C.text }}>
+                    {sel.label || `Rota ~${sel.dist_bucket_km?.toFixed(1)} km`}
+                  </span>
+                  <Micro>
+                    {sel.count}x · melhor {sel.best_s ? fmtDur(sel.best_s) : "—"}
+                    {bestPace ? ` · ${bestPace}/km` : ""}
+                  </Micro>
+                </div>
+                {sel.polyline?.length > 1 && <RouteThumbMap polyline={sel.polyline} />}
+                <div className="mt-2 max-h-56 overflow-y-auto">
+                  {!efforts ? (
+                    <Micro>a carregar efforts…</Micro>
+                  ) : efforts.length === 0 ? (
+                    <Micro>sem atividades nesta rota</Micro>
+                  ) : (
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {[...efforts].reverse().map((a) => {
+                          const speed =
+                            a.distance_km && a.duration_s ? (a.distance_km * 1000) / a.duration_s : 0;
+                          return (
+                            <tr key={`${a.source}-${a.source_key}`} className="border-t" style={{ borderColor: C.hair }}>
+                              <td className="px-1 py-1.5">
+                                <button
+                                  className="underline-offset-2 hover:underline"
+                                  style={{ color: C.text }}
+                                  onClick={async () => {
+                                    const act = await api.getActivity(a.source, String(a.source_key));
+                                    if (act) onOpenActivity(act);
+                                  }}
+                                >
+                                  {fmtDate(a.start)}
+                                </button>
+                              </td>
+                              <td className="px-1 py-1.5 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                                {fmtDur(a.duration_s)}
+                              </td>
+                              <td className="px-1 py-1.5 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                                {a.distance_km ? `${a.distance_km.toFixed(2)} km` : "—"}
+                              </td>
+                              <td className="px-1 py-1.5 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                                {speed > 0 ? `${fmtPace(speed)}/km` : "—"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}

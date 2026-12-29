@@ -791,6 +791,14 @@ def main() -> None:
             pass
         except Exception as ex:
             print(f"  analysis_sync: falhou ({str(ex)[:80]}) — a ignorar")
+        try:
+            # rotas recorrentes (>=3 repetições) + efforts por rota
+            from routes_sync import main as routes_main
+            routes_main()
+        except SystemExit:
+            pass
+        except Exception as ex:
+            print(f"  routes_sync: falhou ({str(ex)[:80]}) — a ignorar")
         print("SYNC OK")
 
 

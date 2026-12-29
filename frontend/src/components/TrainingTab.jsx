@@ -22,7 +22,7 @@ import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
-import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs, BestEffortsView } from "./AnalysisViews.jsx";
+import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs, BestEffortsView, RoutesView } from "./AnalysisViews.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -729,6 +729,17 @@ export default function TrainingTab({ refreshKey }) {
             Heatmap
           </button>
           <button
+            onClick={() => setViewMode(viewMode === "rotas" ? "lista" : "rotas")}
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              background: viewMode === "rotas" ? C.teal : C.card,
+              color: viewMode === "rotas" ? C.accentInk : C.muted,
+              border: `1px solid ${viewMode === "rotas" ? C.teal : C.border}`,
+            }}
+          >
+            Rotas
+          </button>
+          <button
             onClick={() => setShowRoutes(true)}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold"
             style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}
@@ -767,6 +778,8 @@ export default function TrainingTab({ refreshKey }) {
       {viewMode === "heatmap" && <YearHeatmap onOpenActivity={setSelected} />}
 
       {viewMode === "efforts" && <BestEffortsView onOpenActivity={setSelected} />}
+
+      {viewMode === "rotas" && <RoutesView onOpenActivity={setSelected} />}
 
       {compareOpen && <ComparePeriods />}
 

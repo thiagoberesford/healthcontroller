@@ -783,6 +783,39 @@ export const api = {
     }
   },
 
+  /* rotas recorrentes (>=3 repetições) */
+  async listRoutes() {
+    const sb = supabase();
+    if (!sb) return [];
+    try {
+      const { data, error } = await sb
+        .from("routes")
+        .select("id,label,dist_bucket_km,count,best_s,last_date,polyline")
+        .order("count", { ascending: false });
+      if (error) return [];
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  /* atividades de uma rota (efforts ao longo do tempo) */
+  async listRouteActivities(routeId) {
+    const sb = supabase();
+    if (!sb || !routeId) return [];
+    try {
+      const { data, error } = await sb
+        .from("activity_routes")
+        .select("activities!inner(start,duration_s,distance_km,source,source_key)")
+        .eq("route_id", routeId)
+        .order("activities(start)", { ascending: true });
+      if (error) return [];
+      return (data || []).map((r) => r.activities).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  },
+
   /* best efforts (recordes por duração) — curva tempo→distância */
   async listBestEfforts() {
     const sb = supabase();
