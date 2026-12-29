@@ -232,7 +232,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const planDone = planned.filter((p) => plannedIsDone(p, actIndex)).length;
   const planTotal = planned.length;
   const planPct = planTotal ? (planDone / planTotal) * 100 : 0;
-  const planLate = planned.filter((p) => p.date < dateKey(new Date()) && !plannedIsDone(p, actIndex)).length;
   /* anel do sono: horas dormidas sobre meta de 9h */
   const sleepPct = sleepLast?.sleepHours ? Math.min(100, (sleepLast.sleepHours / 9) * 100) : 0;
   const tsbState = (() => {
@@ -505,16 +504,11 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 <div className="mt-1.5">
                   <ProgressTrack
                     pct={planPct}
-                    color={planLate ? C.orange : C.teal}
-                    glow={planLate ? C.glowOrange : C.glowTeal}
+                    color={C.teal}
+                    glow={C.glowTeal}
                     label="Progresso do plano"
                   />
                 </div>
-                {planLate > 0 && (
-                  <p className="mt-1 text-[11px]" style={{ color: C.orangeInk }}>
-                    {planLate} {planLate === 1 ? "sessão em atraso" : "sessões em atraso"}
-                  </p>
-                )}
                 </div>
               </div>
             </Card>
