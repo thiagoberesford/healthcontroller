@@ -1070,6 +1070,14 @@ prova (id fixo `'target'`).
   Testado em Node com stubs: LLM vazio -> 3 itens locais corretos; LLM normal ->
   3 itens sem duplicados. Frontend: fix escala no rascunho (kcal total era
   tratado como per-100g: 25 kcal -> 3 kcal). Commit f0b79bf, function redeployada.
+- Update (2026-12-28, 7): o popup de confirmação passou a ser **dinâmico** —
+  cada item tem "trocar" (abre pesquisa na base pessoal; ao escolher outro
+  alimento substitui o item mantendo quantidade/unidade e recalcula
+  kcal/macros/total) e "✕" (remove o item). Sem resultados na pesquisa,
+  o painel oferece "+ criar alimento novo" (guarda na base via addFood e
+  aplica ao item). Verificado em headless Chrome (caso "pão cacetinho":
+  trocar pão rústico -> pesquisa "cacetinho" -> "Pão cacetinho 270 kcal/100g").
+  Commit 40b98b4.
 - Update (2026-12-28): o coach passou a **desenhar gráficos inline no chat**:
   se a pergunta pede gráfico/evolução ("monta um gráfico com os dias"), o
   `coach-chat` envia um evento SSE `{type:"chart", metric, label, values}` com a
