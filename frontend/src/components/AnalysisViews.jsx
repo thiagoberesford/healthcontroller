@@ -1321,3 +1321,63 @@ export function CorrelationsCard({ refreshKey }) {
     </Card>
   );
 }
+
+/* ---- Insight diário (LLM): uma frase de hoje gerada pela edge function
+   daily-insight. Se ainda não existe para hoje, botão para gerar. ---- */
+export function InsightCard({ refreshKey }) {
+  const [ins, setIns] = useState(null); // null = a carregar
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setIns(null);
+    api.getInsight(dateKey(new Date())).then((r) => {
+      if (alive) setIns(r || false); // false = não existe
+    });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  const gerar = async () => {
+    setBusy(true);
+    const r = await api.generateInsight();
+    setBusy(false);
+    if (r?.text) setIns(r);
+  };
+
+  if (ins === null) return <div className="h-10 animate-pulse rounded-xl" style={{ background: C.glassStrong }} />;
+  if (!ins) {
+    return (
+      <Card className="flex items-center justify-between gap-3 p-3">
+        <Micro>Sem insight para hoje — gera um resumo do dia com o treinador.</Micro>
+        <button
+          onClick={gerar}
+          disabled={busy}
+          className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+          style={{ background: C.teal, color: C.accentInk }}
+        >
+          {busy ? "a gerar…" : "Gerar insight"}
+        </button>
+      </Card>
+    );
+  }
+  return (
+    <Card className="p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <Micro>insight de hoje · {dayMonth(ins.date)}</Micro>
+        <button
+          onClick={gerar}
+          disabled={busy}
+          className="shrink-0 text-[11px] underline-offset-2 hover:underline disabled:opacity-50"
+          style={{ color: C.muted }}
+        >
+          {busy ? "a gerar…" : "atualizar"}
+        </button>
+      </div>
+      <p className="mt-1 text-[13px] leading-snug" style={{ color: C.text }}>
+        {ins.text}
+      </p>
+    </Card>
+  );
+}

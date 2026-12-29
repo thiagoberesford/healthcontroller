@@ -1353,6 +1353,45 @@ export const api = {
   },
 
   /* Coach chat: streaming SSE; onEvent recebe {type:"tools"|"token"|"done"|"error"} */
+  /* insight diário (LLM): lê a linha de hoje; se não existir, gera via edge function */
+  async getInsight(date) {
+    const sb = supabase();
+    if (!sb || !date) return null;
+    try {
+      const { data, error } = await sb
+        .from("insights")
+        .select("date,text,created_at")
+        .eq("date", date)
+        .maybeSingle();
+      if (error) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async generateInsight() {
+    const sb = supabase();
+    if (!sb) return null;
+    try {
+      const { data } = await sb.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return null;
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/daily-insight`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: "{}",
+      });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) {
+      return null;
+    }
+  },
+
   async coachChat(question, history, onEvent) {
     const sb = supabase();
     if (!sb) return onEvent({ type: "error", error: "Supabase indisponível" });

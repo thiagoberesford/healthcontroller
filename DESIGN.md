@@ -1329,3 +1329,19 @@ Novo card **Correlações (90d)** no Overview (grelha com prova/carga/corpo):
   sem pares possíveis; não incluídos por agora.
 
 Build passa; screenshot headless verificado (badges e direções corretas).
+
+## 53. perspetiva-utilizador onda 7 — insight diário com LLM (2026-12-29)
+
+- Migração `20260101000000_insights.sql`: tabela `insights(date pk, text, created_at)`
+  com RLS padrão (aplicada em produção).
+- Edge function `supabase/functions/daily-insight/index.ts` (padrão coach-chat):
+  valida o JWT do utilizador, agrega com esse JWT (RLS aplica-se) — daily 7d
+  (sono/HRV/FC), training_load 28d (TSS/CTL/ATL/TSB), atividades 7d (km, nº),
+  plano de hoje + feito, próxima prova — chama o Mistral (mistral-small, 1
+  chamada, sem streaming) com prompt fixo em pt-PT e grava upsert por date.
+  **Deploy manual pendente** (dashboard → Edge Functions, como a coach-chat);
+  o cliente chama-a lazy: se não há insight de hoje, botão "Gerar insight".
+- Frontend: `api.getInsight` / `api.generateInsight`; `InsightCard` no topo do
+  Overview (Hoy) com botão atualizar.
+
+Build passa; screenshot headless verificado (card com texto e botão).

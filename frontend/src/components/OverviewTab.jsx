@@ -36,7 +36,7 @@ import {
   activityIndex,
   plannedIsDone,
 } from "./BentoCards.jsx";
-import { CorrelationsCard } from "./AnalysisViews.jsx";
+import { CorrelationsCard, InsightCard } from "./AnalysisViews.jsx";
 import { planTypeMeta } from "../lib/planTypes.js";
 import PlanCalendar from "./PlanCalendar.jsx";
 
@@ -374,6 +374,8 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
         </Card>
       ) : (
         <>
+          <InsightCard refreshKey={refreshKey} />
+
           {/* ---- herói único por ecrã: prontidão (2 colunas, com o plano do dia
                 dentro) + sono na coluna da direita ---- */}
           <div className="grid gap-2 lg:grid-cols-3">
