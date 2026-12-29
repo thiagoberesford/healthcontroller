@@ -783,6 +783,22 @@ export const api = {
     }
   },
 
+  /* best efforts (recordes por duração) — curva tempo→distância */
+  async listBestEfforts() {
+    const sb = supabase();
+    if (!sb) return [];
+    try {
+      const { data, error } = await sb
+        .from("best_efforts")
+        .select("seconds,dist_m,date,source,source_key")
+        .order("seconds", { ascending: true });
+      if (error) return [];
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
   /* RPE/feeling pós-treino (tabela separada; nunca toca o arquivo garmin). */
   async getActivityNote(source, sourceKey) {
     const sb = supabase();
@@ -1352,6 +1368,24 @@ export const api = {
         .maybeSingle();
       if (error) return null;
       return data ? data.data : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  /* análise calculada em backend (zonas por FC máx do user, GAP, HR drift) */
+  async getActivityAnalysis(source, sourceKey) {
+    const sb = supabase();
+    if (!sb || !sourceKey) return null;
+    try {
+      const { data, error } = await sb
+        .from("activity_analysis")
+        .select("zones,gap,hr_drift_bpm,best_efforts")
+        .eq("source", source)
+        .eq("source_key", sourceKey)
+        .maybeSingle();
+      if (error) return null;
+      return data || null;
     } catch (e) {
       return null;
     }

@@ -778,6 +778,19 @@ def main() -> None:
             pass
         except Exception as ex:
             print(f"  training_load: falhou ({str(ex)[:80]}) — a ignorar")
+        try:
+            # análise por atividade: zonas (FC máx do user), best efforts, GAP, HR drift
+            from analysis_sync import main as analysis_main
+            argv = sys.argv
+            sys.argv = argv[:1] + ["--missing"]
+            try:
+                analysis_main()
+            finally:
+                sys.argv = argv
+        except SystemExit:
+            pass
+        except Exception as ex:
+            print(f"  analysis_sync: falhou ({str(ex)[:80]}) — a ignorar")
         print("SYNC OK")
 
 

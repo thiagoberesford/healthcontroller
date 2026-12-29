@@ -1250,3 +1250,29 @@ screenshots headless verificados (heatmap + overview sem erros).
   telemóvel.
 
 Build passa. Commit a seguir a d323f10.
+
+## 49. perspetiva-utilizador onda 3 — análise por atividade (backend) + best efforts (2026-12-29)
+
+Backend (novo `backend/scripts/analysis_sync.py`, ligado ao `suunto_sync.py`
+com `--missing` incremental; migrações `..._best_efforts.sql` e
+`..._activity_analysis.sql` aplicadas em produção):
+- **Zonas por FC máx do utilizador** (184 bpm, env `TRAINING_HR_MAX`) — corrige o
+  cálculo por sessão; 1178 atividades com zonas persistidas em `activity_analysis`.
+- **Best efforts** 30s–2h a partir de dist_series (Suunto) ou derivado de
+  speed+elevation (arquivo Garmin — t em epoch, normalizado). Só grava recordes
+  (running max) na tabela `best_efforts`: 30s 147m … 2h 23,6 km.
+- **GAP médio** (heurística 3,3%/100m de rampa) e **HR drift** (FC último quarto
+  vs primeiro) por atividade.
+- O cálculo corre com séries amostradas no SQL (ord % 10) — o jsonb completo era
+  demasiado pesado; e grava em tabela própria porque reescrever o jsonb grande do
+  `activity_details` por campo era caro (~2,8s/linha).
+
+Frontend:
+- ActivityDetail lê `activity_analysis` (api `getActivityAnalysis`): zonas
+  persistidas (fallback: cálculo local), "GAP médio /km (Δ)" e "HR drift bpm" no
+  resumo da atividade.
+- Nova vista **Best efforts** em Treinos: curva tempo→distância (eixo log) +
+  tabela de recordes com ritmo e data (clique abre a atividade).
+- `api.listBestEfforts` nova.
+
+Build passa; screenshot headless da curva verificado. Commit a seguir a f642dc8.

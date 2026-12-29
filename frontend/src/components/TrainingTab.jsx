@@ -22,7 +22,7 @@ import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
-import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs } from "./AnalysisViews.jsx";
+import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs, BestEffortsView } from "./AnalysisViews.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -707,6 +707,17 @@ export default function TrainingTab({ refreshKey }) {
             Calendário
           </button>
           <button
+            onClick={() => setViewMode(viewMode === "efforts" ? "lista" : "efforts")}
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              background: viewMode === "efforts" ? C.teal : C.card,
+              color: viewMode === "efforts" ? C.accentInk : C.muted,
+              border: `1px solid ${viewMode === "efforts" ? C.teal : C.border}`,
+            }}
+          >
+            Best efforts
+          </button>
+          <button
             onClick={() => setViewMode(viewMode === "heatmap" ? "lista" : "heatmap")}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
             style={{
@@ -754,6 +765,8 @@ export default function TrainingTab({ refreshKey }) {
       )}
 
       {viewMode === "heatmap" && <YearHeatmap onOpenActivity={setSelected} />}
+
+      {viewMode === "efforts" && <BestEffortsView onOpenActivity={setSelected} />}
 
       {compareOpen && <ComparePeriods />}
 

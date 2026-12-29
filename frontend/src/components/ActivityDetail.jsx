@@ -85,6 +85,8 @@ function toMinuteSeries(series, max = 400) {
 
 export default function ActivityDetail({ activity, onClose }) {
   const [detail, setDetail] = useState(null);
+  /* análise backend: zonas (FC máx do utilizador), GAP, HR drift */
+  const [analysis, setAnalysis] = useState(null);
   const [shoes, setShoes] = useState([]);
   const [shoe, setShoe] = useState("");
   const [note, setNote] = useState({ rpe: null, feeling: "" });
@@ -101,6 +103,9 @@ export default function ActivityDetail({ activity, onClose }) {
     setDetail(null);
     api.getActivityDetail(activity.source, activity.source_key).then((d) => {
       if (alive) setDetail(d || "none");
+    });
+    api.getActivityAnalysis(activity.source, activity.source_key).then((an) => {
+      if (alive) setAnalysis(an);
     });
     api.listShoes().then((s) => {
       if (alive) setShoes(s.filter((x) => !x.retired));
@@ -412,6 +417,16 @@ export default function ActivityDetail({ activity, onClose }) {
     powerChart.length > 1 || spo2Chart.length > 1 || hrvChart.length > 1;
 
   const zones = useMemo(() => {
+    /* zonas persistidas pelo analysis_sync (FC máx do utilizador); fallback:
+       cálculo local com a FC máx da sessão */
+    const persisted = analysis?.zones;
+    if (persisted?.length) {
+      const total = persisted.reduce((s, x) => s + (x.seconds || 0), 0);
+      return ZONES.map((zdef) => {
+        const secs = persisted.find((x) => x.label === zdef.label)?.seconds || 0;
+        return { ...zdef, seconds: secs, pct: total ? +((secs / total) * 100).toFixed(1) : 0 };
+      });
+    }
     if (hrSeries.length < 2) return [];
     const hrMax = Math.max(...hrSeries.map(([, b]) => b).filter(Boolean));
     if (!hrMax) return [];
@@ -435,7 +450,7 @@ export default function ActivityDetail({ activity, onClose }) {
       seconds: times.get(z.label) || 0,
       pct: total ? +(((times.get(z.label) || 0) / total) * 100).toFixed(1) : 0,
     }));
-  }, [hrSeries]);
+  }, [hrSeries, analysis]);
 
   const elevGain = splits.reduce((s, l) => s + (l.elev_gain || 0), 0);
   const cadenceParts = splits.filter((l) => l.cadence);
@@ -464,6 +479,20 @@ export default function ActivityDetail({ activity, onClose }) {
     { label: "FC média", value: a.avg_hr ?? "—", unit: "bpm" },
     ...(a.max_hr ? [{ label: "FC máx", value: a.max_hr, unit: "bpm" }] : []),
     { label: "Calorias", value: a.kcal ?? "—", unit: "kcal" },
+    ...(analysis?.gap
+      ? [{
+          label: "GAP médio",
+          value: fmtPace(1000 / analysis.gap.pace_s),
+          unit: `/km${analysis.gap.delta_s ? ` (Δ ${analysis.gap.delta_s > 0 ? "+" : ""}${Math.round(analysis.gap.delta_s)}s)` : ""}`,
+        }]
+      : []),
+    ...(analysis?.hr_drift_bpm != null
+      ? [{
+          label: "HR drift",
+          value: `${analysis.hr_drift_bpm > 0 ? "+" : ""}${analysis.hr_drift_bpm}`,
+          unit: "bpm",
+        }]
+      : []),
     ...(ascentM
       ? [{
           label: "Elevação +",

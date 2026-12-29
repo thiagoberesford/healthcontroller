@@ -569,3 +569,110 @@ export function PeriodSummary({ kind }) {
     </Card>
   );
 }
+
+/* ---- Best efforts: curva tempo -> distância (recordes) ---- */
+import { Line, LineChart, XAxis as SXAxis, YAxis as SYAxis, CartesianGrid as SGrid, Tooltip as STooltip, ResponsiveContainer as SResp } from "recharts";
+import { axisProps as sAxisProps, tooltipStyle as sTooltip } from "../theme.js";
+
+const DUR_LABELS = { 30: "30s", 60: "1min", 120: "2min", 300: "5min", 600: "10min", 1200: "20min", 1800: "30min", 3600: "1h", 7200: "2h" };
+
+export function BestEffortsView({ onOpenActivity }) {
+  const [rows, setRows] = useState(null);
+
+  useEffect(() => {
+    api.listBestEfforts().then(setRows);
+  }, []);
+
+  const points = useMemo(
+    () =>
+      (rows || [])
+        .map((r) => ({ seconds: r.seconds, km: +(r.dist_m / 1000).toFixed(2) }))
+        .sort((a, b) => a.seconds - b.seconds),
+    [rows],
+  );
+
+  return (
+    <Card className="p-4">
+      <h3 className="text-[13px] font-semibold" style={{ color: C.text }}>
+        Best efforts — melhor distância por duração
+      </h3>
+      {!rows ? (
+        <p className="py-6 text-xs" style={{ color: C.muted }}>a carregar…</p>
+      ) : (
+        <>
+          <div className="mt-3">
+            <SResp width="100%" height={260}>
+              <LineChart data={points} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+                <SGrid stroke={C.gridLine} vertical={false} />
+                <SXAxis
+                  type="number"
+                  dataKey="seconds"
+                  scale="log"
+                  domain={[25, 8000]}
+                  ticks={[30, 60, 120, 300, 600, 1200, 1800, 3600, 7200]}
+                  tickFormatter={(s) => DUR_LABELS[s] || `${s}s`}
+                  {...sAxisProps}
+                />
+                <SYAxis
+                  type="number"
+                  dataKey="km"
+                  unit=" km"
+                  {...sAxisProps}
+                  width={44}
+                />
+                <STooltip
+                  contentStyle={sTooltip}
+                  formatter={(v) => [`${(+v).toFixed(2)} km`, "melhor"]}
+                  labelFormatter={(s) => DUR_LABELS[s] || `${s}s`}
+                />
+                <Line type="monotone" dataKey="km" stroke={C.accent} strokeWidth={2} dot={{ r: 3, fill: C.accent }} isAnimationActive={false} />
+              </LineChart>
+            </SResp>
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th className="micro px-1 pb-1.5 text-left font-medium">Duração</th>
+                  <th className="micro px-1 pb-1.5 text-right font-medium">Distância</th>
+                  <th className="micro px-1 pb-1.5 text-right font-medium">Ritmo</th>
+                  <th className="micro px-1 pb-1.5 text-right font-medium">Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(rows || []).map((r) => (
+                  <tr key={r.seconds} style={{ borderTop: `1px solid ${C.border}` }}>
+                    <td className="px-1 py-2" style={{ color: C.text }}>{DUR_LABELS[r.seconds] || `${r.seconds}s`}</td>
+                    <td className="px-1 py-2 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                      {r.dist_m >= 1000 ? `${(r.dist_m / 1000).toFixed(2)} km` : `${Math.round(r.dist_m)} m`}
+                    </td>
+                    <td className="px-1 py-2 text-right" style={{ color: C.muted, fontVariantNumeric: "tabular-nums" }}>
+                      {fmtPaceSafe(r.dist_m / r.seconds)}
+                    </td>
+                    <td className="px-1 py-2 text-right" style={{ color: C.muted }}>
+                      <button
+                        className="underline-offset-2 hover:underline"
+                        onClick={async () => {
+                          const act = await api.getActivity(r.source, String(r.source_key));
+                          if (act) onOpenActivity(act);
+                        }}
+                      >
+                        {fmtDate(r.date)}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+const fmtPaceSafe = (ms) => {
+  if (!ms || ms <= 0) return "—";
+  const tot = Math.round(1000 / ms);
+  return `${Math.floor(tot / 60)}:${String(tot % 60).padStart(2, "0")}`;
+};
