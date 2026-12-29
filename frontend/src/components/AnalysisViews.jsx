@@ -871,3 +871,309 @@ export function RoutesView({ onOpenActivity }) {
     </Card>
   );
 }
+
+/* ---- Força: resumo semanal das sessões de força (activities), volume/e1RM
+   por exercício (strength_sets) e carga por zona muscular (bodyLoad).
+   Sem séries registadas mostra estado vazio com instrução. ---- */
+import {
+  Bar as SBar,
+  BarChart as SBarChart,
+  Legend as SLegend,
+  Line as SLine,
+  LineChart as SLineChart,
+  XAxis as SXAxis2,
+  YAxis as SYAxis2,
+  CartesianGrid as SGrid2,
+  Tooltip as STooltip2,
+  ResponsiveContainer as SResp2,
+} from "recharts";
+import { ZONES, ZONE_LABEL, computeBodyLoad, zoneOfExercise } from "../lib/bodyLoad.js";
+
+const e1rm = (w, reps) => (w && reps ? w * (1 + reps / 30) : 0);
+const normEx = (s) =>
+  String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+const weekStartKey = (k) => {
+  const d = new Date(`${k}T12:00:00`);
+  const dow = d.getDay() || 7; // 1=seg … 7=dom
+  d.setDate(d.getDate() - (dow - 1));
+  return dateKey(d);
+};
+const ZONE_FILL = (v) => (v <= 0.08 ? C.track : v < 0.4 ? C.green : v < 0.75 ? C.orange : C.red);
+const EX_COLORS = [C.teal, C.orange, C.blue, C.red, C.green];
+
+export function StrengthView({ onOpenActivity }) {
+  const [data, setData] = useState(null); // { acts, sets }
+
+  useEffect(() => {
+    let alive = true;
+    const end = dateKey(new Date());
+    const start = addDays(end, -90);
+    Promise.all([
+      api.listGarminActivities(addDays(end, -83), end),
+      api.listStrengthSetsAll(),
+    ]).then(([acts, sets]) => {
+      if (alive) setData({ acts: acts || [], sets: sets || [] });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const model = useMemo(() => {
+    if (!data) return null;
+    const strengthActs = data.acts.filter(
+      (a) => a.type === "strength_training" || a.type === "gym",
+    );
+    // mapa key -> start para datar as séries
+    const startByKey = Object.fromEntries(
+      data.acts.map((a) => [`${a.source}|${a.source_key}`, String(a.start || "").slice(0, 10)]),
+    );
+
+    // resumo semanal (últimas 12 semanas, semana começa à segunda)
+    const weeks = new Map();
+    for (const a of strengthActs) {
+      const k = weekStartKey(String(a.start).slice(0, 10));
+      const w = weeks.get(k) || { key: k, sessions: 0, min: 0, tss: 0 };
+      w.sessions += 1;
+      w.min += Math.round((a.duration_s || 0) / 60);
+      w.tss += a.tss || 0;
+      weeks.set(k, w);
+    }
+    const weekly = [...weeks.values()]
+      .sort((a, b) => (a.key < b.key ? -1 : 1))
+      .slice(-12)
+      .map((w) => ({ ...w, label: dayMonth(w.key) }));
+
+    // agregação por exercício
+    const byEx = new Map();
+    const setsByKey = {};
+    for (const s of data.sets) {
+      const key = `${s.source}|${s.source_key}`;
+      (setsByKey[key] = setsByKey[key] || []).push(s);
+      const name = normEx(s.exercise) || "(sem nome)";
+      const e = byEx.get(name) || {
+        name,
+        sets: 0,
+        reps: 0,
+        volume: 0,
+        bestE1rm: 0,
+        bestLoad: 0,
+        zone: zoneOfExercise(s.exercise),
+        last: "",
+        series: [],
+      };
+      const vol = (s.weight_kg || 0) * (s.sets || 1) * (s.reps || 0);
+      const e1 = e1rm(s.weight_kg, s.reps);
+      e.sets += s.sets || 1;
+      e.reps += (s.sets || 1) * (s.reps || 0);
+      e.volume += vol;
+      if (e1 > e.bestE1rm) e.bestE1rm = e1;
+      if ((s.weight_kg || 0) > e.bestLoad) e.bestLoad = s.weight_kg;
+      const d = startByKey[key] || String(s.updated_at || "").slice(0, 10);
+      if (d && d > e.last) e.last = d;
+      if (d && e1 > 0) e.series.push({ date: d, e1rm: +e1.toFixed(1) });
+      byEx.set(name, e);
+    }
+    const exercises = [...byEx.values()]
+      .sort((a, b) => b.volume - a.volume || b.sets - a.sets)
+      .map((e) => ({ ...e, series: e.series.sort((a, b) => (a.date < b.date ? -1 : 1)) }));
+
+    // progressão de e1RM dos top 5 por volume — um ponto por data, por exercício
+    const top = exercises.slice(0, 5);
+    const dateSet = new Set();
+    top.forEach((e) => e.series.forEach((p) => dateSet.add(p.date)));
+    const dates = [...dateSet].sort();
+    const e1rmPoints = dates.map((d) => {
+      const row = { date: d, label: dayMonth(d) };
+      for (const e of top) {
+        const pts = e.series.filter((p) => p.date <= d);
+        row[e.name] = pts.length ? Math.max(...pts.map((p) => p.e1rm)) : null;
+      }
+      return row;
+    });
+
+    // carga por zona nos últimos 7 dias (todas as atividades + séries)
+    const end = dateKey(new Date());
+    const acts7 = data.acts.filter((a) => String(a.start).slice(0, 10) >= addDays(end, -6));
+    const { zones } = computeBodyLoad(acts7, setsByKey);
+    const zoneRows = ZONES.map((z) => ({ zone: z, v: zones[z] || 0 }))
+      .filter((r) => r.v > 0.02)
+      .sort((a, b) => b.v - a.v);
+
+    const totals = {
+      sessions: strengthActs.length,
+      min: Math.round(strengthActs.reduce((x, a) => x + (a.duration_s || 0), 0) / 60),
+      tss: Math.round(strengthActs.reduce((x, a) => x + (a.tss || 0), 0)),
+      exercises: exercises.length,
+      sets: data.sets.length,
+    };
+    return { weekly, exercises, e1rmPoints, top, zoneRows, totals, setsByKey };
+  }, [data]);
+
+  if (!model) {
+    return (
+      <Card className="p-4">
+        <div className="h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="p-3">
+          <Micro>Sessões de força (90d)</Micro>
+          <div className="mt-0.5 text-xl font-semibold tabular-nums" style={{ color: C.text }}>{model.totals.sessions}</div>
+        </Card>
+        <Card className="p-3">
+          <Micro>Minutos (90d)</Micro>
+          <div className="mt-0.5 text-xl font-semibold tabular-nums" style={{ color: C.text }}>{model.totals.min}</div>
+        </Card>
+        <Card className="p-3">
+          <Micro>TSS de força (90d)</Micro>
+          <div className="mt-0.5 text-xl font-semibold tabular-nums" style={{ color: C.text }}>{model.totals.tss}</div>
+        </Card>
+        <Card className="p-3">
+          <Micro>Séries registadas</Micro>
+          <div className="mt-0.5 text-xl font-semibold tabular-nums" style={{ color: C.text }}>{model.totals.sets}</div>
+        </Card>
+      </div>
+
+      <Card className="p-4">
+        <h3 className="text-[13px] font-semibold" style={{ color: C.text }}>
+          Força por semana (últimas 12 semanas)
+        </h3>
+        {model.weekly.length === 0 ? (
+          <p className="py-6 text-xs" style={{ color: C.muted }}>Sem treinos de força nos últimos 90 dias.</p>
+        ) : (
+          <div className="mt-3">
+            <SResp2 width="100%" height={220}>
+              <SBarChart data={model.weekly} margin={{ top: 6, right: 8, bottom: 0, left: 0 }} barCategoryGap="28%">
+                <SGrid2 stroke={C.gridLine} vertical={false} />
+                <SXAxis2 dataKey="label" {...sAxisProps} />
+                <SYAxis2 {...sAxisProps} width={36} />
+                <STooltip2
+                  contentStyle={sTooltip}
+                  formatter={(v, name) => [
+                    name === "tss" ? `${Math.round(v)} TSS` : `${Math.round(v)}`,
+                    name === "tss" ? "TSS" : "sessões",
+                  ]}
+                />
+                <SBar dataKey="sessions" fill={C.teal} radius={[4, 4, 0, 0]} name="sessões" isAnimationActive={false} />
+              </SBarChart>
+            </SResp2>
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-[13px] font-semibold" style={{ color: C.text }}>
+            Carga por zona muscular (7d)
+          </h3>
+          <Micro>estimativa — tipo de treino + séries registadas</Micro>
+        </div>
+        {model.zoneRows.length === 0 ? (
+          <p className="py-6 text-xs" style={{ color: C.muted }}>Sem carga classificada nos últimos 7 dias.</p>
+        ) : (
+          <div className="mt-3 space-y-1.5">
+            {model.zoneRows.map((r) => (
+              <div key={r.zone} className="flex items-center gap-2">
+                <span className="w-20 shrink-0 text-xs" style={{ color: C.muted }}>{ZONE_LABEL[r.zone]}</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: C.track }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${Math.max(4, r.v * 100)}%`, background: ZONE_FILL(r.v) }}
+                  />
+                </div>
+                <span className="w-8 text-right text-xs tabular-nums" style={{ color: C.text }}>
+                  {Math.round(r.v * 100)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-[13px] font-semibold" style={{ color: C.text }}>
+            Exercícios — volume e e1RM
+          </h3>
+          <Micro>e1RM = peso × (1 + reps/30) — fórmula de Epley</Micro>
+        </div>
+        {model.exercises.length === 0 ? (
+          <p className="py-6 text-xs" style={{ color: C.muted }}>
+            Ainda sem séries registadas — abre o detalhe de um treino de força e regista os exercícios
+            (nome, séries, reps, peso) para ver volume, e1RM e progressão aqui.
+          </p>
+        ) : (
+          <>
+            {model.e1rmPoints.length > 1 && (
+              <div className="mt-3">
+                <SResp2 width="100%" height={240}>
+                  <SLineChart data={model.e1rmPoints} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+                    <SGrid2 stroke={C.gridLine} vertical={false} />
+                    <SXAxis2 dataKey="label" {...sAxisProps} />
+                    <SYAxis2 {...sAxisProps} width={40} unit=" kg" domain={["auto", "auto"]} />
+                    <STooltip2 contentStyle={sTooltip} formatter={(v) => [`${v} kg`, "e1RM"]} />
+                    <SLegend wrapperStyle={{ fontSize: 11 }} />
+                    {model.top.map((e, i) => (
+                      <SLine
+                        key={e.name}
+                        type="monotone"
+                        dataKey={e.name}
+                        stroke={EX_COLORS[i % EX_COLORS.length]}
+                        strokeWidth={2}
+                        dot={false}
+                        connectNulls
+                        isAnimationActive={false}
+                      />
+                    ))}
+                  </SLineChart>
+                </SResp2>
+              </div>
+            )}
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th className="micro px-1 pb-1.5 text-left font-medium">Exercício</th>
+                    <th className="micro px-1 pb-1.5 text-left font-medium">Zona</th>
+                    <th className="micro px-1 pb-1.5 text-right font-medium">Séries</th>
+                    <th className="micro px-1 pb-1.5 text-right font-medium">Volume</th>
+                    <th className="micro px-1 pb-1.5 text-right font-medium">Melhor carga</th>
+                    <th className="micro px-1 pb-1.5 text-right font-medium">e1RM</th>
+                    <th className="micro px-1 pb-1.5 text-right font-medium">Última vez</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {model.exercises.map((e) => (
+                    <tr key={e.name} style={{ borderTop: `1px solid ${C.border}` }}>
+                      <td className="px-1 py-2 capitalize" style={{ color: C.text }}>{e.name}</td>
+                      <td className="px-1 py-2" style={{ color: C.muted }}>{e.zone ? ZONE_LABEL[e.zone] : "—"}</td>
+                      <td className="px-1 py-2 text-right tabular-nums" style={{ color: C.muted }}>{e.sets}</td>
+                      <td className="px-1 py-2 text-right tabular-nums" style={{ color: C.muted }}>
+                        {e.volume > 0 ? `${Math.round(e.volume)} kg` : `${e.reps} reps`}
+                      </td>
+                      <td className="px-1 py-2 text-right tabular-nums" style={{ color: C.muted }}>
+                        {e.bestLoad > 0 ? `${e.bestLoad} kg` : "—"}
+                      </td>
+                      <td className="px-1 py-2 text-right font-semibold tabular-nums" style={{ color: C.teal }}>
+                        {e.bestE1rm > 0 ? `${e.bestE1rm.toFixed(1)} kg` : "—"}
+                      </td>
+                      <td className="px-1 py-2 text-right" style={{ color: C.muted }}>
+                        {e.last ? fmtDate(e.last) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

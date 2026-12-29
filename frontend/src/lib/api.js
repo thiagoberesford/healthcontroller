@@ -912,6 +912,22 @@ export const api = {
     }
   },
 
+  /* todas as séries de força (agregação para a vista Força) */
+  async listStrengthSetsAll() {
+    const sb = supabase();
+    if (!sb) return [];
+    try {
+      const { data, error } = await sb
+        .from("strength_sets")
+        .select("*")
+        .order("updated_at", { ascending: true });
+      if (error) return [];
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
   /* B3: meta mensal de km */
   async getMonthlyGoal() {
     const sb = supabase();

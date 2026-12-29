@@ -1295,3 +1295,23 @@ Frontend:
   (data/duração/km/pace — clique abre o ActivityDetail).
 
 Build passa; screenshot headless da vista verificado (tabela + mapa + efforts).
+
+## 51. perspetiva-utilizador onda 5 — análise de força (2026-12-29)
+
+Nova vista **Força** na tab Treinos (pill própria), só com dados existentes:
+- Tiles 90d: sessões de força, minutos, TSS (de `activities` type
+  strength_training/gym — 260 no histórico) e nº de séries registadas.
+- Gráfico semanal (12 semanas, barras de sessões) — `isAnimationActive={false}`
+  como nos restantes gráficos.
+- Carga por zona muscular (7d): reutiliza `computeBodyLoad` (bodyLoad.js) com
+  as séries registadas por atividade.
+- Por exercício (`strength_sets`, novo `api.listStrengthSetsAll`): volume
+  (sets×reps×peso), melhor carga, e1RM (Epley w×(1+reps/30)), zona via
+  `zoneOfExercise`, última vez (join cliente com `activities.start`) + gráfico
+  de progressão do e1RM dos top 5. Estado vazio com instrução: as séries
+  registam-se no detalhe do treino de força (UI já existente).
+
+Dados reais: `strength_sets` está vazia (o utilizador ainda não registou séries),
+pelo que a secção de exercícios mostra o estado vazio — o resto funciona.
+
+Build passa; screenshot headless verificado (tiles, barras, zonas, e1RM, tabela).

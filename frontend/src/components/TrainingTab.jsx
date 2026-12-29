@@ -22,7 +22,7 @@ import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
-import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs, BestEffortsView, RoutesView } from "./AnalysisViews.jsx";
+import { YearHeatmap, ComparePeriods, PeriodSummary, exportPlanIcs, BestEffortsView, RoutesView, StrengthView } from "./AnalysisViews.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -740,6 +740,17 @@ export default function TrainingTab({ refreshKey }) {
             Rotas
           </button>
           <button
+            onClick={() => setViewMode(viewMode === "forca" ? "lista" : "forca")}
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              background: viewMode === "forca" ? C.teal : C.card,
+              color: viewMode === "forca" ? C.accentInk : C.muted,
+              border: `1px solid ${viewMode === "forca" ? C.teal : C.border}`,
+            }}
+          >
+            Força
+          </button>
+          <button
             onClick={() => setShowRoutes(true)}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold"
             style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}
@@ -780,6 +791,8 @@ export default function TrainingTab({ refreshKey }) {
       {viewMode === "efforts" && <BestEffortsView onOpenActivity={setSelected} />}
 
       {viewMode === "rotas" && <RoutesView onOpenActivity={setSelected} />}
+
+      {viewMode === "forca" && <StrengthView onOpenActivity={setSelected} />}
 
       {compareOpen && <ComparePeriods />}
 
