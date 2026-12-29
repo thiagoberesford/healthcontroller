@@ -66,6 +66,18 @@ export default function App() {
   const [exportMsg, setExportMsg] = useState(null);
   const [importMsg, setImportMsg] = useState(null);
   const importInputRef = useRef(null);
+  /* o menu tem de viver no Portal (fixed) — dentro da .topbar sticky (z-30)
+     ficaria por baixo do backdrop (z-40) e os cliques não chegavam */
+  const gearWrapRef = useRef(null);
+  const [menuPos, setMenuPos] = useState(null);
+  useEffect(() => {
+    if (!settingsOpen) {
+      setMenuPos(null);
+      return;
+    }
+    const r = gearWrapRef.current?.getBoundingClientRect();
+    if (r) setMenuPos({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+  }, [settingsOpen]);
 
   /* E4: theme-color dinâmica ao alternar tema */
   useEffect(() => {
@@ -171,11 +183,13 @@ export default function App() {
   );
 
   const settingsMenu = settingsOpen && (
-    <>
-      <Portal><div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} /></Portal>
+    <Portal>
+      <div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} />
       <div
-        className="anim-pop absolute right-0 top-10 z-50 w-64 rounded-xl p-2"
+        className="anim-pop fixed z-50 w-64 rounded-xl p-2"
         style={{
+          top: menuPos?.top ?? 44,
+          right: menuPos?.right ?? 8,
           background: C.pop,
           border: `1px solid ${C.glassBorder}`,
           backdropFilter: "var(--glass-blur)",
@@ -186,8 +200,8 @@ export default function App() {
         {menuRow(
           toggleTheme,
           lightTheme ? ic(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>) : ic(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />),
-          lightTheme ? "Tema claro" : "Tema escuro",
-          <span className="text-[11px]" style={{ color: C.muted }}>{lightTheme ? "on" : "on"}</span>,
+          "Tema",
+          <span className="text-[11px]" style={{ color: C.muted }}>{lightTheme ? "claro" : "escuro"}</span>,
         )}
         {menuRow(() => setRefreshKey((k) => k + 1), ic(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></>), "Atualizar dados")}
         <div className="my-1.5" style={{ borderTop: `1px solid ${C.hair}` }} />
@@ -216,7 +230,7 @@ export default function App() {
           </p>
         )}
       </div>
-    </>
+    </Portal>
   );
 
   return (
@@ -226,7 +240,7 @@ export default function App() {
       <div className="mx-auto max-w-[1180px] px-4 pb-24 pt-4 sm:px-8 sm:pt-6">
         {/* ---- barra superior: pills + botão de definições no fim da linha ---- */}
         <div className="topbar">
-          <div className="relative order-2 flex h-[34px] shrink-0 items-center rounded-md">
+          <div ref={gearWrapRef} className="relative order-2 flex h-[34px] shrink-0 items-center rounded-md">
             <IconButton onClick={() => setSettingsOpen((v) => !v)} title="Definições" active={settingsOpen}>
               {ic(
                 <>
