@@ -1360,3 +1360,15 @@ Build passa; screenshot headless verificado (card com texto e botão).
 
 Build passa; backfill corrido em fatias contra a BD real; screenshot headless
 verificado (tile Meteo no detalhe da atividade).
+
+## 55. perspetiva-utilizador onda 9 — forma prevista na prova + modo dia de prova (2026-12-29)
+
+No card **Provas-alvo** (Overview):
+- Previsão de forma no dia da prova: simula CTL/ATL dia a dia desde o CTL/ATL
+  atual até à data da prova, com o TSS estimado dos treinos planeados
+  (time_min × 1.1); mostra "CTL x · TSB y (hoje CTL a · TSB b)".
+- Modo dia de prova (faltam ≤7 dias): painel destacado com pace alvo (Riegel na
+  distância da prova), checklist de nutrição/ténis/hidratação/último duro.
+
+Build passa; screenshot headless verificado (prova a 5 dias: CTL 59 · TSB +9,
+painel dia de prova com pace alvo 1:35:00).

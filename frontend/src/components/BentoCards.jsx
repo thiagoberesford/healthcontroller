@@ -68,6 +68,7 @@ export function RaceCountdownCard({ refreshKey }) {
   const [targets, setTargets] = useState(undefined);
   const [planned, setPlanned] = useState([]);
   const [load, setLoad] = useState(null);
+  const [load28, setLoad28] = useState(null);
   const [form, setForm] = useState({ name: "", date: "", km: "" });
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,11 +81,13 @@ export function RaceCountdownCard({ refreshKey }) {
       api.listRaceTargets(),
       api.listPlannedWorkouts(),
       api.listTrainingLoad(today, today),
-    ]).then(([ts, pw, tl]) => {
+      api.listTrainingLoad(addDays(today, -27), today),
+    ]).then(([ts, pw, tl, tl28]) => {
       if (!alive) return;
       setTargets(ts || []);
       setPlanned(pw || []);
       setLoad((tl && tl[0]) || null);
+      setLoad28(tl28 || []);
     });
     return () => {
       alive = false;
@@ -99,6 +102,29 @@ export function RaceCountdownCard({ refreshKey }) {
   const days = active
     ? Math.round((new Date(`${active.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000)
     : null;
+
+  /* prévision de forma no dia da prova: simula CTL/ATL dia a dia até à prova,
+     com o TSS estimado dos treinos planeados (time_min × 1.1) */
+  const proj = useMemo(() => {
+    if (!active || !load28?.length || days == null || days < 0) return null;
+    const lastL = load28[load28.length - 1];
+    if (lastL.ctl == null || lastL.atl == null) return null;
+    let ctl = lastL.ctl;
+    let atl = lastL.atl;
+    const plannedTss = {};
+    for (const p of planned) {
+      if (p.date < today || p.date > active.race_date) continue;
+      const tss = (p.data?.time_min || 30) * 1.1;
+      plannedTss[p.date] = (plannedTss[p.date] || 0) + tss;
+    }
+    for (let i = 1; i <= days; i++) {
+      const tss = plannedTss[addDays(today, i)] || 0;
+      ctl += (tss - ctl) * (1 - Math.exp(-1 / 42));
+      atl += (tss - atl) * (1 - Math.exp(-1 / 7));
+    }
+    return { ctl: Math.round(ctl), tsb: Math.round(ctl - atl), days };
+  }, [active, load28, planned, today, days]);
+
 
   const kmValue = parseFloat(String(form.km).replace(",", "."));
   const kmValid = Number.isFinite(kmValue) && kmValue > 0;
@@ -138,7 +164,7 @@ export function RaceCountdownCard({ refreshKey }) {
   const inputStyle = { background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text };
 
   const untilRace = active
-    ? planned.filter((p) => p.date > today && p.date <= active.race_date)
+    ? planned.filter((p) => p.date >= today && p.date <= active.race_date)
     : [];
   const nearest = active
     ? RACE_DISTANCES.reduce((best, r) =>
@@ -263,6 +289,33 @@ export function RaceCountdownCard({ refreshKey }) {
           <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
             Riegel a partir dos PRs, ajustado pelo VO₂máx atual
           </p>
+
+          {proj && (
+            <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
+              forma prevista no dia da prova:{" "}
+              <b style={{ color: C.text }}>CTL {proj.ctl}</b> ·{" "}
+              <b style={{ color: proj.tsb >= 0 ? C.green : C.orange }}>TSB {proj.tsb > 0 ? `+${proj.tsb}` : proj.tsb}</b>{" "}
+              (hoje CTL {Math.round(load?.ctl ?? 0)} · TSB{" "}
+              {Math.round((load?.tsb ?? 0) * 10) / 10})
+            </p>
+          )}
+
+          {days != null && days <= 7 && days >= 0 && (
+            <div
+              className="mt-3 rounded-lg p-3"
+              style={{ background: "color-mix(in srgb, var(--orange) 10%, transparent)", border: `1px solid ${C.orange}` }}
+            >
+              <p className="text-xs font-semibold" style={{ color: C.orange }}>
+                Modo dia de prova — faltam {days === 1 ? "1 dia" : `${days} dias`}
+              </p>
+              <ul className="mt-1 space-y-0.5 text-[11px]" style={{ color: C.text }}>
+                <li>· pace alvo: {predicted ? fmtRecord(predicted) : "—"} ({nearest?.label})</li>
+                <li>· ver plano de nutrição da véspera e da manhã da prova</li>
+                <li>· ténis da prova com quilometragem baixa; hidratação a partir de 3 dias antes</li>
+                <li>· último treino duro já feito; a partir de agora só rodagens leves</li>
+              </ul>
+            </div>
+          )}
         </>
       )}
 
