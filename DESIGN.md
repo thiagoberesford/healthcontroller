@@ -1101,3 +1101,13 @@ prova (id fixo `'target'`).
   "Sono vs. pontuação" (preset existente), acumulado em 7d/30d/90d/1ano/tudo.
 - Verificado em headless Chrome com mock de 14 dias: card com 7:24/82 e modal
   com intervalos 1h10/3h30/1h30/0h25 + lista de noites. Commit 143a6fb.
+
+## 42. Treinos: sem sessões em atraso + painel com a mesma altura do calendário (2026-12-29)
+
+- O painel "Plano · Treinus" (TrainingTab) passou a mostrar **só os treinos
+  de hoje em diante** — a secção "em atraso — não feitos (N)" foi removida.
+  Se o utilizador não faz um treino, gere pelo calendário (remarcar / reenviar
+  para o relógio), que continua o sítio certo para isso.
+- Altura: o card do plano passou a `h-full` dentro da coluna `flex flex-col` da
+  grelha, ficando com a mesma altura do calendário ao lado. Commit 48ba057.
+  Verificado em headless Chrome com mock (6 treinos em atraso + 9 futuros).
