@@ -1113,6 +1113,10 @@ prova (id fixo `'target'`).
   grelha, ficando com a mesma altura do calendário ao lado.
 - Commits 48ba057 (primeira tentativa, revertida na parte do atraso) e 196b01b
   (correção final). Verificado em headless Chrome nas duas páginas.
+- Update (2026-12-29, 2): o contador do plano no card "Hoje" passou a contar
+  **só as sessões do mês corrente** (label "plano · <mês>") — antes eram todas as
+  31 sessões Treinus do plano inteiro (13/10/2026–02/01/2027). Quando começar o
+  bloco de maratona, o filtro troca para os treinos acumulados de corrida.
 
 ## 43. CI: security audit verde (2026-12-29)
 
