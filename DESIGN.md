@@ -1276,3 +1276,22 @@ Frontend:
 - `api.listBestEfforts` nova.
 
 Build passa; screenshot headless da curva verificado. Commit a seguir a f642dc8.
+
+## 50. perspetiva-utilizador onda 4 — rotas recorrentes (2026-12-29)
+
+Backend (`backend/scripts/routes_sync.py`, ligado ao `suunto_sync.py` após o
+`analysis_sync`):
+- Deteção de rotas recorrentes: grelha ~200 m no ponto de partida + bucket de
+  distância 0,5 km; rota conta a partir de ≥3 repetições. Tabelas `routes` +
+  `activity_routes` (migração `20261229130000_routes.sql`). Polylines do
+  ponto médio da grelha. Backfill: 94 rotas detetadas (ex.: rota ~6,0 km com 66x).
+- API: `listRoutes()` (id, label, dist_bucket_km, count, best_s, last_date,
+  polyline) e `listRouteActivities(routeId)` (join `activities!inner`).
+
+Frontend:
+- Nova vista **Rotas** em Treinos (pill própria): tabela de rotas (label,
+  vezes, melhor tempo, pace, última data) + ao clicar, mini-mapa Leaflet com o
+  traçado (halo laranja de marca) e lista de efforts nessa rota
+  (data/duração/km/pace — clique abre o ActivityDetail).
+
+Build passa; screenshot headless da vista verificado (tabela + mapa + efforts).
