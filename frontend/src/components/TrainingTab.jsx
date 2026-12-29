@@ -773,7 +773,7 @@ export default function TrainingTab({ refreshKey }) {
       ) : viewMode === "lista" ? (
         <>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
-            <div className="min-w-0 space-y-4">
+            <div className="flex min-w-0 flex-col space-y-4">
               <PlannedCard
                 planned={planned}
                 openGuide={openGuide}
@@ -1014,15 +1014,14 @@ export default function TrainingTab({ refreshKey }) {
 /* Treinos planeados vindos do Treinus (API direta) — briefing do treinador. */
 function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, actIndex }) {
   const today = dateKey(new Date());
-  const BACKLOG_DAYS = 10; // treinos passados ainda geríveis (remarcar/push)
-  const cutoff = addDays(today, -BACKLOG_DAYS);
-  // override manual > Treinus > atividade do mesmo tipo no dia
+  // só os próximos (>= hoje): as sessões em atraso não são mostradas —
+  // se não fizeste um treino, reenvia/replana pelo calendário (push ao relógio)
   const doneOf = (p) => plannedIsDone(p, actIndex);
-  const all = planned.filter((p) => p.date >= cutoff).map((p) => ({ ...p, done: doneOf(p) }));
-  const late = all.filter((p) => p.date < today && !p.done);
-  const upcoming = all.filter((p) => p.date >= today);
+  const upcoming = planned
+    .filter((p) => p.date >= today)
+    .map((p) => ({ ...p, done: doneOf(p) }));
   const [resched, setResched] = useState(null); // {p, date}
-  if (!all.length) return null;
+  if (!upcoming.length) return null;
 
   const toggleDone = async (p) => {
     const newDone = !p.done;
@@ -1049,17 +1048,12 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, actIndex 
 
 
   return (
-    <Card className="p-4">
+    <Card className="h-full p-4">
       <h3 className="mb-2 text-xs font-semibold" style={{ color: C.text }}>
         Plano · Treinus
       </h3>
       <div style={{ borderTop: `1px solid ${C.border}` }}>
-        {late.length > 0 && (
-          <p className="px-1 py-1.5 text-[11px] font-semibold uppercase" style={{ color: C.orange }}>
-            em atraso — não feitos ({late.length})
-          </p>
-        )}
-        {[...late, ...upcoming].map((p) => {
+        {upcoming.map((p) => {
           const open = openGuide === p.id;
           const briefing = p.data?.briefing;
           return (
@@ -1096,11 +1090,6 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, actIndex 
                     }
                   >
                     feito{p.done_override && !p.done_auto ? " ✓" : ""}
-                  </span>
-                )}
-                {!p.done && p.date < today && (
-                  <span className="ml-2 text-xs font-semibold" style={{ color: C.orange }}>
-                    não feito
                   </span>
                 )}
                 <span className="flex shrink-0 items-center gap-2">
