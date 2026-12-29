@@ -6,7 +6,7 @@ import { C, fmtTime } from "../theme.js";
 /* Superfície base de vidro: translúcida + blur + hairline + sombra suave
    (classe .tile em index.css; hover levanta 2px). */
 /* tilt 3D leve por ponteiro (estilo vanilla-tilt, sem dep): só com transform */
-export function Card({ children, style, className = "", tilt = false }) {
+export function Card({ children, style, className = "", tilt = false, onClick }) {
   const ref = React.useRef(null);
   const onMove = (e) => {
     if (!tilt) return;
@@ -27,6 +27,7 @@ export function Card({ children, style, className = "", tilt = false }) {
       ref={ref}
       className={`tile ${className}`}
       style={style}
+      onClick={onClick}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
     >

@@ -98,7 +98,8 @@ async function loadMetric(key, start, end) {
 export default function MetricDetail({ metric, onClose }) {
   const [periodId, setPeriodId] = useState("30d");
   const [series, setSeries] = useState(null);
-  const [cmpKey, setCmpKey] = useState(null); // chave da 2.ª métrica
+  // ao abrir a evolução do sono, compara logo horas vs. pontuação (nota)
+  const [cmpKey, setCmpKey] = useState(() => (metric.key === "sleep_hours" ? "sleep_score" : null)); // chave da 2.ª métrica
   const [cmpSeries, setCmpSeries] = useState(null);
   const period = PERIODS.find((p) => p.id === periodId);
 

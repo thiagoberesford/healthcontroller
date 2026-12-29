@@ -117,12 +117,14 @@ function SleepStages({ day }) {
   );
 }
 import { TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal } from "../lib/garmin.js";
+import SleepDetail from "./SleepDetail.jsx";
 
 export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
   const [daily, setDaily] = useState(null);
   const [recent, setRecent] = useState([]);
   const [actIndex, setActIndex] = useState(() => new Map());
   const [detail, setDetail] = useState(null);
+  const [sleepOpen, setSleepOpen] = useState(false);
   const [tload, setTload] = useState([]);
   const [planned, setPlanned] = useState([]);
   const [goal, setGoal] = useState(null);
@@ -154,6 +156,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           caloriesBurned: d.total_kcal,
           sleepScore: d.sleep_score,
           sleepEfficiency: d.sleep_efficiency,
+          sleepOnsetMin: d.sleep_onset_min,
           deepMin: d.deep_min,
           lightMin: d.light_min,
           remMin: d.rem_min,
@@ -390,13 +393,21 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               </div>
             </Card>
 
-            {/* sono: anel da última noite + estágios */}
-            <Card tilt className="anim-rise p-4" style={{ animationDelay: "70ms" }}>
+            {/* sono: card clicável -> detalhe; anéis de horas + nota + estágios */}
+            <Card
+              tilt
+              className="anim-rise cursor-pointer p-4"
+              style={{ animationDelay: "70ms" }}
+              onClick={() => sleepLast && setSleepOpen(true)}
+            >
               <SectionHead
                 title="Sono · última noite"
                 aside={
                   <button
-                    onClick={() => setDetail(METRICS.sleepHours)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDetail(METRICS.sleepHours);
+                    }}
                     className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
                     style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
                   >
@@ -404,29 +415,39 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   </button>
                 }
               />
-              <div className="mt-2 flex items-center gap-4">
+              <div className="mt-2 flex items-center gap-3">
                 <Ring
-                  size={104}
-                  stroke={9}
+                  size={84}
+                  stroke={8}
                   value={sleepPct}
                   color={C.purple}
                   glow={C.glowPurple}
-                  label="Sono"
+                  label="horas de sono"
                 >
-                  <span className="numeral" style={{ fontSize: 22, lineHeight: 1 }}>
+                  <span className="numeral" style={{ fontSize: 16, lineHeight: 1 }}>
                     {sleepLast?.sleepHours ? fmtSleep(sleepLast.sleepHours) : "—"}
                   </span>
-                  <span className="mt-0.5 text-[10px]" style={{ color: C.muted }}>horas</span>
+                  <span className="mt-0.5 text-[9px]" style={{ color: C.muted }}>horas</span>
+                </Ring>
+                <Ring
+                  size={84}
+                  stroke={8}
+                  value={sleepLast?.sleepScore ?? 0}
+                  color={C.blue}
+                  glow={C.glowBlue}
+                  label="pontuação do sono"
+                >
+                  <span className="numeral" style={{ fontSize: 16, lineHeight: 1 }}>
+                    {sleepLast?.sleepScore ? Math.round(sleepLast.sleepScore) : "—"}
+                  </span>
+                  <span className="mt-0.5 text-[9px]" style={{ color: C.muted }}>/100</span>
                 </Ring>
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px]" style={{ color: C.text }}>
                     {sleepLast ? fmtDate(sleepLast.date) : "sem registo"}
                   </p>
                   <p className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
-                    {sleepLast?.sleepScore ? `pontuação ${Math.round(sleepLast.sleepScore)}/100` : ""}
-                    {sleepLast?.sleepEfficiency
-                      ? `${sleepLast?.sleepScore ? " · " : ""}eficiência ${Math.round(sleepLast.sleepEfficiency)}%`
-                      : ""}
+                    {sleepLast?.sleepEfficiency ? `eficiência ${Math.round(sleepLast.sleepEfficiency)}%` : ""}
                   </p>
                   {last?.restingHr && (
                     <p className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
@@ -746,6 +767,9 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       )}
 
       {detail && <MetricDetail metric={detail} onClose={() => setDetail(null)} />}
+      {sleepOpen && sleepLast && (
+        <SleepDetail day={sleepLast} series={series} onClose={() => setSleepOpen(false)} />
+      )}
     </div>
   );
 }
