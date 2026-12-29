@@ -1102,15 +1102,17 @@ prova (id fixo `'target'`).
 - Verificado em headless Chrome com mock de 14 dias: card com 7:24/82 e modal
   com intervalos 1h10/3h30/1h30/0h25 + lista de noites. Commit 143a6fb.
 
-## 42. Treinos: sem sessões em atraso + painel com a mesma altura do calendário (2026-12-29)
+## 42. Atraso fora do card Hoje + painel Plano · Treinus à altura do calendário (2026-12-29)
 
-- O painel "Plano · Treinus" (TrainingTab) passou a mostrar **só os treinos
-  de hoje em diante** — a secção "em atraso — não feitos (N)" foi removida.
-  Se o utilizador não faz um treino, gere pelo calendário (remarcar / reenviar
-  para o relógio), que continua o sítio certo para isso.
+- O card **"Hoje"** (OverviewTab) deixou de mostrar o contador laranja
+  "N sessões em atraso" — mostra só "X de Y sessões feitas" com barra teal.
+- A tab **Treinos** (painel "Plano · Treinus") **mantém** as sessões não feitas
+  visíveis: cabeçalho "em atraso — não feitos (N)" + badge "não feito" por linha
+  (quem não faz um treino, reenvia/replana pelo calendário/relógio).
 - Altura: o card do plano passou a `h-full` dentro da coluna `flex flex-col` da
-  grelha, ficando com a mesma altura do calendário ao lado. Commit 48ba057.
-  Verificado em headless Chrome com mock (6 treinos em atraso + 9 futuros).
+  grelha, ficando com a mesma altura do calendário ao lado.
+- Commits 48ba057 (primeira tentativa, revertida na parte do atraso) e 196b01b
+  (correção final). Verificado em headless Chrome nas duas páginas.
 
 ## 43. CI: security audit verde (2026-12-29)
 
