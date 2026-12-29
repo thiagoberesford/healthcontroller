@@ -218,8 +218,9 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
      (a mesma lista do "Adicionar alimentos") — uma só confirmação no fim */
   const addPreviewToPending = () => {
     if (!preview || !preview.items.length) return;
-    const per100 = (v, grams) =>
-      typeof v === "number" ? v : grams > 0 ? ((v || 0) / grams) * 100 : 0;
+    // per-100 real se vier do parser; senão deriva do total (kcal/grams*100)
+    const toPer100 = (per, total, grams) =>
+      per != null ? per : total != null && grams > 0 ? (total / grams) * 100 : 0;
     setPending((p) => [
       ...p,
       ...preview.items.map((it) => {
@@ -228,10 +229,10 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
           label: it.label,
           grams,
           unit: it.unit === "unidade" ? "unidade" : it.unit || "g",
-          kcal100: Math.round(per100(it.kcal_100 ?? it.kcal, grams)),
-          p100: +per100(it.protein_100 ?? it.protein, grams).toFixed(2),
-          c100: +per100(it.carbs_100 ?? it.carbs, grams).toFixed(2),
-          f100: +per100(it.fat_100 ?? it.fat, grams).toFixed(2),
+          kcal100: Math.round(toPer100(it.kcal_100, it.kcal, grams)),
+          p100: +toPer100(it.protein_100, it.protein, grams).toFixed(2),
+          c100: +toPer100(it.carbs_100, it.carbs, grams).toFixed(2),
+          f100: +toPer100(it.fat_100, it.fat, grams).toFixed(2),
           badge:
             it.origin === "fatsecret" ? "FS"
             : it.origin === "openfoodfacts" ? "OFF"

@@ -289,6 +289,118 @@ export function termWords(t: string): string[] {
     .filter((w) => w.length >= 2 && !TERM_STOP.has(w));
 }
 
+/* ---------- chunker determinista (fallback quando o LLM devolve 0 itens
+   ou esquece componentes): separa a frase em componentes e pesquisa
+   cada um na BD local / FatSecret / OFF ---------- */
+
+const NUMW: Record<string, number> = {
+  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6,
+  meio: 0.5, meia: 0.5,
+};
+
+const STORE_HINTS = [
+  "pingo doce", "continente", "lidl", "auchan", "mercadona", "minipreco",
+  "intermarche", "el corte ingles", "jumbo",
+];
+
+interface DetChunk {
+  label: string; brand: string | null; storeHint: string | null;
+  unit: string; quantity: number; grams: number; term: string; unitWord: string | null;
+}
+
+function detChunks(text: string): DetChunk[] {
+  let t = normFn(text).replace(/^(comi|jantei|almocei|almoei|tomei|bebi)\s+/, "");
+  const parts = t
+    .split(/\s+e\s+|[,;]+/)
+    .flatMap((p) =>
+      p.split(/\s+com\s+(?=\d|\b(?:um|uma|duas|dois|tres|quatro|cinco|seis|meio|meia)\b)/)
+    )
+    .map((s) => s.trim())
+    .filter((s) => s.length > 1);
+  const out: DetChunk[] = [];
+  for (const part of parts) {
+    const toks = part.split(/\s+/).filter(Boolean);
+    let i = 0;
+    let quantity = 0;
+    let unit = "g";
+    let grams = 0;
+    let unitWord: string | null = null;
+    const t0 = toks[0] ?? "";
+    const m = t0.match(/^(\d+(?:[.,]\d+)?)(g|gr|gramas?|kg|ml|l)$/);
+    if (m) {
+      const n = parseFloat(m[1].replace(",", "."));
+      const u = m[2];
+      if (u === "kg") { quantity = Math.round(n * 1000); grams = quantity; unit = "g"; }
+      else if (u === "l") { quantity = Math.round(n * 1000); grams = quantity; unit = "ml"; }
+      else if (u === "ml") { quantity = n; grams = n; unit = "ml"; }
+      else { quantity = n; grams = n; unit = "g"; }
+      i = 1;
+    } else {
+      let q: number | null = null;
+      if (/^\d+(?:[.,]\d+)?$/.test(t0)) { q = parseFloat(t0.replace(",", ".")); i = 1; }
+      else if (NUMW[t0] !== undefined) { q = NUMW[t0]; i = 1; }
+      if (q !== null) {
+        if (toks[i] === "de") i++;
+        const uw = (toks[i] ?? "").replace(/s$/, "");
+        if (uw === "g" || uw === "gr" || uw === "grama") {
+          unit = "g"; quantity = q; grams = q;
+        } else if (uw === "ml") {
+          unit = "ml"; quantity = q; grams = q;
+        } else {
+          unit = "unidade"; quantity = q; grams = 0; unitWord = uw || null;
+        }
+        i++;
+        if (toks[i] === "de") i++;
+      }
+    }
+    let rest = toks.slice(i).join(" ").replace(/\s+/g, " ").trim();
+    if (!rest) continue;
+    let storeHint: string | null = null;
+    let brand: string | null = null;
+    for (const s of STORE_HINTS) {
+      if (rest.includes(s)) {
+        storeHint = s;
+        brand = s;
+        rest = rest.split(s).join(" ").replace(/\s+/g, " ").trim();
+        break;
+      }
+    }
+    rest = rest.replace(/^de\s+/, "");
+    const term = sanitizeTerm(rest).slice(0, 60);
+    if (!term) continue;
+    out.push({ label: rest, brand, storeHint, unit, quantity, grams, term, unitWord });
+  }
+  return out;
+}
+
+/* estimativas por palavra-chave para quando não há candidato nenhum
+   (local nem remoto) — marcam sempre needs_review no chamador */
+const ESTIMATES: [RegExp, { kcal_100: number; protein_100: number; carbs_100: number; fat_100: number }][] = [
+  [/pao/, { kcal_100: 260, protein_100: 9, carbs_100: 50, fat_100: 3 }],
+  [/geleia|compota/, { kcal_100: 250, protein_100: 0.1, carbs_100: 61, fat_100: 0 }],
+  [/natilha|pudim|flan/, { kcal_100: 130, protein_100: 3.6, carbs_100: 20, fat_100: 3.8 }],
+  [/queijo/, { kcal_100: 330, protein_100: 24, carbs_100: 1, fat_100: 26 }],
+  [/chocolate/, { kcal_100: 535, protein_100: 7.6, carbs_100: 59, fat_100: 30 }],
+  [/iogurte|skyr/, { kcal_100: 61, protein_100: 3.5, carbs_100: 4.7, fat_100: 3.3 }],
+  [/leite/, { kcal_100: 64, protein_100: 3.2, carbs_100: 4.8, fat_100: 3.5 }],
+  [/ovo/, { kcal_100: 143, protein_100: 13, carbs_100: 1.5, fat_100: 9.5 }],
+  [/banana/, { kcal_100: 89, protein_100: 1.1, carbs_100: 23, fat_100: 0.3 }],
+  [/arroz/, { kcal_100: 128, protein_100: 2.5, carbs_100: 28, fat_100: 0.2 }],
+  [/massa|esparguete|macarrao/, { kcal_100: 158, protein_100: 5.4, carbs_100: 31, fat_100: 0.7 }],
+  [/frango/, { kcal_100: 163, protein_100: 31, carbs_100: 0, fat_100: 3.2 }],
+  [/carne|bife|porco|vaca/, { kcal_100: 190, protein_100: 27, carbs_100: 0, fat_100: 9 }],
+  [/batata/, { kcal_100: 77, protein_100: 0.9, carbs_100: 18.4, fat_100: 0.1 }],
+  [/maca/, { kcal_100: 52, protein_100: 0.3, carbs_100: 14, fat_100: 0.2 }],
+  [/laranja|pera|pessego/, { kcal_100: 47, protein_100: 0.9, carbs_100: 11.8, fat_100: 0.1 }],
+];
+
+function estimateMacros(term: string) {
+  const e = ESTIMATES.find(([re]) => re.test(term));
+  return e
+    ? { kcal_100: e[1].kcal_100, protein_100: e[1].protein_100, carbs_100: e[1].carbs_100, fat_100: e[1].fat_100 }
+    : { kcal_100: 0, protein_100: 0, carbs_100: 0, fat_100: 0 };
+}
+
 /* ranking determinístico dos candidatos:
    - com marca pedida: match de marca pesa mais que tudo
    - sem marca: curados/genéricos (source != openfoodfacts ou sem marca) ganham
@@ -693,7 +805,7 @@ async function handle(req: Request): Promise<Response> {
     } catch {}
   }
 
-  let offCalls = 0;
+  const state = { offCalls: 0 };
   interface ParsedItem {
     label: string;
     brand: string | null;
@@ -702,39 +814,32 @@ async function handle(req: Request): Promise<Response> {
     quantity: number;
     grams: number;
     term: string;
+    unitWord?: string | null;
     macros: { kcal_100: number; protein_100: number; carbs_100: number; fat_100: number };
     candidates: { local?: Record<string, unknown>; remote?: FsResult & { source: string } }[];
   }
   const parsed: ParsedItem[] = [];
 
-  /* fase 1: parse LLM + recolha de candidatos por item (base local top N +
-     remoto FatSecret/OFF quando há marca ou loja) */
-  for (const it of (Array.isArray(raw) ? raw : []).slice(0, 20)) {
-    const p = it as Record<string, unknown>;
-    const label = String(p?.label ?? "").slice(0, 80);
-    const brand = p?.brand ? String(p.brand).slice(0, 40) : null;
-    const storeHint = p?.store_hint ? String(p.store_hint).slice(0, 40) : null;
-    let unit = ["g", "ml", "unidade"].includes(String(p?.unit)) ? String(p.unit) : "g";
-    let quantity = Math.max(0, Math.round(Number(p?.quantity) || 0));
-    let grams = Math.max(0, Math.round(Number(p?.grams) || 0));
-    if (!label || (quantity <= 0 && grams <= 0)) continue;
-    if (unit === "unidade" && grams > 0 && quantity <= 0) quantity = 1;
-    if (unit !== "unidade" && quantity > 0) grams = quantity;
-
-    let term = sanitizeTerm(String(p?.product_search || label)).slice(0, 60);
+  /* recolha de candidatos de um item: base local top N + remoto
+     FatSecret/OFF quando há marca/loja ou a local não tem match forte */
+  async function collectFor(
+    label: string,
+    brand: string | null,
+    storeHint: string | null,
+    unit: string,
+    quantity: number,
+    grams: number,
+    termRaw: string,
+    macros: ParsedItem["macros"],
+    unitWord?: string | null,
+  ): Promise<ParsedItem> {
+    let term = sanitizeTerm(termRaw).slice(0, 60);
     // termo de pesquisa limpo: a marca nunca entra no termo (vem à parte)
     if (brand) {
       const brandWords = new Set(normFn(brand).split(/\s+/).filter(Boolean));
       const cleaned = term.split(/\s+/).filter((w) => !brandWords.has(normFn(w))).join(" ").trim();
       if (cleaned) term = cleaned;
     }
-    const macros = {
-      kcal_100: Math.max(0, Number(p?.kcal_100g) || 0),
-      protein_100: Math.max(0, Number(p?.protein_100g) || 0),
-      carbs_100: Math.max(0, Number(p?.carbs_100g) || 0),
-      fat_100: Math.max(0, Number(p?.fat_100g) || 0),
-    };
-
     const candidates: ParsedItem["candidates"] = [];
     let locals = await localFoodCandidates(auth, term, brand, storeHint, 8);
     if (!locals.length && term !== sanitizeTerm(label)) {
@@ -748,8 +853,8 @@ async function handle(req: Request): Promise<Response> {
     const weakLocal = locals.filter((l) => !strongLocal.includes(l));
     const needRemote = brand || storeHint || !strongLocal.length;
     let remoteCand: { remote: FsResult & { source: string } } | null = null;
-    if (needRemote && offCalls < MAX_OFF_CALLS) {
-      offCalls++;
+    if (needRemote && state.offCalls < MAX_OFF_CALLS) {
+      state.offCalls++;
       let remote: FsResult | null = await fsSearch(term, brand);
       let remoteSource = "fatsecret";
       if (!remote) {
@@ -769,7 +874,51 @@ async function handle(req: Request): Promise<Response> {
     if (remoteCand) candidates.push(remoteCand);
     for (const l of weakLocal) candidates.push({ local: l });
     if (!candidates.length) candidates.push({}); // sem candidatos: segue como estimate
-    parsed.push({ label, brand, storeHint, unit, quantity, grams, term, macros, candidates });
+    return { label, brand, storeHint, unit, quantity, grams, term, macros, candidates, unitWord };
+  }
+
+  /* fase 1: parse LLM + candidatos por item */
+  for (const it of (Array.isArray(raw) ? raw : []).slice(0, 20)) {
+    const p = it as Record<string, unknown>;
+    const label = String(p?.label ?? "").slice(0, 80);
+    const brand = p?.brand ? String(p.brand).slice(0, 40) : null;
+    const storeHint = p?.store_hint ? String(p.store_hint).slice(0, 40) : null;
+    let unit = ["g", "ml", "unidade"].includes(String(p?.unit)) ? String(p.unit) : "g";
+    let quantity = Math.max(0, Math.round(Number(p?.quantity) || 0));
+    let grams = Math.max(0, Math.round(Number(p?.grams) || 0));
+    if (!label || (quantity <= 0 && grams <= 0)) continue;
+    if (unit === "unidade" && grams > 0 && quantity <= 0) quantity = 1;
+    if (unit !== "unidade" && quantity > 0) grams = quantity;
+    const macros = {
+      kcal_100: Math.max(0, Number(p?.kcal_100g) || 0),
+      protein_100: Math.max(0, Number(p?.protein_100g) || 0),
+      carbs_100: Math.max(0, Number(p?.carbs_100g) || 0),
+      fat_100: Math.max(0, Number(p?.fat_100g) || 0),
+    };
+    parsed.push(
+      await collectFor(
+        label, brand, storeHint, unit, quantity, grams,
+        String(p?.product_search || label), macros,
+      ),
+    );
+  }
+
+  /* fase 1b: componentes que o LLM não cobriu (ou devolveu 0 itens) — chunker
+     determinista + pesquisa direta na BD local / FatSecret / OFF por item */
+  for (const c of detChunks(text)) {
+    const cw = termWords(c.term);
+    if (!cw.length) continue;
+    const covered = parsed.some((p) => {
+      const s = new Set(termWords(`${p.term} ${p.label}`));
+      return cw.some((w) => s.has(w));
+    });
+    if (covered) continue;
+    parsed.push(
+      await collectFor(
+        c.label, c.brand, c.storeHint, c.unit, c.quantity, c.grams,
+        c.term, estimateMacros(c.term), c.unitWord,
+      ),
+    );
   }
 
   /* fase 2: o Mistral escolhe o melhor candidato por item (ve texto + histórico);
@@ -908,12 +1057,12 @@ async function handle(req: Request): Promise<Response> {
     const localPortion = local ? Number(local.portion) || null : null;
     let portionDefault = false;
     if (unit === "unidade" && quantity > 0 && grams <= 0) {
-      grams = Math.round(quantity * defaultUnitGrams(foodName, localPortion));
+      grams = Math.round(quantity * defaultUnitGrams(`${foodName} ${x.unitWord ?? ""}`, localPortion));
     }
     if (unit !== "unidade" && quantity > 0 && grams <= 0) grams = quantity;
     if (quantity <= 0 && grams <= 0) {
       // "comi um iogurte" sem quantidade: 1 porção da base (ou default)
-      const pg = localPortion && localPortion > 0 ? localPortion : defaultUnitGrams(foodName, null);
+      const pg = localPortion && localPortion > 0 ? localPortion : defaultUnitGrams(`${foodName} ${x.unitWord ?? ""}`, null);
       quantity = pg;
       grams = pg;
       unit = "g";
@@ -949,5 +1098,26 @@ async function handle(req: Request): Promise<Response> {
     });
   }
 
-  return json({ items }, req);
+  /* palavras significativas do texto que nenhum item cobre -> "Não reconhecido" */
+  const EXTRA_STOP = new Set([
+    "fatia", "fatias", "g", "gr", "kg", "ml", "l", "colher", "colheres",
+    "copo", "copos", "xicara", "xicaras", "prato", "pratos", "acucar", "acucar",
+  ]);
+  const coveredWords = new Set(
+    items.flatMap((it) => termWords(`${it.label} ${it.brand ?? ""}`)),
+  );
+  const unknownText = normFn(text).replace(/^(comi|jantei|almocei|almoei|tomei|bebi)\s+/, "");
+  const unknown = [
+    ...new Set(
+      termWords(unknownText).filter(
+        (w) =>
+          w.length > 2 &&
+          !EXTRA_STOP.has(w) &&
+          !/^\d+(g|gr|kg|ml|l)$/.test(w) &&
+          !coveredWords.has(w),
+      ),
+    ),
+  ];
+
+  return json({ items, unknown }, req);
 }
