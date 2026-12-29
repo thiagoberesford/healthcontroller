@@ -1111,3 +1111,14 @@ prova (id fixo `'target'`).
 - Altura: o card do plano passou a `h-full` dentro da coluna `flex flex-col` da
   grelha, ficando com a mesma altura do calendário ao lado. Commit 48ba057.
   Verificado em headless Chrome com mock (6 treinos em atraso + 9 futuros).
+
+## 43. CI: security audit verde (2026-12-29)
+
+O job `backend` do "Security audit (agendado)" falhava porque
+`pip-audit --skip-editable` varria o ambiente inteiro do runner (pip/setuptools
+com CVEs de tooling e pacotes órfãos locais). Agora o job instala o projeto e
+audita só o `pip freeze` filtrado das dependências reais. `PYSEC-2026-3467`
+(garminconnect 0.3.2) está ignorado com comentário porque a fix (0.3.5) ainda
+não existe no PyPI — o cron semanal continua a vigiar. Actions v4 (node20,
+deprecated) -> v6 nos workflows deploy e security-audit. Commit 6dd3236;
+reproduzido em venv fresco local (exit 0) e deploy com v6 a passar.
