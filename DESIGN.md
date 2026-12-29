@@ -1431,3 +1431,21 @@ Build passa; push para main (deploy automático).
   calendário; eliminada (junto com o useMemo `next7`).
 
 Build passa; screenshot headless verificado; push para main.
+
+## 59. menu de definições desbloqueado (2026-12-29)
+
+- **Causa raiz**: `.topbar` é `position: sticky; z-index: 30`, o que cria um
+  contexto de empilhamento. O menu de definições (z-50) vivia dentro dela,
+  portanto o backdrop do Portal (`fixed inset-0 z-40`, no body) pintava por
+  cima de todo o menu — visível, mas todos os cliques caíam no backdrop, que
+  apenas fechava o menu. Resultado: tema, "Atualizar dados", exportar/importar
+  e "sair" pareciam mortos.
+- **Fix**: backdrop e menu passaram a viver no mesmo `<Portal>`, com o menu em
+  `position: fixed` ancorado ao botão da engrenagem (`gearWrapRef` +
+  `menuPos` calculado no open). z-50 > z-40 no mesmo contexto → cliques chegam.
+- **Etiqueta do tema**: row passou a "Tema" + estado atual ("claro"/"escuro")
+  em vez de "Tema escuro/claro" + "on" fixo.
+- O fix do tema claro no arranque (useEffect de mount, §57) já estava correto —
+  o utilizador não conseguia era clicar no toggle.
+
+Build passa; screenshot headless do menu aberto verificado; push para main.
