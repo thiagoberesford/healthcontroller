@@ -1414,3 +1414,20 @@ Build passa; screenshots headless verificados (lembretes, personalizar, pesquisa
   O `fmtRace` da tabela não mudou.
 
 Build passa; push para main (deploy automático).
+
+## 58. correções ao cartão do plano e grelha do Hoje (2026-12-29)
+
+- **Forma ao lado dos lembretes**: o cartão de números da forma (CTL/ATL/TSB,
+  sequência, monotonia/strain, meta mensal) foi extraído para
+  `FormaNumbersCard` e colocado na grelha principal do Overview, depois dos
+  Lembretes (6 cartões = 2 linhas de 3). O gráfico "Forma (CTL·ATL·TSB, 14d)"
+  continua em largura total; ambos respeitam o toggle "Forma (14d)" do
+  Personalizar.
+- **"Em atraso" fora do cartão Hoje**: removidos o chip "N em atraso" do
+  cabeçalho e o painel "em atraso" do rail do PlanCalendar. As sessões não
+  feitas continuam visíveis nas próprias células dos dias (pill laranja),
+  como pedido — o que desaparece é só o agregado/lista de em atraso.
+- **"Próximos 7 dias" removido**: a faixa inferior duplicava as células do
+  calendário; eliminada (junto com o useMemo `next7`).
+
+Build passa; screenshot headless verificado; push para main.
