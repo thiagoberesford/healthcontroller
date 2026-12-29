@@ -493,6 +493,13 @@ export default function ActivityDetail({ activity, onClose }) {
           unit: "bpm",
         }]
       : []),
+    ...(a.weather?.temp_c != null
+      ? [{
+          label: "Meteo",
+          value: `${Math.round(a.weather.temp_c)}°C`,
+          unit: ` · vento ${Math.round(a.weather.wind_kmh ?? 0)} km/h${a.weather.precip_mm > 0 ? ` · chuva ${a.weather.precip_mm}mm` : ""}`,
+        }]
+      : []),
     ...(ascentM
       ? [{
           label: "Elevação +",

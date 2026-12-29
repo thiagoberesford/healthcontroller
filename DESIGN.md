@@ -1345,3 +1345,18 @@ Build passa; screenshot headless verificado (badges e direções corretas).
   Overview (Hoy) com botão atualizar.
 
 Build passa; screenshot headless verificado (card com texto e botão).
+
+## 54. perspetiva-utilizador onda 8 — meteorologia histórica por atividade (2026-12-29)
+
+- Migração `20260101010000_weather.sql`: coluna `activities.weather jsonb`
+  (índice parcial nas sem weather). Aplicada em produção.
+- `backend/scripts/weather_sync.py` (ligado ao `suunto_sync.py` após routes_sync):
+  Open-Meteo Archive (grátis, sem key), 1 chamada por grupo (local grelha 0.01º × dia),
+  guarda no instante de início da atividade `{temp_c, humidity_pct, wind_kmh,
+  wind_dir_deg, precip_mm, cloud_pct}`. Backfill: 1146/1178 atividades com
+  meteorologia (as restantes falharam na API para datas antigas).
+- UI: tile "Meteo" no resumo do ActivityDetail (temp · vento · chuva), ao lado
+  de GAP médio e HR drift.
+
+Build passa; backfill corrido em fatias contra a BD real; screenshot headless
+verificado (tile Meteo no detalhe da atividade).

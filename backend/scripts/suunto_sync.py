@@ -799,6 +799,14 @@ def main() -> None:
             pass
         except Exception as ex:
             print(f"  routes_sync: falhou ({str(ex)[:80]}) — a ignorar")
+        try:
+            # meteorologia histórica (Open-Meteo Archive) por atividade
+            from weather_sync import main as weather_main
+            weather_main()
+        except SystemExit:
+            pass
+        except Exception as ex:
+            print(f"  weather_sync: falhou ({str(ex)[:80]}) — a ignorar")
         print("SYNC OK")
 
 
