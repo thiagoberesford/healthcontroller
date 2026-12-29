@@ -1315,3 +1315,17 @@ Dados reais: `strength_sets` está vazia (o utilizador ainda não registou séri
 pelo que a secção de exercícios mostra o estado vazio — o resto funciona.
 
 Build passa; screenshot headless verificado (tiles, barras, zonas, e1RM, tabela).
+
+## 52. perspetiva-utilizador onda 6 — correlações automáticas 90d (2026-12-29)
+
+Novo card **Correlações (90d)** no Overview (grelha com prova/carga/corpo):
+- Só cliente, sobre dados existentes: `daily` (sono, HRV, FC repouso),
+  `training_load` (TSS) e `activities` (pace médio das corridas do dia).
+- Pearson r por par (sono×HRV, sono×FC, HRV×FC, TSS×sono, HRV×pace,
+  sono×pace, TSS×HRV); mostra as 5 mais fortes com n≥14 e |r|≥0,25, ordenadas
+  por |r|, com badge colorido ( laranja <0,4 ≤ teal <0,6 ≤ green ) e frase de
+  direção ("mais sono ↔ hrv mais alto · n=90").
+- `activity_notes` (RPE) e `checkins` (disposição) existem mas estão vazias —
+  sem pares possíveis; não incluídos por agora.
+
+Build passa; screenshot headless verificado (badges e direções corretas).

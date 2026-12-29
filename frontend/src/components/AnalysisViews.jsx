@@ -1177,3 +1177,147 @@ export function StrengthView({ onOpenActivity }) {
     </div>
   );
 }
+
+/* ---- Correlações automáticas (90d): Pearson r entre métricas diárias
+   (sono, HRV, FC repouso, TSS) e o pace das corridas do dia. Só cliente.
+   Mostra as 5 mais fortes com n suficiente. ---- */
+function pearson(xs, ys) {
+  const n = xs.length;
+  if (n < 2) return { r: 0, n };
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i] - mx, dy = ys[i] - my;
+    sxy += dx * dy; sxx += dx * dx; syy += dy * dy;
+  }
+  const den = Math.sqrt(sxx * syy);
+  return { r: den ? sxy / den : 0, n };
+}
+
+const CORR_METRICS = {
+  sleep: { label: "Sono", unit: "h" },
+  hrv: { label: "HRV", unit: "ms" },
+  resting_hr: { label: "FC repouso", unit: "bpm" },
+  tss: { label: "TSS", unit: "" },
+  pace: { label: "Pace médio", unit: "/km" },
+};
+
+export function CorrelationsCard({ refreshKey }) {
+  const [rows, setRows] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    const end = dateKey(new Date());
+    const start = addDays(end, -90);
+    Promise.all([
+      api.listGarminDaily(start, end),
+      api.listTrainingLoad(start, end),
+      api.listGarminActivities(start, end),
+    ]).then(([daily, tl, acts]) => {
+      if (!alive) return;
+      const byDate = {};
+      for (const d of daily || []) {
+        byDate[d.date] = { sleep: d.sleep_hours, hrv: d.hrv, resting_hr: d.resting_hr };
+      }
+      for (const t of tl || []) {
+        if (!byDate[t.date]) byDate[t.date] = {};
+        byDate[t.date].tss = t.tss;
+      }
+      for (const a of acts || []) {
+        const k = String(a.start || "").slice(0, 10);
+        if (!k || !byDate[k]) continue;
+        if (a.type === "running" || a.type === "treadmill_running") {
+          if (a.distance_km > 1 && a.duration_s > 60) {
+            const pace = a.duration_s / a.distance_km; // s/km
+            const cur = byDate[k]._paces || [];
+            cur.push(pace);
+            byDate[k]._paces = cur;
+          }
+        }
+      }
+      const days = Object.entries(byDate)
+        .filter(([, v]) => v.sleep || v.hrv || v.resting_hr || v.tss || (v._paces && v._paces.length))
+        .map(([date, v]) => ({
+          date,
+          sleep: v.sleep ?? null,
+          hrv: v.hrv ?? null,
+          resting_hr: v.resting_hr ?? null,
+          tss: v.tss ?? null,
+          pace: v._paces?.length ? v._paces.reduce((a, b) => a + b, 0) / v._paces.length : null,
+        }));
+
+      const pairs = [
+        ["sleep", "hrv"],
+        ["sleep", "resting_hr"],
+        ["hrv", "resting_hr"],
+        ["tss", "sleep"],
+        ["hrv", "pace"],
+        ["sleep", "pace"],
+        ["tss", "hrv"],
+      ];
+      const out = [];
+      for (const [a, b] of pairs) {
+        const xs = [], ys = [];
+        for (const d of days) {
+          if (d[a] != null && d[b] != null && isFinite(d[a]) && isFinite(d[b])) {
+            xs.push(d[a]);
+            ys.push(d[b]);
+          }
+        }
+        const { r, n } = pearson(xs, ys);
+        if (n >= 14 && Math.abs(r) >= 0.25) out.push({ a, b, r, n });
+      }
+      out.sort((p, q) => Math.abs(q.r) - Math.abs(p.r));
+      setRows(out.slice(0, 5));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  const rColor = (r) => (Math.abs(r) < 0.4 ? C.orange : Math.abs(r) < 0.6 ? C.teal : C.green);
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-[13px] font-semibold" style={{ color: C.text }}>
+          Correlações (90d)
+        </h3>
+        <Micro>Pearson r, n≥14</Micro>
+      </div>
+      {rows === null ? (
+        <div className="mt-2 h-16 animate-pulse rounded-lg" style={{ background: C.glassStrong }} />
+      ) : rows.length === 0 ? (
+        <p className="py-4 text-xs" style={{ color: C.muted }}>
+          Sem correlações fortes nos últimos 90 dias (precisa de ≥14 dias com ambos os dados).
+        </p>
+      ) : (
+        <div className="mt-2 space-y-2">
+          {rows.map((c) => (
+            <div key={`${c.a}-${c.b}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs" style={{ color: C.text }}>
+                  {CORR_METRICS[c.a].label} × {CORR_METRICS[c.b].label}
+                </span>
+                <span
+                  className="rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums"
+                  style={{
+                    color: rColor(c.r),
+                    background: "color-mix(in srgb, currentColor 12%, transparent)",
+                  }}
+                >
+                  r = {c.r > 0 ? "+" : ""}{c.r.toFixed(2)}
+                </span>
+              </div>
+              <p className="text-[11px]" style={{ color: C.muted }}>
+                mais {CORR_METRICS[c.a].label.toLowerCase()} ↔ {CORR_METRICS[c.b].label.toLowerCase()}{" "}
+                {c.r > 0 ? "mais alto" : "mais baixo"} · n={c.n}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}

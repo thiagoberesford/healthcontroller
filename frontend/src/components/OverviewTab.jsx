@@ -36,6 +36,7 @@ import {
   activityIndex,
   plannedIsDone,
 } from "./BentoCards.jsx";
+import { CorrelationsCard } from "./AnalysisViews.jsx";
 import { planTypeMeta } from "../lib/planTypes.js";
 import PlanCalendar from "./PlanCalendar.jsx";
 
@@ -570,6 +571,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             <RaceCountdownCard refreshKey={refreshKey} />
             <WeeklyLoadCard refreshKey={refreshKey} />
             <BodyLoadCard refreshKey={refreshKey} />
+            <CorrelationsCard refreshKey={refreshKey} />
           </div>
 
           {/* ---- forma (14d, áreas em gradiente) + coluna forma/hidratação ---- */}
