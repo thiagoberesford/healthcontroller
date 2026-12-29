@@ -39,7 +39,18 @@ function IconButton({ onClick, title, children, active }) {
 }
 
 export default function App() {
-  const [tab, setTab] = useState("overview");
+  /* o separador vive no hash (#overview, #training, …) — permite PWA
+     shortcuts e deep links */
+  const [tab, setTabRaw] = useState(() => {
+    const h = window.location.hash.replace("#", "");
+    return TABS.some((t) => t.id === h) ? h : "overview";
+  });
+  const setTab = (id) => {
+    setTabRaw(id);
+    try {
+      window.history.replaceState(null, "", `#${id}`);
+    } catch (e) {}
+  };
   const [lightTheme, setLightTheme] = useState(savedThemeIsLight());
   const [mode, setMode] = useState("local");
   const [user, setUser] = useState(SUPABASE_ENABLED ? undefined : null);
@@ -139,7 +150,7 @@ export default function App() {
   const menuRow = (onClick, icon, label, extra) => (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors hover:bg-[var(--glass-strong)]"
+      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors hover:bg-[var(--glass-strong)]"
       style={{ color: C.text }}
     >
       <span style={{ color: C.muted, display: "flex" }}>{icon}</span>

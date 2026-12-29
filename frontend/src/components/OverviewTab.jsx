@@ -326,6 +326,19 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
     return [Math.floor((lo - pad) * 10) / 10, Math.ceil((hi + pad) * 10) / 10];
   })();
 
+  /* domínios dinâmicos para o eixo duplo sono vs FC (nunca fixos: os dados
+     é que mandam no espaço vertical) */
+  const dom = (vals, dflt) => {
+    const v = vals.filter((x) => x != null);
+    if (!v.length) return dflt;
+    const lo = Math.min(...v);
+    const hi = Math.max(...v);
+    const pad = (hi - lo) * 0.2 || 1;
+    return [Math.floor((lo - pad) * 10) / 10, Math.ceil((hi + pad) * 10) / 10];
+  };
+  const sleepDomain = dom((daily || []).map((d) => d.sleepHours), [0, 10]);
+  const hrDomain = dom((daily || []).map((d) => d.restingHr), [40, 80]);
+
   return (
     <div className="space-y-5">
       {daily === null ? (
@@ -339,10 +352,11 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
         </Card>
       ) : (
         <>
-          {/* ---- linha herói: anel de prontidão + sono + plano de hoje ---- */}
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {/* prontidão: anel grande com glow verde/âmbar/vermelho por estado */}
-            <Card className="anim-rise p-4" style={{ animationDelay: "0ms" }}>
+          {/* ---- herói único por ecrã: prontidão (2 colunas, com o plano do dia
+                dentro) + sono na coluna da direita ---- */}
+          <div className="grid gap-2 lg:grid-cols-3">
+            {/* prontidão: anel grande com glow por estado + plano de hoje */}
+            <Card className="anim-rise p-4 lg:col-span-2" style={{ animationDelay: "0ms" }}>
               <div className="flex items-start justify-between gap-2">
                 <Micro>prontidão · {fmtDate(last.date)}</Micro>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -359,7 +373,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   )}
                 </div>
               </div>
-              <div className="mt-3 flex items-center gap-4">
+              <div className="mt-3 flex flex-wrap items-center gap-4">
                 <Ring
                   size={132}
                   stroke={11}
@@ -378,9 +392,9 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   >
                     {readiness == null ? "—" : readinessUp}
                   </span>
-                  <span className="mt-0.5 text-[10px]" style={{ color: C.muted }}>/100</span>
+                  <span className="mt-0.5 text-[11px]" style={{ color: C.muted }}>/100</span>
                 </Ring>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <p className="text-[13px] font-semibold" style={{ color: readinessColor }}>
                     {readinessMsg || "sem leitura"}
                   </p>
@@ -393,6 +407,44 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                       <Sparkline series={readinessSeries} color={readinessColor} height={34} />
                     </div>
                   )}
+                  {/* plano de hoje, dentro do cartão herói */}
+                  <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
+                    <Micro>plano de hoje</Micro>
+                    {todayPlan ? (
+                      <>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span
+                            className="inline-block h-2 w-2 shrink-0 rounded-full"
+                            style={{ background: `var(${planTypeMeta(todayPlan).solid})` }}
+                          />
+                          <span className="truncate text-[13px] font-semibold" style={{ color: C.text }}>
+                            {todayPlan.name}
+                          </span>
+                          {plannedIsDone(todayPlan, actIndex) && <Chip tone="ok">feito</Chip>}
+                        </div>
+                        <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
+                          {[
+                            todayPlan.data?.time_min ? `${todayPlan.data.time_min} min` : "",
+                            todayPlan.data?.distance
+                              ? `${todayPlan.data.distance} ${todayPlan.data.distance_unit || "km"}`
+                              : "",
+                          ].filter(Boolean).join(" · ") || "—"}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[12px]" style={{ color: C.muted }}>sem treino planeado</p>
+                    )}
+                    <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                      <Micro>plano · {monthLabel}</Micro>
+                      <span className="text-[12px]" style={{ color: C.muted }}>
+                        <span className="numeral" style={{ fontSize: 16, color: C.text }}>{planDone}</span>
+                        {" de "}{planTotal} sessões feitas
+                      </span>
+                    </div>
+                    <div className="mt-1.5">
+                      <ProgressTrack pct={planPct} color={C.teal} label="Progresso do plano" />
+                    </div>
+                  </div>
                 </div>
               </div>
             </Card>
@@ -400,7 +452,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             {/* sono: card clicável -> detalhe; anéis de horas + nota + estágios */}
             <Card
               className="anim-rise cursor-pointer p-4"
-              style={{ animationDelay: "70ms" }}
+              style={{ animationDelay: "40ms" }}
               onClick={() => sleepLast && setSleepOpen(true)}
             >
               <SectionHead
@@ -441,7 +493,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   <span className="numeral" style={{ fontSize: 16, lineHeight: 1 }}>
                     {sleepLast?.sleepScore ? Math.round(sleepLast.sleepScore) : "—"}
                   </span>
-                  <span className="mt-0.5 text-[9px]" style={{ color: C.muted }}>/100</span>
+                  <span className="mt-0.5 text-[11px]" style={{ color: C.muted }}>/100</span>
                 </Ring>
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px]" style={{ color: C.text }}>
@@ -464,59 +516,10 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
               </div>
             </Card>
 
-            {/* hoje: treino planeado + progresso do plano (barra de vidro) */}
-            <Card className="anim-rise flex flex-col p-4" style={{ animationDelay: "140ms" }}>
-              <SectionHead title="Hoje" aside={<Micro>{fmtDate(last.date)}</Micro>} />
-              <div className="mt-1">
-                <Micro>plano de hoje</Micro>
-                {todayPlan ? (
-                  <>
-                    <div className="mt-1 flex items-center gap-2">
-                      <span
-                        className="inline-block h-2 w-2 shrink-0 rounded-full"
-                        style={{ background: `var(${planTypeMeta(todayPlan).solid})` }}
-                      />
-                      <span className="truncate text-[13px] font-semibold" style={{ color: C.text }}>
-                        {todayPlan.name}
-                      </span>
-                      {plannedIsDone(todayPlan, actIndex) && <Chip tone="ok">feito</Chip>}
-                    </div>
-                    <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
-                      {[
-                        todayPlan.data?.time_min ? `${todayPlan.data.time_min} min` : "",
-                        todayPlan.data?.distance
-                          ? `${todayPlan.data.distance} ${todayPlan.data.distance_unit || "km"}`
-                          : "",
-                      ].filter(Boolean).join(" · ") || "—"}
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-1 text-[12px]" style={{ color: C.muted }}>sem treino planeado</p>
-                )}
-              </div>
-              <div className="mt-auto pt-3">
-                <div className="border-t pt-2.5" style={{ borderColor: C.hair }}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <Micro>plano · {monthLabel}</Micro>
-                  <span className="text-[12px]" style={{ color: C.muted }}>
-                    <span className="numeral" style={{ fontSize: 16, color: C.text }}>{planDone}</span>
-                    {" de "}{planTotal} sessões feitas
-                  </span>
-                </div>
-                <div className="mt-1.5">
-                  <ProgressTrack
-                    pct={planPct}
-                    color={C.teal}
-                    label="Progresso do plano"
-                  />
-                </div>
-                </div>
-              </div>
-            </Card>
           </div>
 
           {/* ---- faixa de métricas: numeral grande + sparkline em gradiente ---- */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             {kpis.map((k, i) => (
               <Tile
                 key={k.label}
@@ -528,7 +531,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 onClick={k.onClick}
                 ariaLabel={k.ariaLabel}
                 className="anim-rise"
-                style={{ animationDelay: `${120 + i * 55}ms` }}
+                style={{ animationDelay: `${i * 40}ms` }}
               />
             ))}
           </div>
@@ -537,7 +540,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           <PlanCalendar refreshKey={refreshKey} onOpenTraining={onOpenTraining} />
 
           {/* ---- prova-alvo + carga semanal + corpo ---- */}
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <RaceCountdownCard refreshKey={refreshKey} />
             <WeeklyLoadCard refreshKey={refreshKey} />
             <BodyLoadCard refreshKey={refreshKey} />
@@ -587,7 +590,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           </Card>
 
           {/* ---- forma (números) + hidratação + check-in, sem sobras de altura ---- */}
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {/* forma: CTL/ATL/TSB + meta mensal */}
             <Card className="p-4">
                 <Micro>forma</Micro>
@@ -652,7 +655,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           </div>
 
           {/* ---- preditor + atividades recentes ---- */}
-          <div className="grid gap-2.5 lg:grid-cols-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {todayLoad?.pred_5k ? (
               <RacePredictorCard todayLoad={todayLoad} />
             ) : (
@@ -698,7 +701,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           </div>
 
           {/* ---- sono vs FC repouso + último percurso ---- */}
-          <div className="grid gap-2.5 lg:grid-cols-3">
+          <div className="grid gap-2 lg:grid-cols-3">
             <Card className="p-4 lg:col-span-2">
               <SectionHead
                 title="Sono vs. FC de repouso (14d)"
@@ -722,8 +725,8 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                   <AreaGradient id="gHr" color={C.red} from={0.25} to={0} />
                   <CartesianGrid stroke={C.gridLine} vertical={false} />
                   <XAxis dataKey="label" {...axisProps} />
-                  <YAxis yAxisId="l" {...axisProps} width={26} domain={[4, 9]} />
-                  <YAxis yAxisId="r" orientation="right" {...axisProps} width={26} domain={[45, 70]} />
+                  <YAxis yAxisId="l" {...axisProps} width={26} domain={sleepDomain} tickCount={5} />
+                  <YAxis yAxisId="r" orientation="right" {...axisProps} width={26} domain={hrDomain} tickCount={5} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Area yAxisId="l" type="monotone" dataKey="sleepHours" stroke={C.purple} strokeWidth={1.6} fill="url(#gSl)" dot={false} name="Sono (h)" isAnimationActive={false} />
                   <Area yAxisId="r" type="monotone" dataKey="restingHr" stroke={C.red} strokeWidth={1.6} fill="url(#gHr)" dot={false} name="FC repouso (bpm)" isAnimationActive={false} />
@@ -846,7 +849,7 @@ function HydrationCard({ refreshKey, bare = false }) {
 }
 
 /* Check-in diário: disposição 1-5 + nota; mostra os últimos 7 dias. */
-const MOOD_COLORS = [null, C.red, C.orange, C.sky, C.teal, C.green];
+const MOOD_COLORS = [null, C.red, C.orange, C.blue, C.teal, C.green];
 const MOOD_LABELS = [null, "muito má", "má", "neutra", "boa", "ótima"];
 
 function CheckinCard({ refreshKey, bare = false }) {
@@ -906,7 +909,7 @@ function CheckinCard({ refreshKey, bare = false }) {
               onClick={() => save(m, note)}
               title={MOOD_LABELS[m]}
               aria-pressed={on}
-              className="flex h-8 flex-1 items-center justify-center rounded-md text-[13px] font-bold transition-transform"
+              className="flex h-11 flex-1 items-center justify-center rounded-md text-[13px] font-semibold transition-transform"
               style={{
                 background: on ? MOOD_COLORS[m] : C.glassStrong,
                 color: on ? C.accentInk : C.muted,

@@ -87,7 +87,7 @@ export default function TrackBackground() {
     const path = pathRef.current;
     if (!path || !path.getTotalLength) return;
     const len = path.getTotalLength();
-    const DUR = 22000; // ms por volta
+    const DUR = 32000; // ms por volta (mais lento: 32s)
     const GHOSTS = [0, 0.045, 0.09]; // rasto: frações de volta atrás do líder
     let raf;
     const t0 = performance.now();

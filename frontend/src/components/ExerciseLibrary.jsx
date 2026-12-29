@@ -171,7 +171,7 @@ export default function ExerciseLibrary({ onClose, refreshKey }) {
                 {ex.image || ex.image_url ? (
                   <img src={ex.image || ex.image_url} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md object-cover" style={{ border: `1px solid ${C.hair}` }} />
                 ) : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[10px] font-bold" style={{ background: C.glassStrong, color: C.teal, border: `1px solid ${C.hair}` }}>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold" style={{ background: C.glassStrong, color: C.teal, border: `1px solid ${C.hair}` }}>
                     {ex.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}

@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { AreaGradient, Card, StatCard } from "./ui.jsx";
+import { XIcon } from "./icons.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
 import { api } from "../lib/api.js";
 import { dayMonth } from "../lib/garmin.js";
@@ -105,16 +106,17 @@ function ProgressPhotosCard({ refreshKey }) {
               <a href={p.url} target="_blank" rel="noreferrer">
                 <img src={p.url} alt={p.created_at || "foto de progresso"} loading="lazy" className="aspect-[3/4] w-full object-cover" />
               </a>
-              <p className="px-1.5 py-1 text-[10px]" style={{ color: C.muted }}>
+              <p className="px-1.5 py-1 text-[11px]" style={{ color: C.muted }}>
                 {p.created_at ? dayMonth(String(p.created_at).slice(0, 10)) : ""}
               </p>
               <button
                 onClick={() => del(p)}
                 title="Apagar foto"
-                className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-bold opacity-0 transition-opacity group-hover:opacity-100"
+                aria-label="Apagar foto"
+                className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100"
                 style={{ background: C.glassStrong, color: C.red, border: `1px solid ${C.hair}` }}
               >
-                ×
+                <XIcon size={14} />
               </button>
             </div>
           ))}

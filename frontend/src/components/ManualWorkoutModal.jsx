@@ -77,7 +77,7 @@ export default function ManualWorkoutModal({ date, onClose, onSaved }) {
             <button onClick={onClose} className="text-lg leading-none" style={{ color: C.muted }} aria-label="Fechar">×</button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             <label className="text-[11px]" style={{ color: C.muted }}>
               Data
               <input type="date" value={f.date} onChange={set("date")} className={inputCls} style={inputStyle} />

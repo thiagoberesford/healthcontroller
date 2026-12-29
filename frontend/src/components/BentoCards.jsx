@@ -248,7 +248,7 @@ export function RaceCountdownCard({ refreshKey }) {
                 <div key={r.key}>
                   <p className="text-xs" style={{ color: C.muted }}>{r.label}</p>
                   <p
-                    className={isTarget ? "text-base font-bold" : "text-base"}
+                    className={isTarget ? "text-base font-semibold" : "text-base"}
                     style={{
                       color: isTarget ? C.accent : C.text,
                       fontVariantNumeric: "tabular-nums",
@@ -312,7 +312,7 @@ export function RaceCountdownCard({ refreshKey }) {
         </ul>
       )}
       {targets.length > 1 && (
-        <p className="mt-1.5 px-1.5 text-[10px]" style={{ color: C.muted }}>
+        <p className="mt-1.5 px-1.5 text-[11px]" style={{ color: C.muted }}>
           clique numa prova para a ver no contador; a automática é a futura mais próxima
         </p>
       )}

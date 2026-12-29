@@ -14,6 +14,7 @@ import {
 import { C, axisProps, tickInterval, tooltipStyle } from "../theme.js";
 import { MAP_ATTRIBUTION, mapTiles } from "../lib/mapTiles.js";
 import { AreaGradient, Modal } from "./ui.jsx";
+import { XIcon } from "./icons.jsx";
 import { api } from "../lib/api.js";
 import {
   TYPE_LABEL,
@@ -478,7 +479,7 @@ export default function ActivityDetail({ activity, onClose }) {
     <Modal onClose={onClose} labelledBy="activity-title">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h2 id="activity-title" className="text-lg font-bold" style={{ color: C.text }}>
+            <h2 id="activity-title" className="text-lg font-semibold" style={{ color: C.text }}>
               {a.name || TYPE_LABEL[a.type] || "Atividade"}
             </h2>
             <div className="mt-1 flex items-center gap-2 text-xs" style={{ color: C.muted }}>
@@ -531,7 +532,7 @@ export default function ActivityDetail({ activity, onClose }) {
                 {m.label}
               </div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="text-xl font-bold" style={{ color: C.text }}>{m.value}</span>
+                <span className="text-xl font-semibold" style={{ color: C.text }}>{m.value}</span>
                 {m.unit && <span className="text-[11px]" style={{ color: C.muted }}>{m.unit}</span>}
               </div>
             </div>
@@ -648,10 +649,11 @@ export default function ActivityDetail({ activity, onClose }) {
                   </button>
                   <button
                     onClick={() => removeStrengthRow(row, idx)}
-                    className="text-xs"
+                    className="flex h-8 w-8 items-center justify-center rounded-md"
                     style={{ color: C.red }}
+                    aria-label="Remover série"
                   >
-                    ✕
+                    <XIcon size={14} />
                   </button>
                 </div>
               ))}

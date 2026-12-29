@@ -1160,3 +1160,34 @@ reel") dá lugar à direção "pista de atletismo à noite":
 
 Regras duras respeitadas: zero literais de cor fora dos dois blocos `:root`;
 `npm run build` passa; fontes verificadas no dist com a base correta.
+
+## 45. Redesign "pista à noite" — onda P1: tipografia, a11y, herói único, login hero, manifest (2026-12-29)
+
+- **Tipografia**: `.micro` passou a 11px sentence case (sem uppercase/tracking);
+  todos os `text-[10px]`/`text-[9px]` → 11px; `font-bold` → `font-semibold`
+  (21sítios); desvios manuais `uppercase` removidos (PlanCalendar, TrainingTab
+  ×2, SleepDetail ×2); `letter-spacing` manual do calendário removido.
+- **A11y/toque**: `IconButton` 32→40px; botões de humor 32→44px; apagar foto
+  20→32px; botões com glifo ✕/✎/× passaram para SVG (`icons.jsx`, traço 1.5,
+  alvos 32px) — ActivityDetail, NutritionTab ×5, TrainingTab ×2, BodyTab.
+- **Copy**: setas "→" fora do copy (PlanCalendar, TrainingTab ×2 — "para …",
+  "a …"); literal `rgba(0,180,179,.12)` → `C.tealSoft`.
+- **Eixo duplo sono vs FC**: domínios fixos [4,9]/[45,70] → dinâmicos a partir
+  dos dados (padrão `formDomain`); MOOD_COLORS sky→info.
+- **Herói único por ecrã** (Overview): prontidão ocupa 2 colunas com o plano do
+  dia + progresso do plano dentro do mesmo cartão; sono na coluna da direita;
+  card "Hoje" separado eliminado. Stagger de entrada 120+i·55 → i·40ms.
+- **Gaps** em escala de 4px: `gap-2.5` → `gap-2` global.
+- **Runner** do fundo: 22s → 32s por volta.
+- **Login como hero**: ecrã público com TrackBackground, wordmark
+  "Health Controller" (Space Grotesk 600, 26px) + copy "Sete anos dos teus
+  treinos, sono e nutrição — num painel só teu."; cartão de login (e recovery)
+  é o único vidro da página (`--glass` + blur sobre a pista).
+- **Manifest**: `theme_color`/`background_color` → #0b0c0e; `short_name`
+  "Health"→"HC" (colidia com a app Saúde); ícone maskable; `orientation`
+  removido (dashboard em landscape não bloqueado); `shortcuts` Hoje/Treinos/
+  Plano — o separador passou a viver no hash (`#overview`, …) via
+  `history.replaceState`, sem hashchange listener. `index.html`:
+  `lang="pt-BR"`→"pt-PT", theme-color atualizado, apple title "HC".
+
+Build passa. Commits: 3a585be (P0) + este (P1).

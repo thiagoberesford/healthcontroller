@@ -34,7 +34,7 @@ export default function SleepDetail({ day, series, onClose }) {
     <Modal onClose={onClose} labelledBy="sleep-detail-title" maxW="max-w-lg">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h2 id="sleep-detail-title" className="text-lg font-bold" style={{ color: C.text }}>
+          <h2 id="sleep-detail-title" className="text-lg font-semibold" style={{ color: C.text }}>
             Sono · {fmtDate(day.date)}
           </h2>
           <p className="text-xs" style={{ color: C.muted }}>
@@ -89,7 +89,7 @@ export default function SleepDetail({ day, series, onClose }) {
 
       {stageTotal > 0 && (
         <div className="mt-4 border-t pt-3" style={{ borderColor: C.hair }}>
-          <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.muted }}>
+          <p className="micro">
             horas em cada intervalo · {fmtMinutes(stageTotal)}
           </p>
           <div className="mt-2 space-y-2">
@@ -123,7 +123,7 @@ export default function SleepDetail({ day, series, onClose }) {
 
       {nights.length > 1 && (
         <div className="mt-4 border-t pt-3" style={{ borderColor: C.hair }}>
-          <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.muted }}>
+          <p className="micro">
             últimas noites
           </p>
           <div className="mt-2 space-y-1">

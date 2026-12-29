@@ -45,7 +45,7 @@ function SessionPill({ workout, done, late }) {
     >
       <div className="truncate text-[12px] font-semibold leading-tight">{label}</div>
       <div className="mt-0.5 flex items-center justify-between gap-1">
-        <span className="truncate text-[10px] font-medium opacity-80">
+        <span className="truncate text-[11px] font-medium opacity-80">
           {mins ? `${mins} min` : PLAN_TYPES[planType(workout)].label}
         </span>
         {done && (
@@ -262,7 +262,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                     <span className="text-[11px] font-semibold" style={{ color: C.text }}>
                       {dayMonth(w.from)}
                     </span>
-                    <span className="text-[10px]" style={{ color: C.muted }}>
+                    <span className="text-[11px]" style={{ color: C.muted }}>
                       {count ? `${count} ${count === 1 ? "sessão" : "sessões"}` : "—"}
                     </span>
                   </div>
@@ -295,7 +295,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                             {d.slice(8, 10)}
                           </span>
                           {sessions.length > 0 && (
-                            <span className="text-[9px]" style={{ color: C.muted }}>
+                            <span className="text-[11px]" style={{ color: C.muted }}>
                               {sessions.length}
                             </span>
                           )}
@@ -310,7 +310,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                             />
                           )}
                           {sessions.length > 1 && (
-                            <span className="px-1 text-[9px]" style={{ color: C.muted }}>
+                            <span className="px-1 text-[11px]" style={{ color: C.muted }}>
                               +{sessions.length - 1}
                             </span>
                           )}
@@ -330,7 +330,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
         </div>
 
         {/* ---- rail em 3 colunas abaixo das semanas ---- */}
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3">
           <RailPanel
             title="em atraso"
             aside={<span className="numeral" style={{ fontSize: 16 }}>{model.late.length}</span>}
@@ -344,7 +344,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                     <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
                       {cleanName(p.name)}
                     </span>
-                    <span className="shrink-0 text-[10px]" style={{ color: C.muted }}>
+                    <span className="shrink-0 text-[11px]" style={{ color: C.muted }}>
                       {dayMonth(p.date)}
                     </span>
                   </li>
@@ -363,7 +363,7 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                     <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: C.text }}>
                       {cleanName(p.name)}
                     </span>
-                    <span className="shrink-0 text-[10px]" style={{ color: C.muted }}>
+                    <span className="shrink-0 text-[11px]" style={{ color: C.muted }}>
                       {dayMonth(p.date)}
                       {p.data?.time_min ? ` · ${p.data.time_min} min` : ""}
                     </span>
@@ -377,10 +377,10 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
             <RailPanel title="sugestão do sync">
               <p className="mt-1 text-[11px]" style={{ color: C.text }}>
                 {suggestionName
-                  ? `${cleanName(suggestionName)} → fácil`
+                  ? `${cleanName(suggestionName)} · fácil`
                   : "trocar por um treino fácil"}
               </p>
-              <p className="mt-0.5 text-[10px]" style={{ color: C.muted }}>
+              <p className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
                 {suggestion.reason || "prontidão baixa hoje"}
               </p>
             </RailPanel>
@@ -427,10 +427,10 @@ export default function PlanCalendar({ refreshKey, onOpenTraining }) {
                 }}
               >
                 <div className="flex items-baseline justify-between gap-1">
-                  <span className="text-[10px] font-semibold uppercase" style={{ color: isToday ? C.teal : C.muted, letterSpacing: ".04em" }}>
+                  <span className="text-[11px] font-semibold" style={{ color: isToday ? C.teal : C.muted }}>
                     {WEEKDAYS[(new Date(`${date}T12:00:00`).getDay() + 6) % 7]}
                   </span>
-                  <span className="text-[10px]" style={{ color: C.muted }}>{date.slice(8, 10)}</span>
+                  <span className="text-[11px]" style={{ color: C.muted }}>{date.slice(8, 10)}</span>
                 </div>
                 <p className="mt-1.5 truncate text-[11px] font-semibold" style={{ color: meta ? solid(meta.ink) : C.muted }}>
                   {first ? PLAN_TYPES[planType(first)].label : "—"}

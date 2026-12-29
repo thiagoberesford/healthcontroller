@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { AreaGradient, Card, Portal, StatCard, Skeleton } from "./ui.jsx";
+import { XIcon } from "./icons.jsx";
 import { C, axisProps, tooltipStyle, fmtTime } from "../theme.js";
 import { api, SUPABASE_ENABLED } from "../lib/api.js";
 import { RUN_TYPES, TYPE_LABEL, TYPE_COLOR, fmtDate, fmtKcal, fmtRecord, dayMonth } from "../lib/garmin.js";
@@ -138,13 +139,13 @@ function CalendarView({ planned, onOpenActivity, onAddManual, reloadKey }) {
               <span style={{ color: C.text, fontWeight: isToday ? 700 : 400 }}>{d}</span>
               <div className="mt-1 flex flex-col items-center gap-0.5">
                 {info.state === "cumprido" && (
-                  <span className="text-[9px]" style={{ color: C.green }}>✓ plano</span>
+                  <span className="text-[11px]" style={{ color: C.green }}>✓ plano</span>
                 )}
                 {info.state === "planeado" && (
-                  <span className="text-[9px]" style={{ color: C.teal }}>plano</span>
+                  <span className="text-[11px]" style={{ color: C.teal }}>plano</span>
                 )}
                 {info.dayActs.length > 0 && (
-                  <span className="text-[9px]" style={{ color: C.orange }}>
+                  <span className="text-[11px]" style={{ color: C.orange }}>
                     {info.dayActs.length} treino{info.dayActs.length > 1 ? "s" : ""}
                   </span>
                 )}
@@ -194,7 +195,7 @@ function CalendarView({ planned, onOpenActivity, onAddManual, reloadKey }) {
                     className="min-w-0 flex-1 text-left"
                   >
                     {a.name} · {a.distance_km ? `${a.distance_km} km · ` : ""}{a.duration_s ? `${Math.round(a.duration_s / 60)} min` : ""}
-                    {a.source === "manual" && <span className="ml-1.5 text-[10px] font-semibold" style={{ color: C.orange }}>manual</span>}
+                    {a.source === "manual" && <span className="ml-1.5 text-[11px] font-semibold" style={{ color: C.orange }}>manual</span>}
                   </button>
                   {a.source === "manual" && (
                     <button
@@ -203,11 +204,11 @@ function CalendarView({ planned, onOpenActivity, onAddManual, reloadKey }) {
                         await api.deleteManualActivity(a.source_key);
                         api.listGarminActivities(startIso, endIso).then(setActs);
                       }}
-                      className="shrink-0 rounded px-1.5 py-0.5 text-xs font-bold"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
                       style={{ color: C.red, border: `1px solid ${C.hair}` }}
-                    >
-                      ✕
-                    </button>
+                      aria-label="Apagar">
+                        <XIcon size={14} />
+                      </button>
                   )}
                 </div>
               ))}
@@ -302,7 +303,7 @@ function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
           <button
             onClick={() => onAddManual?.(dateKey(new Date()))}
             title="Adicionar treino manual (hoje)"
-            className="rounded-lg px-2.5 py-1 text-sm font-bold"
+            className="rounded-lg px-2.5 py-1 text-sm font-semibold"
             style={{ background: C.orange, color: C.accentInk }}
           >
             +
@@ -312,20 +313,20 @@ function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
 
       <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl py-2 text-center" style={{ background: C.card2, border: `1px solid ${C.border}` }}>
         <div>
-          <p className="text-sm font-bold" style={{ color: C.teal }}>{activeDays.size}</p>
+          <p className="text-sm font-semibold" style={{ color: C.teal }}>{activeDays.size}</p>
           <p className="text-[11px]" style={{ color: C.muted }}>dias ativos</p>
         </div>
         <div>
-          <p className="text-sm font-bold" style={{ color: C.text }}>{km.toFixed(0)}</p>
+          <p className="text-sm font-semibold" style={{ color: C.text }}>{km.toFixed(0)}</p>
           <p className="text-[11px]" style={{ color: C.muted }}>km</p>
         </div>
         <div>
-          <p className="text-sm font-bold" style={{ color: C.text }}>{hours.toFixed(1)}</p>
+          <p className="text-sm font-semibold" style={{ color: C.text }}>{hours.toFixed(1)}</p>
           <p className="text-[11px]" style={{ color: C.muted }}>horas</p>
         </div>
       </div>
 
-      <div className="grid flex-1 grid-cols-7 content-center gap-2.5 text-center">
+      <div className="grid flex-1 grid-cols-7 content-center gap-2 text-center">
         {WEEKDAYS.map((w) => (
           <div key={w} className="pb-0.5 text-[11px] font-semibold" style={{ color: C.muted }}>
             {w.slice(0, 3)}
@@ -408,7 +409,7 @@ function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TYPE_COLOR[a.type] || C.muted }} />
                     <span className="min-w-0 flex-1 truncate">
                       {a.name || TYPE_LABEL[a.type] || "Atividade"}
-                      {a.source === "manual" && <span className="ml-1.5 text-[10px] font-semibold" style={{ color: C.orange }}>manual</span>}
+                      {a.source === "manual" && <span className="ml-1.5 text-[11px] font-semibold" style={{ color: C.orange }}>manual</span>}
                     </span>
                     <span className="shrink-0 text-xs" style={{ color: C.muted }}>
                       {a.distance_km ? `${a.distance_km.toFixed(1)} km · ` : ""}
@@ -422,11 +423,11 @@ function SideCalendar({ planned, onOpenActivity, onAddManual, reloadKey }) {
                         await api.deleteManualActivity(a.source_key);
                         api.listGarminActivities(startIso, endIso).then(setActs);
                       }}
-                      className="shrink-0 rounded px-1.5 py-0.5 text-xs font-bold"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
                       style={{ color: C.red, border: `1px solid ${C.hair}` }}
-                    >
-                      ✕
-                    </button>
+                      aria-label="Apagar">
+                        <XIcon size={14} />
+                      </button>
                   )}
                 </div>
               ))}
@@ -763,7 +764,7 @@ export default function TrainingTab({ refreshKey }) {
             </label>
           ))}
           <span className="text-xs" style={{ color: C.muted }}>
-            Ex.: 01/01/2021 → 01/01/2023
+            Ex.: 01/01/2021 a 01/01/2023
           </span>
         </div>
       )}
@@ -831,7 +832,7 @@ export default function TrainingTab({ refreshKey }) {
                     <div className="micro" style={{ color: C.muted }}>
                       {p.label}
                     </div>
-                    <div className="mt-1 text-lg font-bold" style={{ color: C.teal }}>
+                    <div className="mt-1 text-lg font-semibold" style={{ color: C.teal }}>
                       {fmtRecord(p.value_s)}
                     </div>
                     <div className="text-[11px]" style={{ color: C.muted }}>
@@ -939,7 +940,7 @@ export default function TrainingTab({ refreshKey }) {
                           {a.name || TYPE_LABEL[a.type] || "Atividade"}
                           {a.source === "suunto" && (
                             <span
-                              className="ml-2 rounded-md px-1.5 py-0.5 align-middle text-[11px] font-bold uppercase"
+                              className="ml-2 rounded-md px-1.5 py-0.5 align-middle text-[11px] font-semibold"
                               style={{ background: C.card, color: C.orange }}
                             >
                               Suunto
@@ -1055,7 +1056,7 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, actIndex 
       </h3>
       <div style={{ borderTop: `1px solid ${C.border}` }}>
         {late.length > 0 && (
-          <p className="px-1 py-1.5 text-[11px] font-semibold uppercase" style={{ color: C.orange }}>
+          <p className="micro px-1 py-1.5" style={{ color: C.orange }}>
             em atraso — não feitos ({late.length})
           </p>
         )}
@@ -1076,10 +1077,10 @@ function PlannedCard({ planned, openGuide, setOpenGuide, onReschedule, actIndex 
                   {p.rescheduled_from && (
                     <span
                       className="ml-1 rounded-full px-1.5 py-0.5 text-[11px]"
-                      style={{ background: "rgba(0,180,179,.12)", color: C.teal }}
+                      style={{ background: C.tealSoft, color: C.teal }}
                       title={`remarcado de ${fmtDate(p.rescheduled_from)}`}
                     >
-                      → {fmtDate(p.date)}
+                      para {fmtDate(p.date)}
                     </span>
                   )}
                 </span>

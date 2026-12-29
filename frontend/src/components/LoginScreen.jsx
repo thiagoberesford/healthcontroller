@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card } from "./ui.jsx";
+import TrackBackground from "./TrackBackground.jsx";
 import { C } from "../theme.js";
 import { sbSignIn, sbSignOut, sbUpdatePassword } from "../lib/api.js";
 
@@ -70,9 +71,11 @@ export default function LoginScreen({ recovery: recoveryProp = false, onRecovery
 
   if (recovery) {
     return (
-      <div className="mx-auto max-w-sm pt-10">
-        <Card className="p-6">
-          <h2 className="mb-1 text-lg font-bold" style={{ color: C.text }}>
+      <div className="relative isolate flex min-h-screen items-center justify-center px-4 py-10" style={{ background: C.bg }}>
+        <TrackBackground />
+        <div className="relative w-full max-w-sm">
+        <Card className="p-6" style={{ background: "var(--glass)", backdropFilter: "var(--glass-blur)", WebkitBackdropFilter: "var(--glass-blur)", border: "1px solid var(--glass-border)" }}>
+          <h2 className="mb-1 text-lg font-semibold" style={{ color: C.text }}>
             Nova password
           </h2>
           <p className="mb-4 text-xs" style={{ color: C.muted }}>
@@ -104,14 +107,27 @@ export default function LoginScreen({ recovery: recoveryProp = false, onRecovery
             </button>
           </form>
         </Card>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-sm pt-10">
-      <Card className="p-6">
-        <h2 className="mb-1 text-lg font-bold" style={{ color: C.text }}>
+    <div className="relative isolate flex min-h-screen items-center justify-center px-4 py-10" style={{ background: C.bg }}>
+      <TrackBackground />
+      <div className="relative w-full max-w-sm">
+        {/* hero do produto: wordmark + uma linha de copy; o cartão de login é
+            o único vidro da página, sobre a pista */}
+        <header className="mb-6 text-center">
+          <h1 className="text-[26px] font-semibold" style={{ color: C.text, letterSpacing: "-.02em" }}>
+            Health Controller
+          </h1>
+          <p className="mt-1.5 text-sm" style={{ color: C.muted }}>
+            Sete anos dos teus treinos, sono e nutrição — num painel só teu.
+          </p>
+        </header>
+      <Card className="p-6" style={{ background: "var(--glass)", backdropFilter: "var(--glass-blur)", WebkitBackdropFilter: "var(--glass-blur)", border: "1px solid var(--glass-border)" }}>
+        <h2 className="mb-1 text-lg font-semibold" style={{ color: C.text }}>
           Entrar
         </h2>
         <p className="mb-4 text-xs" style={{ color: C.muted }}>
@@ -158,6 +174,7 @@ export default function LoginScreen({ recovery: recoveryProp = false, onRecovery
           </button>
         </form>
       </Card>
+      </div>
     </div>
   );
 }

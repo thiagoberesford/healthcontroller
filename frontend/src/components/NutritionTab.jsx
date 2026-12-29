@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { Card, Micro, Modal, ProgressTrack } from "./ui.jsx";
 import { C, axisProps, tooltipStyle } from "../theme.js";
+import { XIcon, PencilIcon } from "./icons.jsx";
 import { api } from "../lib/api.js";
 import { addDays, dateKey, dayMonth, fmtDate } from "../lib/garmin.js";
 
@@ -666,8 +667,8 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                       <span className="text-xs" style={{ color: C.muted }}>
                         {m.kcal} kcal · P{m.protein} C{m.carbs} G{m.fat}
                       </span>
-                      <button onClick={() => setPending((list) => list.filter((_, j) => j !== i))} className="text-xs" style={{ color: C.red }}>
-                        ✕
+                      <button onClick={() => setPending((list) => list.filter((_, j) => j !== i))} className="flex h-8 w-8 items-center justify-center rounded-md" style={{ color: C.red }} aria-label="Remover item">
+                        <XIcon size={14} />
                       </button>
                     </span>
                   </div>
@@ -830,7 +831,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                                 style={{ background: C.card, border: `1px solid ${C.border}`, color: C.orange }}
                                 title="Definir os valores reais deste alimento (fica guardado)"
                               >
-                                ✎ definir
+                                <PencilIcon size={13} /> definir
                               </button>
                             )}
                             <button
@@ -848,11 +849,12 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                             </button>
                             <button
                               onClick={() => removePreviewItem(i)}
-                              className="px-1 text-xs"
+                              className="flex h-8 w-8 items-center justify-center rounded-md"
                               style={{ color: C.red }}
                               title="Remover este item"
+                              aria-label="Remover este item"
                             >
-                              ✕
+                              <XIcon size={14} />
                             </button>
                           </span>
                         </div>
@@ -984,7 +986,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t pt-3" style={{ borderColor: C.border }}>
                   <span className="text-sm font-semibold" style={{ color: C.text }}>Total</span>
-                  <span className="text-sm font-bold" style={{ color: C.orange }}>
+                  <span className="text-sm font-semibold" style={{ color: C.orange }}>
                     {(preview.totals || {}).kcal || 0} kcal · P{(preview.totals || {}).protein || 0} C{(preview.totals || {}).carbs || 0} G{(preview.totals || {}).fat || 0}
                   </span>
                 </div>
@@ -1046,7 +1048,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
               { k: "carbs", label: "C (g)" },
               { k: "fat", label: "G (g)" },
             ].map((f) => (
-              <label key={f.k} className="text-[10px]" style={{ color: C.muted }}>
+              <label key={f.k} className="text-[11px]" style={{ color: C.muted }}>
                 {f.label}
                 <input
                   type="number"
@@ -1136,10 +1138,11 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                   </button>
                   <button
                     onClick={() => removePlan(p.id)}
-                    className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
+                    className="flex h-8 w-8 items-center justify-center rounded-md"
                     style={{ color: C.red, border: `1px solid ${C.hair}` }}
+                    aria-label="Remover plano"
                   >
-                    ✕
+                    <XIcon size={14} />
                   </button>
                 </div>
               </div>
@@ -1293,13 +1296,14 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-bold" style={{ color: C.orange }}>{t.kcal} kcal</span>
+                        <span className="text-sm font-semibold" style={{ color: C.orange }}>{t.kcal} kcal</span>
                         <button
                           onClick={async () => { await api.deleteMeal(m.id); if (removeMeal) removeMeal(m.id); }}
-                          className="text-xs"
+                          className="flex h-8 w-8 items-center justify-center rounded-md"
                           style={{ color: C.red }}
+                          aria-label="Apagar refeição"
                         >
-                          ✕
+                          <XIcon size={14} />
                         </button>
                       </div>
                     </div>

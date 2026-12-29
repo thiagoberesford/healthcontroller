@@ -177,7 +177,7 @@ export default function MetricDetail({ metric, onClose }) {
     <Modal onClose={onClose} labelledBy="metric-title">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 id="metric-title" className="text-lg font-bold" style={{ color: C.text }}>
+            <h2 id="metric-title" className="text-lg font-semibold" style={{ color: C.text }}>
               {metric.title}
               {cmp ? ` vs. ${cmp.label}` : ""}
             </h2>
@@ -259,7 +259,7 @@ export default function MetricDetail({ metric, onClose }) {
                   {s.label}
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-xl font-bold" style={{ color: metric.color }}>
+                  <span className="text-xl font-semibold" style={{ color: metric.color }}>
                     {s.value}
                   </span>
                   <span className="text-[11px]" style={{ color: C.muted }}>
