@@ -5,6 +5,8 @@ Calcula (todo o cálculo aqui, nunca no frontend):
                     para o arquivo Garmin: TRIMP = min × HFr × 0.64 × e^(1.92×HFr)
   CTL (42d) / ATL (7d) — médias móveis exponenciais; TSB = CTL − ATL
   ACR             — rácio agudo:crónico (média 7d / média 28d)
+  Monotonia/strain — Foster: monotonia = média(TSS 7d)/desvio(TSS 7d);
+                    strain = soma(TSS 7d) × monotonia
   Banda HRV       — baseline 60 dias (min/média/máx) por dia
   Readiness 0-100 — sono + HRV + TSB + carga aguda (pesos iguais, config)
   Predições       — Riegel a partir dos PRs oficiais, ajustado pelo VO2máx:
@@ -182,6 +184,18 @@ def main() -> None:
             w28 = sum(x["tss"] for x in rows[max(0, i - 27):i + 1]) / min(28, i + 1)
             r["acr"] = round(w7 / w28, 2) if w28 > 0 else None
 
+        # ---- monotonia e strain (Foster, janela 7d) ----
+        import statistics
+        for i, r in enumerate(rows):
+            w = [x["tss"] for x in rows[max(0, i - 6):i + 1]]
+            sd = statistics.pstdev(w) if len(w) >= 2 else 0.0
+            if sd > 0:
+                r["monotonia"] = round(sum(w) / len(w) / sd, 2)
+                r["strain"] = round(sum(w) * r["monotonia"])
+            else:
+                r["monotonia"] = None
+                r["strain"] = None
+
         # ---- banda pessoal de HRV (60d) ----
         hrv_by_date = {dd: h for dd, _r, _s, h, _v in daily if h}
         for i, r in enumerate(rows):
@@ -293,8 +307,8 @@ def main() -> None:
                     (date, tss, ctl, atl, tsb, acr, readiness,
                      hrv_base_min, hrv_base_avg, hrv_base_max,
                      pred_5k, pred_10k, pred_half, pred_mara,
-                     streak, month_km)
-                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     streak, month_km, monotonia, strain)
+                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 on conflict (date) do update set
                     tss = excluded.tss, ctl = excluded.ctl, atl = excluded.atl,
                     tsb = excluded.tsb, acr = excluded.acr,
@@ -304,6 +318,7 @@ def main() -> None:
                     hrv_base_max = excluded.hrv_base_max,
                     pred_5k = excluded.pred_5k, pred_10k = excluded.pred_10k,
                     pred_half = excluded.pred_half, pred_mara = excluded.pred_mara,
+                    monotonia = excluded.monotonia, strain = excluded.strain,
                     updated_at = now()
                 """,
                 [
@@ -311,7 +326,8 @@ def main() -> None:
                      r.get("readiness"), r.get("hrv_base_min"), r.get("hrv_base_avg"),
                      r.get("hrv_base_max"), r.get("pred_5k"), r.get("pred_10k"),
                      r.get("pred_half"), r.get("pred_mara"),
-                     r.get("streak"), r.get("month_km"))
+                     r.get("streak"), r.get("month_km"),
+                     r.get("monotonia"), r.get("strain"))
                     for r in to_write
                 ],
             )
@@ -320,6 +336,7 @@ def main() -> None:
         print(f"training_load: {len(to_write)} dias | hoje: TSS {today_row['tss']} "
               f"CTL {today_row['ctl']} ATL {today_row['atl']} TSB {today_row['tsb']} "
               f"readiness {today_row.get('readiness')} "
+              f"monotonia {today_row.get('monotonia')} strain {today_row.get('strain')} "
               f"| pred 5k {today_row.get('pred_5k')}s 10k {today_row.get('pred_10k')}s")
         try:
             # automação: readiness baixa + treino duro -> sugestão de troca

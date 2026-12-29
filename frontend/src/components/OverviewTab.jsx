@@ -259,6 +259,27 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
     const vals = arr.filter((d) => d[key]);
     return vals.length ? +(vals.reduce((s, d) => s + d[key], 0) / vals.length).toFixed(0) : "—";
   };
+  const avgKey = (arr, key) => {
+    const vals = arr.filter((d) => d[key] != null).map((d) => d[key]);
+    return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
+  };
+  /* delta % no tile: média dos últimos 7d vs. média dos 7d anteriores */
+  const delta7 = (key) => {
+    const cur = avgKey(series.slice(-7), key);
+    const prev = avgKey(series.slice(-14, -7), key);
+    if (cur == null || !prev) return null;
+    const p = Math.round(((cur - prev) / prev) * 100);
+    return `${p >= 0 ? "+" : ""}${p}%`;
+  };
+  const d7 = (key) => {
+    const d = delta7(key);
+    return d ? ` · ${d} vs. 7d antes` : "";
+  };
+  /* dívida de sono acumulada nos últimos 7d (meta 8h) */
+  const sleepDebt7 = +series
+    .slice(-7)
+    .reduce((s, d) => s + Math.max(0, 8 - (d.sleepHours || 0)), 0)
+    .toFixed(1);
   /* série curta para as sparklines dos tiles (sem dias sem valor) */
   const spark = (key) => series.map((d) => d[key]).filter((v) => v != null);
   const readinessSeries = tload.slice(-14).map((r) => r.readiness).filter((v) => v != null);
@@ -268,7 +289,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
     {
       label: "Passos",
       value: last?.steps ? last.steps.toLocaleString("pt-PT") : "—",
-      hint: `média 7d ${avg(prevWeek, "steps").toLocaleString("pt-PT")}`,
+      hint: `média 7d ${avg(prevWeek, "steps").toLocaleString("pt-PT")}${d7("steps")}`,
       onClick: () => setDetail(METRICS.steps),
       ariaLabel: "Ver evolução de Passos",
     },
@@ -276,7 +297,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       label: "Calorias ativas",
       value: last?.activeCalories ? last.activeCalories.toLocaleString("pt-PT") : "—",
       unit: "kcal",
-      hint: last?.caloriesBurned ? `total ${last.caloriesBurned.toLocaleString("pt-PT")} kcal` : "",
+      hint: `${last?.caloriesBurned ? `total ${last.caloriesBurned.toLocaleString("pt-PT")} kcal` : ""}${d7("activeCalories")}`,
       onClick: () => setDetail(METRICS.activeCalories),
       ariaLabel: "Ver evolução de Calorias ativas",
     },
@@ -284,7 +305,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       label: "HRV noite",
       value: last?.hrv ?? "—",
       unit: "ms",
-      hint: hrvBase ? `base ${Math.round(hrvBase.hrv_base_avg)} ms` : "sem base",
+      hint: `${hrvBase ? `base ${Math.round(hrvBase.hrv_base_avg)} ms` : "sem base"}${d7("hrv")}`,
       onClick: () => setDetail(METRICS.hrv),
       ariaLabel: "Ver evolução de HRV",
     },
@@ -292,7 +313,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       label: "FC repouso",
       value: last?.restingHr ?? "—",
       unit: "bpm",
-      hint: last ? `média 7d ${avg(prevWeek, "restingHr")} bpm` : "",
+      hint: last ? `média 7d ${avg(prevWeek, "restingHr")} bpm${d7("restingHr")}` : "",
       onClick: () => setDetail(METRICS.restingHr),
       ariaLabel: "Ver evolução de FC de repouso",
     },
@@ -300,7 +321,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       label: "SpO₂",
       value: last?.spo2 ? Math.round(last.spo2).toLocaleString("pt-PT") : "—",
       unit: "%",
-      hint: last?.sleepScore ? `sono ${Math.round(last.sleepScore)}/100` : "",
+      hint: `${last?.sleepScore ? `sono ${Math.round(last.sleepScore)}/100` : ""}${d7("spo2")}`,
       onClick: () => setDetail(METRICS.spo2),
       ariaLabel: "Ver evolução de SpO2",
     },
@@ -308,7 +329,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
       label: "Recursos corporais",
       value: last?.bodyResources ? Math.round(last.bodyResources) : "—",
       unit: "/100",
-      hint: last?.sleepEfficiency ? `eficiência sono ${Math.round(last.sleepEfficiency)}%` : "",
+      hint: `${last?.sleepEfficiency ? `eficiência sono ${Math.round(last.sleepEfficiency)}%` : ""}${d7("bodyResources")}`,
       onClick: () => setDetail(METRICS.bodyResources),
       ariaLabel: "Ver evolução de Recursos corporais",
     },
@@ -507,6 +528,11 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                       FC repouso {last.restingHr} bpm
                     </p>
                   )}
+                  {sleepDebt7 > 0 && (
+                    <p className="mt-0.5 text-[11px]" style={{ color: C.orange }}>
+                      dívida de sono 7d: {sleepDebt7.toFixed(1)}h
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="mt-3 border-t pt-2.5" style={{ borderColor: C.hair }}>
@@ -615,6 +641,13 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                     <Micro>sequência</Micro>
                     <span className="text-[12px]" style={{ color: C.text }}>
                       {todayLoad?.streak ?? 0} dias
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                    <Micro>monotonia · strain</Micro>
+                    <span className="text-[12px]" style={{ color: C.text }}>
+                      {todayLoad?.monotonia != null ? todayLoad.monotonia : "—"} ·{" "}
+                      {todayLoad?.strain != null ? Math.round(todayLoad.strain) : "—"}
                     </span>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between gap-2">

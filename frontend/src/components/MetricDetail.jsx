@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -101,6 +102,8 @@ export default function MetricDetail({ metric, onClose }) {
   // ao abrir a evolução do sono, compara logo horas vs. pontuação (nota)
   const [cmpKey, setCmpKey] = useState(() => (metric.key === "sleep_hours" ? "sleep_score" : null)); // chave da 2.ª métrica
   const [cmpSeries, setCmpSeries] = useState(null);
+  /* banda pessoal de HRV (60d) para pintar no gráfico de HRV */
+  const [hrvBand, setHrvBand] = useState(null);
   const period = PERIODS.find((p) => p.id === periodId);
 
   useEffect(() => {
@@ -130,6 +133,14 @@ export default function MetricDetail({ metric, onClose }) {
         );
       } else {
         setCmpSeries(null);
+      }
+      if (metric.key === "hrv") {
+        const tl = await api.listTrainingLoad(start, end);
+        if (!alive) return;
+        const last = [...tl].reverse().find((r) => r.hrv_base_min != null && r.hrv_base_max != null);
+        setHrvBand(last ? { min: last.hrv_base_min, max: last.hrv_base_max } : null);
+      } else {
+        setHrvBand(null);
       }
     })();
     return () => {
@@ -291,6 +302,15 @@ export default function MetricDetail({ metric, onClose }) {
               <XAxis dataKey="label" {...axisProps} interval={tickInterval(series.length)} />
               <YAxis {...axisProps} />
               <Tooltip contentStyle={tooltipStyle} />
+              {metric.key === "hrv" && hrvBand && (
+                <ReferenceArea
+                  y1={hrvBand.min}
+                  y2={hrvBand.max}
+                  fill={metric.color}
+                  fillOpacity={0.09}
+                  label={{ value: "banda 60d", position: "insideTopRight", fontSize: 10, fill: C.muted }}
+                />
+              )}
               {metric.key === "hrv" && stats && (
                 <ReferenceLine y={stats.avg} stroke={C.muted} strokeDasharray="4 4" />
               )}

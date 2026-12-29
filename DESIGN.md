@@ -1207,3 +1207,31 @@ Build passa. Commits: 3a585be (P0) + este (P1).
   a grelha bento inteira); tema claro já tem personalidade própria via tokens.
 
 Build passa. Commit desta onda a seguir a 8ed0927.
+
+## 47. perspetiva-utilizador onda 1 — "comparar": heatmap, my week, A vs B, deltas, banda HRV, monotonia/strain, sleep debt (2026-12-29)
+
+Backend:
+- `training_load` ganhou `monotonia` e `strain` (Foster, janela 7d de TSS) —
+  calculada em `training_load_sync.py` e populada no histórico todo (2744 dias).
+  Migração `20261229100000_training_load_monotonia.sql` aplicada em produção.
+
+Frontend:
+- **Heatmap de 365 dias** (novo `AnalysisViews.jsx`, pill "Heatmap" em Treinos):
+  grelha 53 semanas × 7 dias, intensidade = TSS/dia em níveis de `color-mix` do
+  acento (sem literais de cor), total anual no topo (sessões, km, tempo, dias
+  ativos, TSS), clique num dia abre as atividades desse dia.
+- **Comparar períodos A vs B** (pill "Comparar períodos"): tabela sessões/km/
+  kcal/tempo/TSS total/TSS-dia com Δ%, atalhos "B = período anterior" e
+  "B = mesmo período do ano passado".
+- **My week** no cartão de carga semanal: TSS da semana atual vs. média das 5
+  semanas anteriores, com Δ%.
+- **Deltas nos tiles do Overview**: cada KPI mostra `±x% vs. 7d antes`
+  (média dos últimos 7d vs. média dos 7d anteriores).
+- **Banda HRV 60d** pintada como ReferenceArea no gráfico de evolução do HRV
+  (MetricDetail).
+- **Monotonia · strain** no cartão "forma" (junto a CTL/ATL/TSB/sequência).
+- **Dívida de sono 7d** no cartão do sono (meta 8h, em laranja quando > 0).
+
+Nota: um useMemo colocado depois de um early return partiu o Overview com
+React error #310 — corrigido (hooks antes de qualquer return). Build passa;
+screenshots headless verificados (heatmap + overview sem erros).

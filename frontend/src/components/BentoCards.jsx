@@ -388,9 +388,9 @@ export function WeeklyLoadCard({ refreshKey }) {
   useEffect(() => {
     let alive = true;
     const end = dateKey(new Date());
-    const start = addDays(end, -6);
+    const start = addDays(end, -41); // 6 semanas: semana atual + 5 anteriores (my week)
     Promise.all([
-      api.listGarminActivities(start, end),
+      api.listGarminActivities(addDays(end, -6), end),
       api.listTrainingLoad(start, end),
     ]).then(([a, tl]) => {
       if (!alive) return;
@@ -422,6 +422,24 @@ export function WeeklyLoadCard({ refreshKey }) {
     return { rows: [...byDay.values()], types: l, total: Math.round(sum) };
   }, [acts]);
 
+  /* my week: TSS da semana atual vs. média das 5 semanas anteriores
+     (useMemo tem de ficar antes de qualquer early return) */
+  const weekTss = useMemo(() => {
+    const end = dateKey(new Date());
+    const byDate = new Map(tload.map((r) => [r.date, r.tss || 0]));
+    const weeks = [];
+    for (let w = 0; w < 6; w++) {
+      let s = 0;
+      for (let i = 0; i < 7; i++) s += byDate.get(addDays(end, -(w * 7 + i))) || 0;
+      weeks.unshift(s); // weeks[5] = semana atual
+    }
+    const cur = weeks[5] || 0;
+    const prev = weeks.slice(0, 5);
+    const avg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : 0;
+    const delta = avg > 0 ? `${Math.round(((cur - avg) / avg) * 100) >= 0 ? "+" : ""}${Math.round(((cur - avg) / avg) * 100)}%` : null;
+    return { cur, avg: Math.round(avg), delta };
+  }, [tload]);
+
   if (acts === null) {
     return (
       <Card className="p-4">
@@ -430,7 +448,6 @@ export function WeeklyLoadCard({ refreshKey }) {
     );
   }
 
-  const weekTss = tload.reduce((s, r) => s + (r.tss || 0), 0);
   const ctl = tload.length ? tload[tload.length - 1].ctl : null;
 
   return (
@@ -447,12 +464,16 @@ export function WeeklyLoadCard({ refreshKey }) {
             color: C.pink,
           }}
         >
-          {num(Math.round(weekTss || total))}
+          {num(Math.round(weekTss.cur || total))}
         </span>
         <span className="text-[12px]" style={{ color: C.muted }}>
           TSS{ctl ? ` · forma (CTL) ${num(Math.round(ctl))}` : ""}
         </span>
       </div>
+      <p className="mt-1 text-[11px]" style={{ color: C.muted }}>
+        vs. média das 5 semanas anteriores {weekTss.avg} TSS
+        {weekTss.delta ? ` (${weekTss.delta})` : ""}
+      </p>
 
       <div className="mt-3">
         <ResponsiveContainer width="100%" height={150}>

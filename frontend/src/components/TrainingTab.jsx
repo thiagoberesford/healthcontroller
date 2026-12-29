@@ -22,6 +22,7 @@ import ActivityDetail from "./ActivityDetail.jsx";
 import ShoeAssignModal from "./ShoeAssignModal.jsx";
 import ManualWorkoutModal from "./ManualWorkoutModal.jsx";
 import { activityIndex, plannedIsDone } from "./BentoCards.jsx";
+import { YearHeatmap, ComparePeriods } from "./AnalysisViews.jsx";
 
 const PERIODS = [
   { id: "day", label: "Hoje", days: 1 },
@@ -484,7 +485,8 @@ export default function TrainingTab({ refreshKey }) {
   const [shoes, setShoes] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [showShoeModal, setShowShoeModal] = useState(false);
-  const [viewMode, setViewMode] = useState("lista"); // lista | calendario | relatorio
+  const [viewMode, setViewMode] = useState("lista"); // lista | calendario | relatorio | heatmap
+  const [compareOpen, setCompareOpen] = useState(false); // comparador A vs B
   const [manualDate, setManualDate] = useState(null); // data do treino manual a registar
   const [calReload, setCalReload] = useState(0); // bump para recarregar os calendários
   const [showRoutes, setShowRoutes] = useState(false);
@@ -704,11 +706,33 @@ export default function TrainingTab({ refreshKey }) {
             Calendário
           </button>
           <button
+            onClick={() => setViewMode(viewMode === "heatmap" ? "lista" : "heatmap")}
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              background: viewMode === "heatmap" ? C.teal : C.card,
+              color: viewMode === "heatmap" ? C.accentInk : C.muted,
+              border: `1px solid ${viewMode === "heatmap" ? C.teal : C.border}`,
+            }}
+          >
+            Heatmap
+          </button>
+          <button
             onClick={() => setShowRoutes(true)}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold"
             style={{ background: C.card, color: C.muted, border: `1px solid ${C.border}` }}
           >
             Mapa de percursos
+          </button>
+          <button
+            onClick={() => setCompareOpen((v) => !v)}
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              background: compareOpen ? C.teal : C.card,
+              color: compareOpen ? C.accentInk : C.muted,
+              border: `1px solid ${compareOpen ? C.teal : C.border}`,
+            }}
+          >
+            Comparar períodos
           </button>
           <button
             onClick={() => setViewMode(viewMode === "relatorio" ? "lista" : "relatorio")}
@@ -727,6 +751,10 @@ export default function TrainingTab({ refreshKey }) {
       {viewMode === "calendario" && (
         <CalendarView planned={planned} onOpenActivity={setSelected} onAddManual={setManualDate} reloadKey={calReload} />
       )}
+
+      {viewMode === "heatmap" && <YearHeatmap onOpenActivity={setSelected} />}
+
+      {compareOpen && <ComparePeriods />}
 
       {viewMode === "relatorio" && (
         <AnnualReport
