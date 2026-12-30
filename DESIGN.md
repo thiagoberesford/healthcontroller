@@ -1466,3 +1466,23 @@ Build passa; screenshot headless do menu aberto verificado; push para main.
  Entretanto o cartão mostra aviso quando a geração falha, em vez de silêncio.
 
 Build passa; screenshot headless verificado; push para main.
+
+## 61. alturas uniformes dos cards + gráfico de carga 7d sem margens laterais (2026-12-30)
+
+- **Grelha dos 8 cards** (KPI + hidratação + check-in, 4 por linha): passa a
+  `sm:auto-rows-[minmax(88px,auto)]` e os dois cards foram compactados para uma
+  linha de controlos cada (hidratação: valor + botões + barra fina; check-in:
+  botões 1-5 + input de nota na mesma linha, histórico de 7 dias como pontos no
+  cabeçalho). Resultado: os 8 cartões com exatamente a mesma altura.
+- **Grelha principal de 6 cards**: `lg:auto-rows-[minmax(250px,auto)]`. Provas-alvo,
+  carga 7d e correlações foram comprimidos (timeline da prova mais baixa, numeral
+  26, correlações numa linha por par, gráfico da carga a 110px) e ficam com a
+  mesma altura de carga corporal / forma / lembretes. O minmax deixa a linha
+  crescer se algum conteúdo exceder (ex.: formulário "+ prova" aberto).
+- **Gráfico "Carga dos últimos 7 dias"**: eixo X categórico (meias bandas vazias
+  nas bordas) → eixo numérico `domain={[-0.6, 6.6]}` com `ticks` 0..6 e `barSize`
+  fixo: barras de borda a borda, espaçamento simétrico. YAxis 24px. Barras com
+  `isAnimationActive={false}`.
+
+Build passa; screenshots headless verificados (grelha 8 cards uniforme, grelha de
+6 uniforme, gráfico de carga sem margens laterais); push para main.
