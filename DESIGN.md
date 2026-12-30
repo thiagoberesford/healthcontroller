@@ -1486,3 +1486,15 @@ Build passa; screenshot headless verificado; push para main.
 
 Build passa; screenshots headless verificados (grelha 8 cards uniforme, grelha de
 6 uniforme, gráfico de carga sem margens laterais); push para main.
+
+## 62. grelha principal com as duas linhas à mesma altura (2026-12-30)
+
+- O card Provas-alvo era o que esticava a 1.ª linha (lista de provas, timeline,
+  notas). Foi comprimido (numeral 24, timeline `viewBox 300x44`, grelha de
+  distâncias mais pequena, nota Riegel fundida com a projeção CTL/TSB, lista de
+  provas em linhas compactas) e a grelha passou a
+  `lg:auto-rows-[minmax(270px,auto)]` — as duas linhas ficam com a mesma altura
+  (a linha cresce só se o conteúdo exceder, ex.: formulário "+ prova" aberto).
+- Gráfico da carga 7d: altura 110 → 100.
+
+Build passa; screenshot headless verificado (linhas iguais); push para main.
