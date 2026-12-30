@@ -108,9 +108,11 @@ Deno.serve(async (req) => {
   const daily = (await pg(auth, `daily?select=date,sleep_hours,hrv,resting_hr,steps,active_kcal&date=gte.${d7}&date=lte.${t}&order=date`)) as Record<string, number | string>[] | null;
   const load = (await pg(auth, `training_load?select=date,tss,ctl,atl,tsb&date=gte.${d28}&date=lte.${t}&order=date`)) as Record<string, number | string>[] | null;
   const acts = (await pg(auth, `activities?select=start,distance_km,duration_s,type,tss&start=gte.${d7}T00:00:00&start=lte.${t}T23:59:59`)) as Record<string, unknown>[] | null;
-  const planned = (await pg(auth, `planned_workouts?select=date,name,data&date=eq.${t}`)) as Record<string, unknown>[] | null;
-  const plannedDone = (await pg(auth, `planned_done?select=date&date=eq.${t}`)) as unknown[] | null;
-  const race = (await pg(auth, `race_targets?select=name,date,distance_km&date=gte.${t}&order=date&limit=1`)) as Record<string, unknown>[] | null;
+  const planned = (await pg(auth, `planned_workouts?select=id,date,name,data&date=eq.${t}`)) as Record<string, unknown>[] | null;
+  // planned_done é chaveado por id do workout (não tem coluna date)
+  const plannedDone = (await pg(auth, `planned_done?select=id`)) as { id: string }[] | null;
+  // race_targets tem race_date (não date)
+  const race = (await pg(auth, `race_targets?select=name,race_date,distance_km&race_date=gte.${t}&order=race_date&limit=1`)) as Record<string, unknown>[] | null;
   const todayDaily = (daily ?? []).find((d) => String(d.date) === t) ?? null;
   const todayLoad = (load ?? []).find((d) => String(d.date) === t) ?? null;
 
@@ -134,7 +136,10 @@ Deno.serve(async (req) => {
     ctl_atl_tsb_hoje: todayLoad
       ? { ctl: r1(Number(todayLoad.ctl)), atl: r1(Number(todayLoad.atl)), tsb: r1(Number(todayLoad.tsb)) }
       : null,
-    plano_hoje: (planned ?? []).map((p) => ({ nome: p.name, feito: (plannedDone ?? []).length > 0 })),
+    plano_hoje: (planned ?? []).map((p) => ({
+      nome: p.name,
+      feito: (plannedDone ?? []).some((d) => d.id === p.id),
+    })),
     proxima_prova: (race ?? [])[0] ?? null,
   };
 
