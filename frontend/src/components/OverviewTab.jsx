@@ -634,7 +634,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
 
           {/* ---- prova-alvo + carga semanal + correlações + corpo + forma + lembretes:
                 linhas com altura igual (auto-rows minmax) para os 6 cartões terem o mesmo tamanho ---- */}
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[minmax(250px,auto)]">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[minmax(270px,auto)]">
             {!hiddenCards.includes("race") && <RaceCountdownCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("load") && <WeeklyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("corr") && <CorrelationsCard refreshKey={refreshKey} />}

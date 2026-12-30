@@ -246,7 +246,7 @@ export function RaceCountdownCard({ refreshKey }) {
             <span
               className="numeral"
               style={{
-                fontSize: 26,
+                fontSize: 24,
                 lineHeight: 1,
                 color: days != null && days <= 14 ? C.orange : C.pink,
               }}
@@ -266,15 +266,15 @@ export function RaceCountdownCard({ refreshKey }) {
           {/* timeline horizontal: dias até à prova, um ponto por treino planeado */}
           <RaceTimeline days={days} workouts={untilRace} />
 
-          <div className="mt-2.5 grid grid-cols-4 gap-2">
+          <div className="mt-2 grid grid-cols-4 gap-2">
             {RACE_DISTANCES.map((r) => {
               const v = load?.[r.key];
               const isTarget = nearest && r.key === nearest.key;
               return (
                 <div key={r.key}>
-                  <p className="text-[11px]" style={{ color: C.muted }}>{r.label}</p>
+                  <p className="text-[10px]" style={{ color: C.muted }}>{r.label}</p>
                   <p
-                    className={isTarget ? "text-sm font-semibold" : "text-sm"}
+                    className={isTarget ? "text-[13px] font-semibold" : "text-[13px]"}
                     style={{
                       color: isTarget ? C.accent : C.text,
                       fontVariantNumeric: "tabular-nums",
@@ -286,17 +286,12 @@ export function RaceCountdownCard({ refreshKey }) {
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11px]" style={{ color: C.muted }}>
-            Riegel a partir dos PRs, ajustado pelo VO₂máx atual
-          </p>
 
           {proj && (
             <p className="mt-1.5 text-[11px]" style={{ color: C.muted }}>
-              forma prevista no dia da prova:{" "}
+              Riegel (PRs + VO₂máx) · forma prevista na prova:{" "}
               <b style={{ color: C.text }}>CTL {proj.ctl}</b> ·{" "}
-              <b style={{ color: proj.tsb >= 0 ? C.green : C.orange }}>TSB {proj.tsb > 0 ? `+${proj.tsb}` : proj.tsb}</b>{" "}
-              (hoje CTL {Math.round(load?.ctl ?? 0)} · TSB{" "}
-              {Math.round((load?.tsb ?? 0) * 10) / 10})
+              <b style={{ color: proj.tsb >= 0 ? C.green : C.orange }}>TSB {proj.tsb > 0 ? `+${proj.tsb}` : proj.tsb}</b>
             </p>
           )}
 
@@ -320,7 +315,7 @@ export function RaceCountdownCard({ refreshKey }) {
       )}
 
       {targets.length > 0 && (
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-2 space-y-0.5">
           {targets.map((t) => {
             const d = Math.round(
               (new Date(`${t.race_date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000,
@@ -332,7 +327,7 @@ export function RaceCountdownCard({ refreshKey }) {
                 key={t.id}
                 onClick={() => setSelectedId(t.id === selectedId ? null : t.id)}
                 title={t.id === selectedId ? "clique para voltar à prova automática" : "clique para ver esta prova no contador"}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs hover:bg-[var(--glass-strong)]"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 text-[11px] hover:bg-[var(--glass-strong)]"
               >
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -365,7 +360,7 @@ export function RaceCountdownCard({ refreshKey }) {
         </ul>
       )}
       {targets.length > 1 && (
-        <p className="mt-1.5 px-1.5 text-[11px]" style={{ color: C.muted }}>
+        <p className="mt-1 px-1.5 text-[11px]" style={{ color: C.muted }}>
           clique numa prova para a ver no contador; a automática é a futura mais próxima
         </p>
       )}
@@ -378,14 +373,14 @@ function RaceTimeline({ days, workouts }) {
   const span = Math.max(days || 1, 1);
   /* mini-pista: oval visto de cima; t=0 é "hoje" (esquerda), t=1 é a prova
      (direita), a travelling pelo arco superior */
-  const CX = 150, CY = 29, RX = 136, RY = 15;
+  const CX = 150, CY = 22, RX = 142, RY = 11;
   const pt = (t) => {
     const ang = Math.PI * (1 - Math.min(1, Math.max(0, t)));
     return [CX + RX * Math.cos(ang), CY - RY * Math.sin(ang)];
   };
   return (
-    <div className="mt-2">
-      <svg viewBox="0 0 300 58" className="w-full" role="img" aria-label={`Faltam ${span} dias para a prova, ${workouts.length} treinos planeados`}>
+    <div className="mt-1.5">
+      <svg viewBox="0 0 300 44" className="w-full" role="img" aria-label={`Faltam ${span} dias para a prova, ${workouts.length} treinos planeados`}>
         {/* pista */}
         <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke={C.track} strokeWidth="7" />
         <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke={C.trackLineSoft} strokeWidth="1" strokeDasharray="5 6" />
@@ -415,8 +410,8 @@ function RaceTimeline({ days, workouts }) {
           const [x, y] = pt(1);
           return (
             <g>
-              <line x1={x} y1={y} x2={x} y2={y - 10} stroke={C.muted} strokeWidth="1.5" />
-              <path d={`M ${x} ${y - 10} l 10 3 l -10 3 z`} fill={C.pink}>
+              <line x1={x} y1={y} x2={x} y2={y - 8} stroke={C.muted} strokeWidth="1.5" />
+              <path d={`M ${x} ${y - 8} l 9 2.5 l -9 2.5 z`} fill={C.pink}>
                 <title>dia da prova</title>
               </path>
             </g>
@@ -529,7 +524,7 @@ export function WeeklyLoadCard({ refreshKey }) {
       </p>
 
       <div className="mt-3">
-        <ResponsiveContainer width="100%" height={110}>
+        <ResponsiveContainer width="100%" height={100}>
           <BarChart data={rows} barSize={20}>
             <CartesianGrid stroke={C.gridLine} vertical={false} />
             {/* eixo numérico com domínio centrado nos pontos: as barras
