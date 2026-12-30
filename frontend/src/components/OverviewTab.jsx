@@ -565,8 +565,9 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
 
           </div>
 
-          {/* ---- faixa de métricas: numeral grande + sparkline em gradiente ---- */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          {/* ---- faixa de métricas + hidratação + check-in: 8 cartões, 4 por linha,
+                mesma altura (a grelha estica todos) e acima do calendário ---- */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {kpis.map((k, i) => (
               <Tile
                 key={k.label}
@@ -581,16 +582,12 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 style={{ animationDelay: `${i * 40}ms` }}
               />
             ))}
+            {!hiddenCards.includes("hyd") && <HydrationCard refreshKey={refreshKey} />}
+            {!hiddenCards.includes("checkin") && <CheckinCard refreshKey={refreshKey} />}
           </div>
 
           {/* ---- plano: calendário de sessões (herói do ecrã) ---- */}
           <PlanCalendar refreshKey={refreshKey} onOpenTraining={onOpenTraining} />
-
-          {/* ---- hidratação + check-in: em cima, fáceis de usar ---- */}
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {!hiddenCards.includes("hyd") && <HydrationCard refreshKey={refreshKey} />}
-            {!hiddenCards.includes("checkin") && <CheckinCard refreshKey={refreshKey} />}
-          </div>
 
           {/* ---- personalizar dashboard ---- */}
           <div className="flex justify-end">
@@ -641,7 +638,6 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             {!hiddenCards.includes("load") && <WeeklyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("corr") && <CorrelationsCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("body") && <BodyLoadCard refreshKey={refreshKey} />}
-            {!hiddenCards.includes("rem") && <RemindersCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("forma") && (
               <FormaNumbersCard
                 todayLoad={todayLoad}
@@ -651,6 +647,7 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
                 saveGoal={saveGoal}
               />
             )}
+            {!hiddenCards.includes("rem") && <RemindersCard refreshKey={refreshKey} />}
           </div>
 
           {/* ---- forma (14d, áreas em gradiente) + coluna forma/hidratação ---- */}
@@ -1026,7 +1023,7 @@ const fmtRaceAxis = (s) => {
 function FormaNumbersCard({ todayLoad, goal, goalInput, setGoalInput, saveGoal }) {
   return (
     <Card className="p-4">
-      <Micro>forma</Micro>
+      <SectionHead title="Forma" />
       <div className="mt-2 grid grid-cols-3 gap-2">
         {[
           { k: "CTL", v: todayLoad?.ctl, c: C.green, t: "42d" },

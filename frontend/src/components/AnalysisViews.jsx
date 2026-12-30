@@ -1357,10 +1357,12 @@ export function CorrelationsCard({ refreshKey }) {
 export function InsightCard({ refreshKey }) {
   const [ins, setIns] = useState(null); // null = a carregar
   const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setIns(null);
+    setErro(false);
     api.getInsight(dateKey(new Date())).then((r) => {
       if (alive) setIns(r || false); // false = não existe
     });
@@ -1371,16 +1373,25 @@ export function InsightCard({ refreshKey }) {
 
   const gerar = async () => {
     setBusy(true);
+    setErro(false);
     const r = await api.generateInsight();
     setBusy(false);
     if (r?.text) setIns(r);
+    else setErro(true); // edge function daily-insight em falta/com erro
   };
 
   if (ins === null) return <div className="h-10 animate-pulse rounded-xl" style={{ background: C.glassStrong }} />;
   if (!ins) {
     return (
       <Card className="flex items-center justify-between gap-3 p-3">
-        <Micro>Sem insight para hoje — gera um resumo do dia com o treinador.</Micro>
+        <div className="min-w-0">
+          <Micro>Sem insight para hoje — gera um resumo do dia com o treinador.</Micro>
+          {erro && (
+            <p className="mt-1 text-[11px]" style={{ color: C.orange }}>
+              Não consegui gerar agora — a função daily-insight pode não estar ativa. Tenta de novo dentro de minutos.
+            </p>
+          )}
+        </div>
         <button
           onClick={gerar}
           disabled={busy}
