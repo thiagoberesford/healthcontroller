@@ -566,8 +566,8 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
           </div>
 
           {/* ---- faixa de métricas + hidratação + check-in: 8 cartões, 4 por linha,
-                mesma altura (a grelha estica todos) e acima do calendário ---- */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                todos com a mesma altura (auto-rows) e acima do calendário ---- */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:auto-rows-[minmax(88px,auto)]">
             {kpis.map((k, i) => (
               <Tile
                 key={k.label}
@@ -632,8 +632,9 @@ export default function OverviewTab({ meals, refreshKey, onOpenTraining }) {
             </div>
           </div>
 
-          {/* ---- prova-alvo + carga semanal + correlações + corpo + lembretes + forma ---- */}
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {/* ---- prova-alvo + carga semanal + correlações + corpo + forma + lembretes:
+                linhas com altura igual (auto-rows minmax) para os 6 cartões terem o mesmo tamanho ---- */}
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[minmax(250px,auto)]">
             {!hiddenCards.includes("race") && <RaceCountdownCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("load") && <WeeklyLoadCard refreshKey={refreshKey} />}
             {!hiddenCards.includes("corr") && <CorrelationsCard refreshKey={refreshKey} />}
@@ -847,43 +848,45 @@ function HydrationCard({ refreshKey, bare = false }) {
 
   const Wrap = bare ? "div" : Card;
   return (
-    <Wrap className={bare ? "well h-full p-3" : "p-4"}>
+    <Wrap className={bare ? "well h-full p-2.5" : "p-2.5"}>
       <SectionHead title="Hidratação" aside={<Micro>{dayMonth(today)}</Micro>} />
-      <div className="flex items-baseline gap-1.5">
-        <span className="numeral" style={{ fontSize: 26 }}>
-          {(ml ?? 0).toLocaleString("pt-PT")}
-        </span>
-        <span className="text-[11px]" style={{ color: C.muted }}>
-          / {WATER_GOAL.toLocaleString("pt-PT")} ml
-        </span>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-1">
+          <span className="numeral" style={{ fontSize: 22 }}>
+            {(ml ?? 0).toLocaleString("pt-PT")}
+          </span>
+          <span className="text-[11px]" style={{ color: C.muted }}>
+            / {WATER_GOAL.toLocaleString("pt-PT")} ml
+          </span>
+        </div>
+        <div className="flex shrink-0 gap-1">
+          {[250, 500].map((v) => (
+            <button
+              key={v}
+              onClick={() => add(v)}
+              className="rounded px-2 py-1 text-[11px] font-semibold transition-colors"
+              style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
+            >
+              +{v} ml
+            </button>
+          ))}
+          <button
+            onClick={() => ml > 0 && add(-ml)}
+            className="rounded px-2 py-1 text-[11px] font-semibold"
+            style={{ color: C.muted, border: `1px solid ${C.hair}` }}
+            title="Zerar o registo de hoje"
+          >
+            zerar
+          </button>
+        </div>
       </div>
-      <div className="mt-2">
+      <div className="mt-1.5">
         <ProgressTrack
           pct={pct}
           color={goalDone ? C.green : C.blue}
-          height={5}
+          height={4}
           label="Hidratação de hoje"
         />
-      </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {[250, 500].map((v) => (
-          <button
-            key={v}
-            onClick={() => add(v)}
-            className="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors"
-            style={{ background: C.glassStrong, color: C.text, border: `1px solid ${C.hair}` }}
-          >
-            +{v} ml
-          </button>
-        ))}
-        <button
-          onClick={() => ml > 0 && add(-ml)}
-          className="rounded-md px-2.5 py-1 text-[11px] font-semibold"
-          style={{ color: C.muted, border: `1px solid ${C.hair}` }}
-          title="Zerar o registo de hoje"
-        >
-          reiniciar
-        </button>
       </div>
     </Wrap>
   );
@@ -928,20 +931,32 @@ function CheckinCard({ refreshKey, bare = false }) {
 
   const Wrap = bare ? "div" : Card;
   return (
-    <Wrap className={bare ? "well h-full p-3" : "p-4"}>
+    <Wrap className={bare ? "well h-full p-2.5" : "p-2.5"}>
       <SectionHead
         title="Check-in diário"
         aside={
-          <Micro>
-            {dayMonth(today)}
-            {msg ? ` · ${msg}` : ""}
-          </Micro>
+          <span className="flex items-center gap-1.5">
+            <span className="flex gap-0.5" title="histórico dos últimos 7 dias">
+              {weekDays.map((d) => {
+                const r = byDate.get(d);
+                return (
+                  <span
+                    key={d}
+                    title={`${dayMonth(d)}: ${r ? MOOD_LABELS[r.mood] : "sem registo"}`}
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ background: r ? MOOD_COLORS[r.mood] : C.track }}
+                  />
+                );
+              })}
+            </span>
+            <Micro>
+              {dayMonth(today)}
+              {msg ? ` · ${msg}` : ""}
+            </Micro>
+          </span>
         }
       />
-      <p className="-mt-1.5 mb-2 text-[11px]" style={{ color: C.muted }}>
-        disposição de hoje, de 1 (péssima) a 5 (ótima) — histórico dos últimos 7 dias abaixo
-      </p>
-      <div className="mt-2 flex gap-1.5" role="group" aria-label="Disposição de hoje (1 a 5)">
+      <div className="mt-1.5 flex items-center gap-1" role="group" aria-label="Disposição de hoje (1 a 5)">
         {[1, 2, 3, 4, 5].map((m) => {
           const on = todayRow?.mood === m;
           return (
@@ -950,7 +965,7 @@ function CheckinCard({ refreshKey, bare = false }) {
               onClick={() => save(m, note)}
               title={MOOD_LABELS[m]}
               aria-pressed={on}
-              className="flex h-11 flex-1 items-center justify-center rounded-md text-[13px] font-semibold transition-transform"
+              className="flex h-8 flex-1 items-center justify-center rounded-md text-xs font-semibold transition-transform"
               style={{
                 background: on ? MOOD_COLORS[m] : C.glassStrong,
                 color: on ? C.accentInk : C.muted,
@@ -962,37 +977,19 @@ function CheckinCard({ refreshKey, bare = false }) {
             </button>
           );
         })}
-      </div>
-      <input
-        type="text"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        onBlur={() => todayRow && note !== (todayRow.note || "") && save(todayRow.mood, note)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && todayRow) save(todayRow.mood, note);
-        }}
-        placeholder="nota do dia (opcional)"
-        className="mt-2.5 w-full rounded-md px-2 py-1.5 text-xs outline-none"
-        style={{ background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text }}
-      />
-      <div className="mt-3 flex items-center gap-1.5">
-        <Micro>7 dias</Micro>
-        <div className="flex flex-1 items-center justify-end gap-1">
-          {weekDays.map((d) => {
-            const r = byDate.get(d);
-            return (
-              <span
-                key={d}
-                title={`${dayMonth(d)}: ${r ? MOOD_LABELS[r.mood] : "sem registo"}`}
-                className="h-2 w-2 rounded-full"
-                style={{
-                  background: r ? MOOD_COLORS[r.mood] : C.track,
-                  opacity: r ? 0.9 : 1,
-                }}
-              />
-            );
-          })}
-        </div>
+        <input
+          type="text"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onBlur={() => todayRow && note !== (todayRow.note || "") && save(todayRow.mood, note)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && todayRow) save(todayRow.mood, note);
+          }}
+          placeholder="nota"
+          aria-label="Nota do dia (opcional)"
+          className="h-8 w-24 shrink-0 rounded-md px-1.5 text-[11px] outline-none"
+          style={{ background: C.glassStrong, border: `1px solid ${C.hair}`, color: C.text }}
+        />
       </div>
     </Wrap>
   );

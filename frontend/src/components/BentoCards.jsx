@@ -246,7 +246,7 @@ export function RaceCountdownCard({ refreshKey }) {
             <span
               className="numeral"
               style={{
-                fontSize: 30,
+                fontSize: 26,
                 lineHeight: 1,
                 color: days != null && days <= 14 ? C.orange : C.pink,
               }}
@@ -266,15 +266,15 @@ export function RaceCountdownCard({ refreshKey }) {
           {/* timeline horizontal: dias até à prova, um ponto por treino planeado */}
           <RaceTimeline days={days} workouts={untilRace} />
 
-          <div className="mt-4 grid grid-cols-4 gap-2">
+          <div className="mt-2.5 grid grid-cols-4 gap-2">
             {RACE_DISTANCES.map((r) => {
               const v = load?.[r.key];
               const isTarget = nearest && r.key === nearest.key;
               return (
                 <div key={r.key}>
-                  <p className="text-xs" style={{ color: C.muted }}>{r.label}</p>
+                  <p className="text-[11px]" style={{ color: C.muted }}>{r.label}</p>
                   <p
-                    className={isTarget ? "text-base font-semibold" : "text-base"}
+                    className={isTarget ? "text-sm font-semibold" : "text-sm"}
                     style={{
                       color: isTarget ? C.accent : C.text,
                       fontVariantNumeric: "tabular-nums",
@@ -286,12 +286,12 @@ export function RaceCountdownCard({ refreshKey }) {
               );
             })}
           </div>
-          <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
+          <p className="mt-1.5 text-[11px]" style={{ color: C.muted }}>
             Riegel a partir dos PRs, ajustado pelo VO₂máx atual
           </p>
 
           {proj && (
-            <p className="mt-2 text-[11px]" style={{ color: C.muted }}>
+            <p className="mt-1.5 text-[11px]" style={{ color: C.muted }}>
               forma prevista no dia da prova:{" "}
               <b style={{ color: C.text }}>CTL {proj.ctl}</b> ·{" "}
               <b style={{ color: proj.tsb >= 0 ? C.green : C.orange }}>TSB {proj.tsb > 0 ? `+${proj.tsb}` : proj.tsb}</b>{" "}
@@ -378,14 +378,14 @@ function RaceTimeline({ days, workouts }) {
   const span = Math.max(days || 1, 1);
   /* mini-pista: oval visto de cima; t=0 é "hoje" (esquerda), t=1 é a prova
      (direita), a travelling pelo arco superior */
-  const CX = 150, CY = 38, RX = 138, RY = 24;
+  const CX = 150, CY = 29, RX = 136, RY = 15;
   const pt = (t) => {
     const ang = Math.PI * (1 - Math.min(1, Math.max(0, t)));
     return [CX + RX * Math.cos(ang), CY - RY * Math.sin(ang)];
   };
   return (
-    <div className="mt-4">
-      <svg viewBox="0 0 300 76" className="w-full" role="img" aria-label={`Faltam ${span} dias para a prova, ${workouts.length} treinos planeados`}>
+    <div className="mt-2">
+      <svg viewBox="0 0 300 58" className="w-full" role="img" aria-label={`Faltam ${span} dias para a prova, ${workouts.length} treinos planeados`}>
         {/* pista */}
         <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke={C.track} strokeWidth="7" />
         <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke={C.trackLineSoft} strokeWidth="1" strokeDasharray="5 6" />
@@ -415,8 +415,8 @@ function RaceTimeline({ days, workouts }) {
           const [x, y] = pt(1);
           return (
             <g>
-              <line x1={x} y1={y} x2={x} y2={y - 14} stroke={C.muted} strokeWidth="1.5" />
-              <path d={`M ${x} ${y - 14} l 12 4 l -12 4 z`} fill={C.pink}>
+              <line x1={x} y1={y} x2={x} y2={y - 10} stroke={C.muted} strokeWidth="1.5" />
+              <path d={`M ${x} ${y - 10} l 10 3 l -10 3 z`} fill={C.pink}>
                 <title>dia da prova</title>
               </path>
             </g>
@@ -458,7 +458,7 @@ export function WeeklyLoadCard({ refreshKey }) {
   const { rows, types, total } = useMemo(() => {
     const end = dateKey(new Date());
     const days = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6));
-    const byDay = new Map(days.map((d) => [d, { date: d, label: dayMonth(d) }]));
+    const byDay = new Map(days.map((d, i) => [d, { idx: i, date: d, label: dayMonth(d) }]));
     const seen = new Set();
     for (const a of acts || []) {
       const d = String(a.start).slice(0, 10);
@@ -529,11 +529,20 @@ export function WeeklyLoadCard({ refreshKey }) {
       </p>
 
       <div className="mt-3">
-        <ResponsiveContainer width="100%" height={150}>
-          <BarChart data={rows} barCategoryGap="28%">
+        <ResponsiveContainer width="100%" height={110}>
+          <BarChart data={rows} barSize={20}>
             <CartesianGrid stroke={C.gridLine} vertical={false} />
-            <XAxis dataKey="label" {...axisProps} />
-            <YAxis {...axisProps} width={28} />
+            {/* eixo numérico com domínio centrado nos pontos: as barras
+                (-) e (+6) ficam encostadas às bordas, sem meias bandas vazias */}
+            <XAxis
+              {...axisProps}
+              type="number"
+              dataKey="idx"
+              domain={[-0.6, 6.6]}
+              ticks={[0, 1, 2, 3, 4, 5, 6]}
+              tickFormatter={(i) => rows[Math.round(i)]?.label || ""}
+            />
+            <YAxis {...axisProps} width={24} />
             <Tooltip
               contentStyle={tooltipStyle}
               formatter={(v, name) => [`${Math.round(v)} TSS`, TYPE_LABEL[name] || name]}
@@ -548,6 +557,7 @@ export function WeeklyLoadCard({ refreshKey }) {
                 fill={TYPE_COLOR[t] || C.muted}
                 radius={[3, 3, 0, 0]}
                 name={t}
+                isAnimationActive={false}
               />
             ))}
           </BarChart>

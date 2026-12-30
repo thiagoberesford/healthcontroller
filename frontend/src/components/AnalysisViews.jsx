@@ -1323,27 +1323,24 @@ export function CorrelationsCard({ refreshKey }) {
           Sem correlações fortes nos últimos 90 dias (precisa de ≥14 dias com ambos os dados).
         </p>
       ) : (
-        <div className="mt-2 space-y-2">
+        <div className="mt-1.5 space-y-1.5">
           {rows.map((c) => (
-            <div key={`${c.a}-${c.b}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs" style={{ color: C.text }}>
-                  {CORR_METRICS[c.a].label} × {CORR_METRICS[c.b].label}
+            <div key={`${c.a}-${c.b}`} className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs" style={{ color: C.text }}>
+                {CORR_METRICS[c.a].label} × {CORR_METRICS[c.b].label}
+                <span className="ml-1.5 text-[11px]" style={{ color: C.muted }}>
+                  {c.r > 0 ? "mais alto" : "mais baixo"} · n={c.n}
                 </span>
-                <span
-                  className="rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums"
-                  style={{
-                    color: rColor(c.r),
-                    background: "color-mix(in srgb, currentColor 12%, transparent)",
-                  }}
-                >
-                  r = {c.r > 0 ? "+" : ""}{c.r.toFixed(2)}
-                </span>
-              </div>
-              <p className="text-[11px]" style={{ color: C.muted }}>
-                mais {CORR_METRICS[c.a].label.toLowerCase()} ↔ {CORR_METRICS[c.b].label.toLowerCase()}{" "}
-                {c.r > 0 ? "mais alto" : "mais baixo"} · n={c.n}
-              </p>
+              </span>
+              <span
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums"
+                style={{
+                  color: rColor(c.r),
+                  background: "color-mix(in srgb, currentColor 12%, transparent)",
+                }}
+              >
+                r = {c.r > 0 ? "+" : ""}{c.r.toFixed(2)}
+              </span>
             </div>
           ))}
         </div>
