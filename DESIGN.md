@@ -1449,3 +1449,20 @@ Build passa; screenshot headless verificado; push para main.
   o utilizador não conseguia era clicar no toggle.
 
 Build passa; screenshot headless do menu aberto verificado; push para main.
+
+## 60. grelha única de 8 cards + ordem forma/lembretes + feedback do insight (2026-12-30)
+
+- **8 cards a 4 por linha**: hidratação e check-in fundiram-se na grelha dos KPI
+  (`grid-cols-2 sm:grid-cols-4`), acima do PlanCalendar. Como são filhos diretos
+  da mesma grelha, ficam com a mesma altura por linha (stretch automático).
+- **Ordem da grelha principal**: prova, carga semanal, correlações, carga
+  corporal, forma, lembretes (lembretes passou para o fim, onde estava a forma).
+- **Título da forma**: `Micro` → `SectionHead title="Forma"`, igual aos restantes.
+- **Gerar insight**: o botão chamava `POST /functions/v1/daily-insight`, que
+  devolve 404 — a edge function nunca foi deployada (parse-meal e coach-chat
+  estão no ar, 401 sem auth). Sem token Supabase não dá para deployar daqui;
+  deploy manual: dashboard Supabase → Edge Functions → daily-insight (colar
+  `supabase/functions/daily-insight/index.ts`) + secret `MISTRAL_API_KEY`.
+ Entretanto o cartão mostra aviso quando a geração falha, em vez de silêncio.
+
+Build passa; screenshot headless verificado; push para main.
