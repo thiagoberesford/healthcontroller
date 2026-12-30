@@ -1498,3 +1498,18 @@ Build passa; screenshots headless verificados (grelha 8 cards uniforme, grelha d
 - Gráfico da carga 7d: altura 110 → 100.
 
 Build passa; screenshot headless verificado (linhas iguais); push para main.
+
+## 63. daily-insight no ar (2026-12-30)
+
+- **Causa do 404**: a função criada no dashboard tinha nome `daily-insight` mas
+  slug `bright-action` — o endpoint usa o slug. Apagada e redeployada via CLI
+  (`supabase functions deploy daily-insight`) a partir de
+  `supabase/functions/daily-insight/index.ts` → slug `daily-insight`, ACTIVE,
+  responde 401 com JWT inválido (como parse-meal/coach-chat).
+- **Bugs de query corrigidos**: `race_targets` tem `race_date` (não `date`) e
+  `planned_done` é chaveado por `id` do workout (sem coluna `date`) — o cálculo
+  de `feito` no plano de hoje passou a comparar ids.
+- Secret `MISTRAL_API_KEY` já existia. RLS permite SELECT nas tabelas lidas e
+  ALL em `insights` para authenticated.
+
+Verificado: POST /functions/v1/daily-insight → 401 (existe); bright-action → 404.
