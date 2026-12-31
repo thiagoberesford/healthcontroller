@@ -1,17 +1,45 @@
 import React, { useState } from "react";
-import { addDaysIso, isoWeekOf, makeId, todayIso } from "../../lib/leituras.js";
+import { diasCorridos2027, makeId, pace, todayIso } from "../../lib/leituras.js";
 import { LCard, LChip, LModal, LProgress, LSectionTitle, lx } from "./shared.jsx";
 
-const META_ANUAL = 52;
-const META_SEMANAL = 1;
-const META_TOTAL_ARTIGOS = 122; // ~1 a cada 3 dias
-const META_RITMO_30D = 10; // 30 dias / 3
+const META_ANUAL = 52; // livros em 2027
+const META_DIAS_POR_LIVRO = 7; // 1 livro por semana
+const META_DIAS_POR_ARTIGO = 3; // 1 artigo a cada 3 dias
 
-function mondayOfWeek() {
-  const t = todayIso();
-  const [y, m, d] = t.split("-").map(Number);
-  const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
-  return addDaysIso(t, -dow);
+/* sem dados suficientes ainda → neutro; dentro da meta → ok; perto → warn; fora → bad */
+function paceTone(p, meta, warn) {
+  if (p == null) return "neutral";
+  if (p <= meta) return "ok";
+  if (p <= warn) return "warn";
+  return "bad";
+}
+const PACE_LABEL = { ok: "na meta", warn: "perto", bad: "fora da meta", neutral: "sem dados" };
+
+/* cartão de ritmo: dias corridos de 2027 / nº lido, comparado com a meta em
+   dias por item (ex.: até 25/02 → 55 dias corridos; 6 livros → 55/6 ≈ 9,2
+   dias/livro vs meta de 7) */
+function PaceCard({ title, p, meta, warn, unit, hint }) {
+  const tone = paceTone(p, meta, warn);
+  /* barra: 100% = mesmo no limiar da meta; menos é melhor */
+  const pct = p == null ? 0 : Math.min(100, (meta / p) * 100);
+  return (
+    <LCard className="p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[13px] font-semibold text-slate-900">{title}</p>
+        <LChip tone={tone}>{PACE_LABEL[tone]}</LChip>
+      </div>
+      <div className="mt-2 flex items-baseline gap-1">
+        <span className="font-mono text-[22px] font-semibold leading-none text-slate-900">
+          {p == null ? "—" : p.toFixed(1)}
+        </span>
+        <span className="text-[11px] text-slate-500">{unit}</span>
+      </div>
+      <div className="mt-2">
+        <LProgress pct={pct} color={tone === "ok" ? "#059669" : tone === "warn" ? "#d97706" : tone === "bad" ? "#e11d48" : "#ea580c"} label={title} />
+      </div>
+      {hint && <p className="mt-1.5 text-[11px] text-slate-500">{hint}</p>}
+    </LCard>
+  );
 }
 
 function GoalCard({ title, current, target, hint, tone = "accent" }) {
@@ -75,37 +103,13 @@ function CustomGoalEditor({ goal, onSave, onClose }) {
 
 export default function GoalsView({ state, update }) {
   const [edit, setEdit] = useState(null); // null | {} (nova) | goal
-  const today = todayIso();
-  const weekStart = mondayOfWeek();
-  const week = isoWeekOf(today);
-  const d30 = addDaysIso(today, -30);
 
-  const auto = [
-    {
-      title: "Livros esta semana (ISO)",
-      current: state.books.filter((b) => b.status === "done" && b.finishedAt && b.finishedAt >= weekStart && b.finishedAt <= today).length,
-      target: META_SEMANAL,
-      hint: `semana ISO ${week} de 2027 · começou a ${weekStart}`,
-    },
-    {
-      title: "Total de livros no ano",
-      current: state.books.filter((b) => b.status === "done" && (b.finishedAt || "").startsWith("2027")).length,
-      target: META_ANUAL,
-      hint: "livros terminados em 2027",
-    },
-    {
-      title: "Artigos lidos no total",
-      current: state.articles.filter((a) => a.status === "done").length,
-      target: META_TOTAL_ARTIGOS,
-      hint: "todos os artigos alguma vez marcados como lidos",
-    },
-    {
-      title: "Ritmo: 1 artigo a cada 3 dias",
-      current: state.articles.filter((a) => a.status === "done" && a.finishedAt && a.finishedAt >= d30 && a.finishedAt <= today).length,
-      target: META_RITMO_30D,
-      hint: `artigos lidos nos últimos 30 dias (desde ${d30})`,
-    },
-  ];
+  const doneLivros2027 = state.books.filter((b) => b.status === "done" && (b.finishedAt || "").startsWith("2027")).length;
+  const doneArtigos2027 = state.articles.filter((a) => a.status === "done" && (a.finishedAt || "").startsWith("2027")).length;
+  /* ritmo real: dias corridos de 2027 / nº lido (25/02/2027 → 55 dias) */
+  const dias = diasCorridos2027();
+  const paceLivros = pace(dias, doneLivros2027);
+  const paceArtigos = pace(dias, doneArtigos2027);
 
   const custom = state.goals.filter((g) => g.kind === "custom");
 
@@ -118,11 +122,39 @@ export default function GoalsView({ state, update }) {
   return (
     <div className="space-y-5">
       <div>
-        <LSectionTitle>Automáticas (calculadas a partir das leituras)</LSectionTitle>
+        <LSectionTitle aside={<LChip tone="neutral">{dias} dias corridos em 2027</LChip>}>
+          Automáticas (calculadas a partir das leituras)
+        </LSectionTitle>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {auto.map((g) => (
-            <GoalCard key={g.title} {...g} />
-          ))}
+          <GoalCard
+            title="Livros lidos em 2027"
+            current={doneLivros2027}
+            target={META_ANUAL}
+            hint="meta anual: 1 livro por semana (52)"
+          />
+          <PaceCard
+            title="Ritmo de livros"
+            p={paceLivros}
+            meta={META_DIAS_POR_LIVRO}
+            warn={10}
+            unit={`dias/livro · meta ${META_DIAS_POR_LIVRO}`}
+            hint={`${dias} dias corridos / ${doneLivros2027} livro(s) lido(s)`}
+          />
+          <PaceCard
+            title="Ritmo de artigos"
+            p={paceArtigos}
+            meta={META_DIAS_POR_ARTIGO}
+            warn={5}
+            unit={`dias/artigo · meta ${META_DIAS_POR_ARTIGO}`}
+            hint={`${dias} dias corridos / ${doneArtigos2027} artigo(s) lido(s)`}
+          />
+          <GoalCard
+            title="Artigos lidos em 2027"
+            current={doneArtigos2027}
+            target={Math.max(1, Math.round(dias / META_DIAS_POR_ARTIGO))}
+            hint="referência: 1 artigo a cada 3 dias desde 1 de jan"
+            tone="info"
+          />
         </div>
       </div>
 

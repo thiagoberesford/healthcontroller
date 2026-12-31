@@ -12,18 +12,20 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { daysUntil, isoWeekOf, todayIso, addDaysIso, MESES, fmtDatePt } from "../../lib/leituras.js";
+import { daysUntil, diasCorridos2027, pace, MESES, fmtDatePt } from "../../lib/leituras.js";
+import { C } from "../../theme.js";
 import { BAR_COLORS, CHART, LCard, LChip, LEmpty, LProgress, LSectionTitle, PIE_COLORS, lx } from "./shared.jsx";
 
 const META_ANUAL_LIVROS = 52; // 1 por semana
-const META_SEMANAL = 1;
-const META_RITMO_3D = 1; // 1 artigo a cada 3 dias
+const META_DIAS_POR_LIVRO = 7; // 1 livro por semana
+const META_DIAS_POR_ARTIGO = 3; // 1 artigo a cada 3 dias
 
-function mondayOfWeek() {
-  const t = todayIso();
-  const [y, m, d] = t.split("-").map(Number);
-  const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // segunda=0
-  return addDaysIso(t, -dow);
+/* sem dados suficientes ainda → neutro; dentro da meta → ok; perto → warn; fora → bad */
+function paceTone(p, meta, warn) {
+  if (p == null) return "neutral";
+  if (p <= meta) return "ok";
+  if (p <= warn) return "warn";
+  return "bad";
 }
 
 export function daysChip(days) {
@@ -35,19 +37,17 @@ export function daysChip(days) {
 
 export default function Overview({ state, onMarkArticleRead }) {
   const { books, articles } = state;
-  const today = todayIso();
-  const weekStart = mondayOfWeek();
-  const week = isoWeekOf(today);
 
   const done2027 = books.filter((b) => b.status === "done" && (b.finishedAt || "").startsWith("2027"));
-  const doneWeek = books.filter((b) => b.status === "done" && b.finishedAt && b.finishedAt >= weekStart && b.finishedAt <= today);
-  const done3d = articles.filter((a) => {
-    if (a.status !== "done" || !a.finishedAt) return false;
-    return daysUntil(a.finishedAt) >= -3 && a.finishedAt <= today;
-  });
+  const arts2027 = articles.filter((a) => a.status === "done" && (a.finishedAt || "").startsWith("2027"));
   const pendentes = articles.filter((a) => a.status !== "done");
   const prazos14 = pendentes.filter((a) => daysUntil(a.deadline) <= 14);
   const atrasados = pendentes.filter((a) => daysUntil(a.deadline) < 0);
+
+  // ritmo real: dias corridos de 2027 / nº lido, comparado com a meta (ex.: 25/02 → 55 dias)
+  const dias = diasCorridos2027();
+  const paceLivros = pace(dias, done2027.length);
+  const paceArtigos = pace(dias, arts2027.length);
 
   // gráfico mensal 2027: livros planejados vs prazos de artigos
   const monthly = MESES.map((nome, i) => ({
@@ -73,8 +73,20 @@ export default function Overview({ state, onMarkArticleRead }) {
 
   const kpis = [
     { label: "Livros lidos em 2027", value: done2027.length, unit: `/ ${META_ANUAL_LIVROS}`, hint: "meta anual (1 por semana)" },
-    { label: `Livros na semana ISO ${week}`, value: doneWeek.length, unit: `/ ${META_SEMANAL}`, hint: `semana de ${fmtDatePt(weekStart)}` },
-    { label: "Artigos nos últimos 3 dias", value: done3d.length, unit: `/ ${META_RITMO_3D}`, hint: "ritmo: 1 artigo a cada 3 dias" },
+    {
+      label: "Ritmo de livros em 2027",
+      value: paceLivros == null ? "—" : paceLivros.toFixed(1),
+      unit: "dias/livro",
+      hint: `meta ${META_DIAS_POR_LIVRO} (1/semana) · ${dias} dias corridos · ${done2027.length} lidos`,
+      tone: paceTone(paceLivros, META_DIAS_POR_LIVRO, 10),
+    },
+    {
+      label: "Ritmo de artigos em 2027",
+      value: paceArtigos == null ? "—" : paceArtigos.toFixed(1),
+      unit: "dias/artigo",
+      hint: `meta ${META_DIAS_POR_ARTIGO} (1 a cada 3 dias) · ${dias} dias corridos · ${arts2027.length} lidos`,
+      tone: paceTone(paceArtigos, META_DIAS_POR_ARTIGO, 5),
+    },
     { label: "Prazos em 14 dias", value: prazos14.length, unit: "prazos", hint: `${atrasados.length} atrasado${atrasados.length === 1 ? "" : "s"}` },
   ];
 
@@ -84,12 +96,15 @@ export default function Overview({ state, onMarkArticleRead }) {
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {kpis.map((k) => (
           <LCard key={k.label} className="p-3.5">
-            <p className="truncate text-[11px] font-medium text-slate-500">{k.label}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="truncate text-[11px] font-medium text-slate-500">{k.label}</p>
+              {k.tone && k.tone !== "neutral" && <LChip tone={k.tone}>{k.tone === "ok" ? "na meta" : k.tone === "warn" ? "perto" : "fora"}</LChip>}
+            </div>
             <div className="mt-1 flex items-baseline gap-1">
               <span className="font-mono text-[26px] font-semibold leading-none text-slate-900">{k.value}</span>
               <span className="text-[11px] text-slate-500">{k.unit}</span>
             </div>
-            <p className="mt-1 truncate text-[11px] text-slate-500">{k.hint}</p>
+            <p className="mt-1 truncate text-[11px] text-slate-500" title={k.hint}>{k.hint}</p>
           </LCard>
         ))}
       </div>
@@ -104,8 +119,8 @@ export default function Overview({ state, onMarkArticleRead }) {
                 <CartesianGrid stroke={CHART.grid} vertical={false} />
                 <XAxis dataKey="mes" tick={CHART.tick} axisLine={{ stroke: CHART.grid }} tickLine={false} interval={0} />
                 <YAxis tick={CHART.tick} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip {...CHART.tooltip} cursor={{ fill: "#f1f5f9" }} />
-                <Legend wrapperStyle={{ color: "#334155", fontSize: 12 }} />
+                <Tooltip {...CHART.tooltip} cursor={{ fill: C.glassStrong }} />
+                <Legend wrapperStyle={{ color: C.muted, fontSize: 12 }} />
                 <Bar dataKey="livros" name="Livros planejados" fill={BAR_COLORS.livros} radius={[4, 4, 0, 0]} maxBarSize={22} />
                 <Bar dataKey="prazos" name="Prazos de artigos" fill={BAR_COLORS.prazos} radius={[4, 4, 0, 0]} maxBarSize={22} />
               </BarChart>
