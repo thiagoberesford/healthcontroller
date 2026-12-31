@@ -47,6 +47,23 @@ def _client() -> httpx.AsyncClient:
     )
 
 
+async def _request(client: httpx.AsyncClient, method: str, path: str, context: str, **kw) -> httpx.Response:
+    """Pedido com tratamento de erros de transporte (rede/timeout → 502 claro)."""
+    try:
+        return await client.request(method, path, **kw)
+    except httpx.TransportError as e:
+        log.warning("zotero: erro de transporte em %s %s: %s", method, path, type(e).__name__)
+        raise HTTPException(502, f"Falha de rede a contactar o Zotero ({type(e).__name__}) — tenta de novo.")
+
+
+def _json(resp: httpx.Response, context: str):
+    try:
+        return resp.json()
+    except Exception:
+        log.warning("zotero: resposta não-JSON em %s", context)
+        raise HTTPException(502, f"Resposta inesperada do Zotero em {context}.")
+
+
 def _check(resp: httpx.Response, context: str) -> None:
     """Mapeia erros do Zotero para HTTPException sem nunca logar a key."""
     if resp.status_code < 400:
@@ -107,7 +124,7 @@ def _map_item(item: dict) -> dict:
 async def test_connection() -> dict:
     """GET /items?limit=1 — basta para validar key + acesso à biblioteca."""
     async with _client() as client:
-        r = await client.get("/items", params={"limit": 1})
+        r = await _request(client, "GET", "/items", "test", params={"limit": 1})
         _check(r, "test")
         return {
             "ok": True,
@@ -124,9 +141,9 @@ async def list_items() -> list[dict]:
     async with _client() as client:
         start = 0
         while start < MAX_ITEMS:
-            r = await client.get(path, params={"start": start, "limit": PAGE_SIZE})
+            r = await _request(client, "GET", path, "items", params={"start": start, "limit": PAGE_SIZE})
             _check(r, "items")
-            page = r.json()
+            page = _json(r, "items")
             if not isinstance(page, list):
                 break
             for it in page:
@@ -145,9 +162,9 @@ async def set_read(key: str, read: bool) -> dict:
     403 = key sem escrita, 412 = versão desatualizada, 429 = rate limit.
     """
     async with _client() as client:
-        r = await client.get(f"/items/{key}")
+        r = await _request(client, "GET", f"/items/{key}", f"items/{key}")
         _check(r, f"items/{key}")
-        item = r.json()
+        item = _json(r, f"items/{key}")
         data = item.get("data") or {}
         tags = [
             t.get("tag")
@@ -159,6 +176,6 @@ async def set_read(key: str, read: bool) -> dict:
         if not read and READ_TAG in tags:
             tags = [t for t in tags if t != READ_TAG]
         payload = {"version": item.get("version", 0), "tags": [{"tag": t} for t in tags]}
-        p = await client.patch(f"/items/{key}", json=payload)
+        p = await _request(client, "PATCH", f"/items/{key}", f"items/{key} (patch)", json=payload)
         _check(p, f"items/{key} (patch)")
         return {"ok": True, "key": key, "read": read, "version": payload["version"]}

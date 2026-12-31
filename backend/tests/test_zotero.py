@@ -149,6 +149,16 @@ def test_read_429_rate_limit(client, auth):
 
 
 @respx.mock
+def test_items_erro_de_rede_devolve_502_com_mensagem(client, auth):
+    respx.get(f"{BASE}/items").mock(side_effect=httpx.ConnectError("ligação recusada"))
+    r = client.get("/api/zotero/items", headers=auth)
+    assert r.status_code == 502
+    assert "Falha de rede" in r.json()["detail"]
+    # a key não aparece na resposta de erro
+    assert KEY not in r.text
+
+
+@respx.mock
 def test_read_404_item_inexistente(client, auth):
     respx.get(f"{BASE}/items/ZZZ999").mock(return_value=httpx.Response(404))
     r = client.patch("/api/zotero/items/ZZZ999/read", headers=auth, json={"read": True})
