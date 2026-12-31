@@ -8,7 +8,8 @@
 
    Tipos:
    Book    {id, title, author, year|null, source kobo|papel|outro, status todo|reading|done,
-            pages, pagesRead, plannedMonth 1-12|null, rating 0-5, finishedAt|null, notes}
+            pages, pagesRead, plannedMonth 1-12|null, rating 0-5, finishedAt|null, notes,
+            cover|null (URL da capa resolvida via Open Library; null = gradiente)}
    Article {id, title, authors, source, link, deadline AAAA-MM-DD, priority alta|media|baixa,
             status todo|reading|done, finishedAt|null, notes, zotero? {lib, key, version, tags, pushed}}
    Goal    {id, kind books_week|books_year|articles|articles_pace|custom, title, target, current}
@@ -159,6 +160,7 @@ export function migrateLeituras(raw) {
     rating: 0,
     finishedAt: null,
     notes: "",
+    cover: null,
     ...b,
   }));
   s.articles = (s.articles || []).map((a) => ({

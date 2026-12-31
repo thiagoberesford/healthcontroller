@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { MESES, makeId, todayIso } from "../../lib/leituras.js";
-import { BookCover, LCard, LChip, LEmpty, LModal, LProgress, Stars, lx } from "./shared.jsx";
+import { BookCoverImg, LCard, LChip, LEmpty, LModal, LProgress, Stars, lx } from "./shared.jsx";
 
 const STATUS_META = {
   todo: { label: "na Fila", tone: "warn" },
@@ -161,7 +161,7 @@ function BookCard({ book, onAction, onEdit, onDelete }) {
   const pct = book.pages > 0 ? (book.pagesRead / book.pages) * 100 : 0;
   return (
     <LCard className="flex flex-col gap-2.5 p-3">
-      <BookCover title={book.title} author={book.author} className="h-28 w-full" />
+      <BookCoverImg title={book.title} author={book.author} className="h-28 w-full rounded-lg" />
       <div>
         <p className="break-words text-[13px] font-semibold leading-snug text-slate-900">
           {book.title}

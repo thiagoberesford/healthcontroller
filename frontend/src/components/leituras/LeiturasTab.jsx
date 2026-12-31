@@ -121,7 +121,7 @@ export default function LeiturasTab({ mode }) {
   }
 
   return (
-    <div className="leituras-scope space-y-5">
+    <div className="leituras-scope min-w-0 space-y-5">
       {/* navegação própria da secção + badge de modo */}
       <div className="flex flex-wrap items-center gap-2">
         <nav className="flex flex-wrap gap-1.5" aria-label="Subsecções de Leituras 2027">

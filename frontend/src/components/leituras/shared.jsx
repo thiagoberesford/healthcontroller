@@ -92,7 +92,7 @@ export function LModal({ onClose, title, children, maxW = "max-w-lg" }) {
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`mx-auto max-h-[calc(100dvh-2rem)] w-full ${maxW} overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl outline-none sm:p-6`}
+        className={`mx-auto max-h-[calc(100vh-2rem)] w-full ${maxW} overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl outline-none sm:p-6`}
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
@@ -127,6 +127,75 @@ export function Stars({ value = 0, onChange, size = 15 }) {
       ))}
     </span>
   );
+}
+
+/* ---- capas automáticas (Open Library) ----
+   Procura a capa por título+autor na API pública da Open Library e guarda o
+   resultado em localStorage (chave por título) para não repetir pedidos.
+   useBookCoverUrl devolve: undefined = a procurar, null = sem capa, string = URL. */
+const COVER_CACHE_KEY = "hc-book-covers-v1";
+function coverCacheGet(title) {
+  try {
+    const c = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || "{}");
+    return Object.prototype.hasOwnProperty.call(c, title) ? c[title] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function coverCacheSet(title, url) {
+  try {
+    const c = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || "{}");
+    c[title] = url;
+    localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(c));
+  } catch {}
+}
+
+export function useBookCoverUrl(title, author) {
+  const [url, setUrl] = React.useState(() => coverCacheGet(title));
+  React.useEffect(() => {
+    if (url !== undefined) return;
+    let alive = true;
+    const ctrl = new AbortController();
+    fetch(
+      `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author || "")}&limit=1&fields=cover_i`,
+      { signal: ctrl.signal },
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const ci = j?.docs?.[0]?.cover_i;
+        const u = ci ? `https://covers.openlibrary.org/b/id/${ci}-M.jpg` : null;
+        coverCacheSet(title, u);
+        if (alive) setUrl(u);
+      })
+      .catch(() => {
+        coverCacheSet(title, null);
+        if (alive) setUrl(null);
+      });
+    return () => {
+      alive = false;
+      ctrl.abort();
+    };
+  }, [title, author, url]);
+  return url;
+}
+
+/* capa real (Open Library) quando existe; senão, o gradiente determinístico */
+export function BookCoverImg({ title, author, className = "", style }) {
+  const url = useBookCoverUrl(title, author);
+  const [erro, setErro] = React.useState(false);
+  if (url && !erro) {
+    return (
+      <img
+        src={url}
+        alt={`Capa de ${title}`}
+        className={`object-cover ${className}`}
+        style={style}
+        loading="lazy"
+        onError={() => setErro(true)}
+      />
+    );
+  }
+  return <BookCover title={title} author={author} className={className} style={style} />;
 }
 
 /* capa em gradiente derivada do hash do título (determinística) */
