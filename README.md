@@ -157,6 +157,18 @@ no fundo e modais como bottom sheets), login obrigatório.
   preenchimento em gradiente, acentos vívidos como tokens; tema claro coerente —
   sistema em `DESIGN.md`
 
+### Leituras 2027
+- Separador próprio (**Leituras 2027**) dentro da mesma app: **visão geral** (4 KPIs,
+  barras mensais de 2027, pie do estado dos livros, "a ler agora", próximos prazos),
+  **livros** (grelha de BookCards com capas em gradiente, pesquisa/filtros, novo /
+  adicionar vários), **artigos** (lista por prazo + **sync Zotero** bidirecional via
+  backend — a key nunca está no frontend), **metas** (automáticas + manuais) e
+  **cronograma 2027** (12 meses + linha do tempo). Detalhes em `docs/leituras-2027.md`
+- Dados em `localStorage` (`leituras-2027-v1`, com seed e migração), sincronizados com
+  `GET/PUT /api/leituras` quando o backend local está ligado; Zotero em
+  `backend/.env` (`ZOTERO_API_KEY`, `ZOTERO_USER_ID`, …) — ver `docs/leituras-2027.md`
+- Secção com regra visual própria: fundos claros e texto escuro (também nos gráficos)
+
 ## Arquitetura
 
 ```
@@ -203,8 +215,11 @@ O Mac é o único componente com "servidor": os LaunchAgents mantêm as fontes l
 # frontend
 cd frontend && npm install && npm run dev   # proxy /api -> localhost:8000
 
-# backend (opcional)
+# backend (opcional) — precisa de backend/.env (ver backend/.env.example):
+# BACKEND_API_TOKEN, ALLOWED_ORIGINS e, para o sync Zotero, ZOTERO_API_KEY/ZOTERO_USER_ID
 cd backend && pip install -e ".[dev]" && uvicorn app.main:app --reload
+# testes do backend (incl. /api/leituras e /api/zotero, com respx):
+cd backend && .venv/bin/python -m pytest tests/ -q
 
 # scripts (precisam de backend/.env: credenciais Suunto/Treinus, SUPABASE_DB_URL)
 cd backend && .venv/bin/python scripts/suunto_sync.py
@@ -228,6 +243,11 @@ cd backend && .venv/bin/python scripts/suunto_sync.py
   `authenticated` — chaves públicas no bundle não dão acesso a dados
 - Signup público desativado; 2FA ativa no GitHub e no Supabase
 - Edge Functions com CORS restrito ao domínio do Pages
-- Credenciais (Suunto, Treinus, `SUPABASE_DB_URL`, `MISTRAL_API_KEY`, FatSecret) apenas
-  em `.env` local / secrets — nunca no repo
+- Credenciais (Suunto, Treinus, `SUPABASE_DB_URL`, `MISTRAL_API_KEY`, FatSecret,
+  `ZOTERO_API_KEY`) apenas em `.env` local / secrets — nunca no repo; a key do Zotero
+  nunca aparece nos logs do backend nem no bundle do frontend
 - `frontend/.env.production` contém só a publishable key do Supabase (pública por design)
+- CORS do backend vem de `ALLOWED_ORIGINS` no `backend/.env` (default: só localhost);
+  se o repositório for renomeado e o Pages mudar de URL, atualizar essa variável, o
+  `VITE_BASE_PATH` e o `VITE_APP_TITLE` no `frontend/.env.production` — ver
+  `docs/leituras-2027.md` § "Renomear o repositório"

@@ -10,7 +10,7 @@ import {
   persistLeituras,
 } from "../../lib/leituras.js";
 import { daysChip } from "./Overview.jsx";
-import { LCard, LChip, LEmpty, LModal, LSectionTitle, lx } from "./shared.jsx";
+import { LCard, LChip, LEmpty, LModal, lx } from "./shared.jsx";
 
 const PRIORITY_META = {
   alta: { label: "alta", tone: "bad" },

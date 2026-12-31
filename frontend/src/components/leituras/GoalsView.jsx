@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { addDaysIso, daysUntil, isoWeekOf, makeId, todayIso } from "../../lib/leituras.js";
+import { addDaysIso, isoWeekOf, makeId, todayIso } from "../../lib/leituras.js";
 import { LCard, LChip, LModal, LProgress, LSectionTitle, lx } from "./shared.jsx";
 
 const META_ANUAL = 52;

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { MESES, fmtDatePt, makeId, todayIso } from "../../lib/leituras.js";
-import { BookCover, LCard, LChip, LEmpty, LModal, LProgress, LSectionTitle, Stars, lx } from "./shared.jsx";
+import { MESES, makeId, todayIso } from "../../lib/leituras.js";
+import { BookCover, LCard, LChip, LEmpty, LModal, LProgress, Stars, lx } from "./shared.jsx";
 
 const STATUS_META = {
   todo: { label: "A ler", tone: "warn" },
