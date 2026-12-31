@@ -135,24 +135,34 @@ function ZoteroPanel({ state, update, flash }) {
   const testar = async () => {
     setBusy(true);
     setMsg(null);
-    const r = await zoteroTest();
-    setMsg({ ok: r.ok, text: r.msg });
-    setBusy(false);
+    try {
+      const r = await zoteroTest();
+      setMsg({ ok: r.ok, text: r.msg });
+    } catch (e) {
+      setMsg({ ok: false, text: `erro: ${e?.message || e}` });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const sync = async () => {
     setBusy(true);
     setMsg(null);
-    const r = await zoteroPull(state);
-    if (r.ok) {
-      update(() => r.state);
-      await persistLeituras(r.state);
-      setMsg({ ok: true, text: r.msg });
-      flash(r.msg);
-    } else {
-      setMsg({ ok: false, text: r.msg });
+    try {
+      const r = await zoteroPull(state);
+      if (r.ok) {
+        update(() => r.state);
+        await persistLeituras(r.state);
+        setMsg({ ok: true, text: r.msg });
+        flash(r.msg);
+      } else {
+        setMsg({ ok: false, text: r.msg });
+      }
+    } catch (e) {
+      setMsg({ ok: false, text: `erro ao sincronizar: ${e?.message || e}` });
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (

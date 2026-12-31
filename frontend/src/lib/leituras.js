@@ -193,7 +193,7 @@ export async function fetchLeituras() {
   let state = loadLocalLeituras();
   if (backendOn()) {
     try {
-      const r = await backendFetch("/api/leituras");
+      const r = await backendFetch("/api/leituras", { signal: AbortSignal.timeout(15000) });
       if (r?.ok) {
         const remote = migrateLeituras(await r.json());
         if ((remote.updatedAt || "") > (state.updatedAt || "")) state = remote;
@@ -212,6 +212,7 @@ export async function persistLeituras(state) {
     try {
       await backendFetch("/api/leituras", {
         method: "PUT",
+        signal: AbortSignal.timeout(15000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(state),
       });
@@ -230,7 +231,7 @@ export function resetLeiturasSeed() {
 
 export async function zoteroTest() {
   try {
-    const r = await backendFetch("/api/zotero/test");
+    const r = await backendFetch("/api/zotero/test", { signal: AbortSignal.timeout(15000) });
     if (!r) return { ok: false, msg: "backend indisponível" };
     const body = await r.json().catch(() => ({}));
     if (r.ok && body.ok) return { ok: true, msg: `ligação OK (biblioteca ${body.library_type}/${body.user_id})` };
@@ -250,7 +251,7 @@ const normTitle = (t) =>
  * Devolve {state, msg} com o estado novo.
  */
 export async function zoteroPull(state) {
-  const r = await backendFetch("/api/zotero/items");
+  const r = await backendFetch("/api/zotero/items", { signal: AbortSignal.timeout(30000) });
   if (!r) return { state, msg: "backend indisponível", ok: false };
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
@@ -322,6 +323,7 @@ export async function zoteroPushRead(article, read) {
   try {
     const r = await backendFetch(`/api/zotero/items/${encodeURIComponent(article.zotero.key)}/read`, {
       method: "PATCH",
+      signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ read }),
     });

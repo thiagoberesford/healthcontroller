@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   fetchLeituras,
   persistLeituras,
@@ -22,12 +22,27 @@ const VIEWS = [
 
 export default function LeiturasTab({ mode }) {
   const [state, setState] = useState(null);
+  /* ref com o estado atual: permite aplicar updates sequenciais sem depender do
+     setState updater (que o StrictMode invoca 2x e onde não deve haver efeitos) */
+  const stateRef = useRef(null);
   const [view, setView] = useState("overview");
   const [sub, setSub] = useState("livros"); // dentro de "leituras": livros | artigos
   const [msg, setMsg] = useState(null);
 
   useEffect(() => {
-    fetchLeituras().then(setState);
+    let alive = true;
+    fetchLeituras().then((s) => {
+      if (!alive) return;
+      /* não deixar um load inicial tardio sobrescrever um estado mais recente
+         (ex.: o utilizador já fez sync antes do GET inicial terminar) */
+      const cur = stateRef.current;
+      if (cur && (cur.updatedAt || "") >= (s.updatedAt || "")) return;
+      stateRef.current = s;
+      setState(s);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const flash = (m) => {
@@ -37,12 +52,12 @@ export default function LeiturasTab({ mode }) {
 
   /* aplica um mutator ao estado e persiste (localStorage + PUT no backend) */
   const update = (mutator) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const next = mutator(prev);
-      persistLeituras(next);
-      return next;
-    });
+    const prev = stateRef.current;
+    if (!prev) return;
+    const next = mutator(prev);
+    stateRef.current = next;
+    setState(next);
+    persistLeituras(next);
   };
 
   /* mudança de estado de um artigo → push para o Zotero (se houver key);
