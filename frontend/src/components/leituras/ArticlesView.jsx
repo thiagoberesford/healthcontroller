@@ -61,7 +61,7 @@ function ArticleForm({ initial, onSave, onClose }) {
         </select>
       </div>
       <textarea className={`${lx.input} w-full`} rows={2} placeholder="Notas" value={f.notes} onChange={set("notes")} />
-      <div className="flex justify-end gap-2 pt-1">
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
         </button>
@@ -114,7 +114,7 @@ function BulkArticles({ onAdd, onClose }) {
       />
       <p className="text-[11px] text-slate-500">Só o título é obrigatório. Prazo vazio = hoje + 3 dias.</p>
       {erro && <p className="text-xs font-medium text-rose-700">{erro}</p>}
-      <div className="flex justify-end gap-2">
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
         </button>
@@ -388,7 +388,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
           <p className="text-sm text-slate-700">
             Queres apagar <strong>{apagar.title}</strong>?
           </p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="sticky bottom-0 mt-4 flex justify-end gap-2 bg-white pb-1 pt-2">
             <button className={lx.btnGhost} onClick={() => setApagar(null)}>
               Cancelar
             </button>

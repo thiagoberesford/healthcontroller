@@ -90,7 +90,7 @@ function BookForm({ initial, onSave, onClose }) {
         <Stars value={Number(f.rating) || 0} onChange={(v) => setF((p) => ({ ...p, rating: v }))} />
       </div>
       <textarea className={`${lx.input} w-full`} rows={2} placeholder="Notas" value={f.notes} onChange={set("notes")} />
-      <div className="flex justify-end gap-2 pt-1">
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
         </button>
@@ -143,7 +143,7 @@ function BulkAdd({ onAdd, onClose }) {
       />
       <p className="text-[11px] text-slate-500">Só o título é obrigatório. Origem: Kobo, Papel ou outra (vazio = Outro).</p>
       {erro && <p className="text-xs font-medium text-rose-700">{erro}</p>}
-      <div className="flex justify-end gap-2">
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
         </button>
@@ -316,7 +316,7 @@ export default function BooksView({ state, update }) {
           <p className="text-sm text-slate-700">
             Queres apagar <strong>{apagar.title}</strong>? Esta ação não se desfaz.
           </p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="sticky bottom-0 mt-4 flex justify-end gap-2 bg-white pb-1 pt-2">
             <button className={lx.btnGhost} onClick={() => setApagar(null)}>
               Cancelar
             </button>

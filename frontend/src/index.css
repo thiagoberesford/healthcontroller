@@ -418,3 +418,10 @@ body {
   color: var(--bg);
   border-color: var(--text);
 }
+
+/* a secção Leituras nunca pode sobressair horizontalmente (nada cortado);
+   o modal é fixed e não é afetado por este clip */
+.leituras-scope {
+  min-width: 0;
+  overflow-x: clip;
+}
