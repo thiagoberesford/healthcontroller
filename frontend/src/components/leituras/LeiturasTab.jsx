@@ -132,7 +132,7 @@ export default function LeiturasTab({ mode }) {
                 key={v.id}
                 onClick={() => setView(v.id)}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex h-9 items-center rounded-full border px-3.5 text-[13px] transition-colors ${
+                className={`inline-flex h-9 items-center rounded-full border px-3 text-[12px] transition-colors sm:px-3.5 sm:text-[13px] ${
                   on
                     ? "border-slate-900 bg-slate-900 font-semibold text-white"
                     : "border-slate-300 bg-white font-medium text-slate-600 hover:bg-slate-50"

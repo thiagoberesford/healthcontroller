@@ -1152,7 +1152,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
       )}
 
       <Card className="p-4">
-        <div className="mb-3 flex items-center justify-between gap-2 px-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-2">
           <h3 className="text-sm font-semibold" style={{ color: C.text }}>
             {chartMode === "macros"
               ? "Macros por dia (14d)"
@@ -1160,7 +1160,7 @@ export default function NutritionTab({ meals, refreshKey, addMeal, removeMeal })
                 ? "Hidratação (14d)"
                 : "Balanço diário (desde 05/10)"}
           </h3>
-          <div className="flex gap-1.5">
+          <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
             {[
               { id: "macros", label: "Macros" },
               { id: "water", label: "Hidratação" },

@@ -266,7 +266,7 @@ export function Tile({
    tiles sem os embrulhar noutro cartão. */
 export function SectionHead({ title, aside, className = "" }) {
   return (
-    <div className={`mb-2 flex items-baseline justify-between gap-3 ${className}`}>
+    <div className={`mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 ${className}`}>
       <h2 className="text-[13px] font-semibold" style={{ color: C.text }}>
         {title}
       </h2>

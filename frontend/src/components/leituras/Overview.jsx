@@ -117,7 +117,7 @@ export default function Overview({ state, onMarkArticleRead }) {
               <span className="font-mono text-[26px] font-semibold leading-none text-slate-900">{k.value}</span>
               <span className="text-[11px] text-slate-500">{k.unit}</span>
             </div>
-            <p className="mt-1 truncate text-[11px] text-slate-500" title={k.hint}>{k.hint}</p>
+            <p className="mt-1 line-clamp-2 break-words text-[11px] text-slate-500" title={k.hint}>{k.hint}</p>
           </LCard>
         ))}
       </div>
@@ -144,8 +144,8 @@ export default function Overview({ state, onMarkArticleRead }) {
         {/* pie do estado dos livros, com legenda própria */}
         <LCard className="p-4 lg:col-span-2">
           <LSectionTitle>Estado dos livros</LSectionTitle>
-          <div className="flex items-center gap-4">
-            <div className="h-40 w-40 shrink-0">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+            <div className="h-40 w-full max-w-[180px] shrink-0 sm:w-40 sm:max-w-none">
               {pieData.length ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
