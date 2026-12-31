@@ -3,6 +3,15 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
 
+/* título/branding configurável (VITE_APP_TITLE) — para renomear o projeto
+   (ex.: quando o repositório mudar de nome) basta mudar a variável */
+const APP_TITLE = import.meta.env.VITE_APP_TITLE || "Health Controller";
+document.title = APP_TITLE;
+try {
+  const meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (meta) meta.setAttribute("content", APP_TITLE.slice(0, 12));
+} catch (e) {}
+
 /* qualquer erro de render mostra mensagem + botão em vez de página branca */
 class ErrorBoundary extends React.Component {
   constructor(props) {

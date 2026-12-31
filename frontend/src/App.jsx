@@ -9,6 +9,7 @@ import TrainingTab from "./components/TrainingTab.jsx";
 import BodyTab from "./components/BodyTab.jsx";
 import NutritionTab from "./components/NutritionTab.jsx";
 import ShoesTab from "./components/ShoesTab.jsx";
+import LeiturasTab from "./components/leituras/LeiturasTab.jsx";
 import CoachChat from "./components/CoachChat.jsx";
 import TrackBackground from "./components/TrackBackground.jsx";
 import { Chip, Portal } from "./components/ui.jsx";
@@ -19,6 +20,7 @@ const TABS = [
   { id: "body", label: "Corpo", sub: "composição e balança" },
   { id: "nutrition", label: "Nutrição", sub: "refeições e macros" },
   { id: "shoes", label: "Ténis", sub: "quilometragem por par" },
+  { id: "leituras", label: "Leituras 2027", sub: "livros, artigos e metas de leitura" },
 ];
 
 /* botão de ícone do shell (40px — alvo de toque >=44px com padding do contentor,
@@ -307,6 +309,7 @@ export default function App() {
           />
         )}
         {tab === "shoes" && <ShoesTab refreshKey={refreshKey} />}
+        {tab === "leituras" && <LeiturasTab mode={mode} />}
         </div>
 
         <footer className="mt-10 text-[11px]" style={{ color: C.muted }}>
@@ -369,6 +372,14 @@ function TabIcon({ id, active, size = 16 }) {
         <svg {...common}>
           <path d="M3 16.5V9l4 1.5c1.5.5 2.5 1.5 4 1.5 4 0 8 1.5 9.5 3.5.8 1 .5 2 .5 2H3z" />
           <path d="M3 19.5h18" />
+        </svg>
+      );
+    case "leituras":
+      return (
+        <svg {...common}>
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21z" />
+          <path d="M4 21a2.5 2.5 0 0 1 2.5-2.5H20" />
+          <path d="M8.5 7.5h7M8.5 11h5" />
         </svg>
       );
     default:

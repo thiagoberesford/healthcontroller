@@ -61,7 +61,7 @@ async function shoePhotoUrl(photo_url) {
 }
 
 /* fetch ao backend local sempre com o token partilhado (BACKEND_API_TOKEN no backend) */
-async function backendFetch(path, opts = {}) {
+export async function backendFetch(path, opts = {}) {
   if (!apiBaseOk()) return null;
   try {
     return await fetch(`${API_BASE || ""}${path}`, {
