@@ -362,3 +362,59 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Secção "Leituras 2027": a secção usa utilitários slate/branco fixos; dentro de
+   .leituras-scope mapeamo-los para as vars do tema (dark por omissão, .light
+   claro) para que cartões, textos, inputs e barras sigam o tema da app e nunca
+   fiquem brancos com texto escuro no modo escuro. As pastilhas (chips) de
+   estado mantêm fundo pastel claro + texto escuro nos dois temas (contraste
+   alto garantido). Fora de @layer para vencer os utilitários do Tailwind. */
+.leituras-scope .bg-white {
+  background-color: var(--card);
+}
+.leituras-scope .bg-slate-50,
+.leituras-scope .hover\:bg-slate-50:hover {
+  background-color: var(--card2);
+}
+.leituras-scope .bg-slate-100 {
+  background-color: var(--card2);
+}
+.leituras-scope .hover\:bg-slate-200:hover {
+  background-color: var(--glass-strong);
+}
+.leituras-scope .bg-slate-200 {
+  background-color: var(--track);
+}
+.leituras-scope .border-slate-200,
+.leituras-scope .border-slate-300,
+.leituras-scope .border-rose-200,
+.leituras-scope .border-slate-900 {
+  border-color: var(--border);
+}
+.leituras-scope .text-slate-900,
+.leituras-scope .text-slate-700 {
+  color: var(--text);
+}
+.leituras-scope .text-slate-600,
+.leituras-scope .text-slate-500,
+.leituras-scope .text-slate-400 {
+  color: var(--muted);
+}
+.leituras-scope .placeholder\:text-slate-400::placeholder {
+  color: var(--muted);
+}
+.leituras-scope .text-rose-700 {
+  color: var(--red);
+}
+.leituras-scope .text-amber-700 {
+  color: var(--orange);
+}
+.leituras-scope .hover\:bg-rose-50:hover {
+  background-color: var(--red-soft);
+}
+/* pílula de navegação ativa: inverte com o tema (fundo = tinta, texto = fundo) */
+.leituras-scope .bg-slate-900 {
+  background-color: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
