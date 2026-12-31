@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { daysUntil, diasCorridos2027, pace, MESES, fmtDatePt } from "../../lib/leituras.js";
+import { daysUntil, diasCorridos2027, pace, todayIso, MESES, fmtDatePt } from "../../lib/leituras.js";
 import { C } from "../../theme.js";
 import { BAR_COLORS, CHART, LCard, LChip, LEmpty, LProgress, LSectionTitle, PIE_COLORS, lx } from "./shared.jsx";
 
@@ -49,12 +49,27 @@ export default function Overview({ state, onMarkArticleRead }) {
   const paceLivros = pace(dias, done2027.length);
   const paceArtigos = pace(dias, arts2027.length);
 
-  // gráfico mensal 2027: livros planejados vs prazos de artigos
-  const monthly = MESES.map((nome, i) => ({
-    mes: nome.slice(0, 3),
-    livros: books.filter((b) => b.plannedMonth === i + 1).length,
-    prazos: articles.filter((a) => (a.deadline || "").startsWith(`2027-${String(i + 1).padStart(2, "0")}`)).length,
-  }));
+  // gráfico mensal 2027: apenas leituras Efetivas — livros/artigos lidos (mês do
+  // finishedAt) + os que estão a ser lidos agora (contam no mês corrente); sem
+  // previsões nem prazos planejados
+  const mesAtual = Number(todayIso().slice(5, 7));
+  const ym = (m) => `2027-${String(m).padStart(2, "0")}`;
+  const monthly = MESES.map((nome, i) => {
+    const m = i + 1;
+    return {
+      mes: nome.slice(0, 3),
+      livros: books.filter(
+        (b) =>
+          (b.status === "done" && (b.finishedAt || "").startsWith(ym(m))) ||
+          (b.status === "reading" && m === mesAtual),
+      ).length,
+      artigos: articles.filter(
+        (a) =>
+          (a.status === "done" && (a.finishedAt || "").startsWith(ym(m))) ||
+          (a.status === "reading" && m === mesAtual),
+      ).length,
+    };
+  });
 
   // pie do estado dos livros
   const statusCount = { todo: 0, reading: 0, done: 0 };
@@ -121,8 +136,8 @@ export default function Overview({ state, onMarkArticleRead }) {
                 <YAxis tick={CHART.tick} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip {...CHART.tooltip} cursor={{ fill: C.glassStrong }} />
                 <Legend wrapperStyle={{ color: C.muted, fontSize: 12 }} />
-                <Bar dataKey="livros" name="Livros planejados" fill={BAR_COLORS.livros} radius={[4, 4, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="prazos" name="Prazos de artigos" fill={BAR_COLORS.prazos} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="livros" name="Livros lidos ou a ler" fill={BAR_COLORS.livros} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="artigos" name="Artigos lidos ou a ler" fill={BAR_COLORS.prazos} radius={[4, 4, 0, 0]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
           </div>

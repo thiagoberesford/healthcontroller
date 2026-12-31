@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
   addDaysIso,
-  daysUntil,
   fmtDatePt,
   makeId,
   tipoLabel,
@@ -10,7 +9,6 @@ import {
   zoteroTest,
   persistLeituras,
 } from "../../lib/leituras.js";
-import { daysChip } from "./Overview.jsx";
 import { LCard, LChip, LEmpty, LModal, lx } from "./shared.jsx";
 
 const PRIORITY_META = {
@@ -267,7 +265,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
           <button
             key={id}
             onClick={() => setFiltro(id)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+            className={`rounded-lg px-3 py-2 text-[13px] font-semibold leading-5 ${
               filtro === id ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
@@ -301,7 +299,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
                 key={p}
                 onClick={() => setPasta(p)}
                 aria-pressed={on}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                className={`rounded-lg px-2.5 py-2 text-[13px] font-semibold leading-5 ${
                   on ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
@@ -320,7 +318,6 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
         <div className="space-y-2">
           {artigos.map((a) => {
             const pr = PRIORITY_META[a.priority] || PRIORITY_META.media;
-            const chip = daysChip(daysUntil(a.deadline));
             return (
               <LCard key={a.id} className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1 basis-64">
@@ -340,7 +337,6 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
                   </p>
                 </div>
                 <LChip tone={pr.tone}>{pr.label}</LChip>
-                <LChip tone={chip.tone}>{chip.label}</LChip>
                 {(a.pasta || a.zotero?.collections?.[0]) && (
                   <LChip tone="purple" title="Pasta no Zotero">
                     {a.pasta || a.zotero.collections[0]}
@@ -348,7 +344,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
                 )}
                 {a.type && a.type !== "artigo" && <LChip tone="info">{tipoLabel(a.type)}</LChip>}
                 <select
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700"
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[13px] font-semibold leading-5 text-slate-700"
                   value={a.status}
                   onChange={(e) => onSetStatus(a, e.target.value)}
                   title="Estado"

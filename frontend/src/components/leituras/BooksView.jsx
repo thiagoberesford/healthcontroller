@@ -268,7 +268,7 @@ export default function BooksView({ state, update }) {
           <button
             key={id}
             onClick={() => setFiltro(id)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+            className={`rounded-lg px-3 py-2 text-[13px] font-semibold leading-5 ${
               filtro === id ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >

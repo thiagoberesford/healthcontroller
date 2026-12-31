@@ -15,11 +15,13 @@ export const lx = {
   faint: "text-slate-400",
   input:
     "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#c2410c]",
-  btnPrimary: "rounded-lg bg-[#c2410c] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#9a3412]",
+  /* todos os botões da secção com a mesma altura (py-2 + leading-5 = 28px de
+     texto/caixa, como os inputs text-sm) — primary, ghost e danger alinhados */
+  btnPrimary: "rounded-lg bg-[#c2410c] px-3.5 py-2 text-[13px] font-semibold leading-5 text-white hover:bg-[#9a3412]",
   btnGhost:
-    "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50",
+    "rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-[13px] font-semibold leading-5 text-slate-700 hover:bg-slate-50",
   btnDanger:
-    "rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50",
+    "rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-[13px] font-semibold leading-5 text-rose-700 hover:bg-rose-50",
 };
 
 const CHIP_TONES = {
@@ -87,7 +89,7 @@ export function LModal({ onClose, title, children, maxW = "max-w-lg" }) {
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`mx-auto w-full ${maxW} rounded-xl border border-slate-200 bg-white p-5 shadow-xl outline-none sm:p-6`}
+        className={`mx-auto max-h-[calc(100dvh-2rem)] w-full ${maxW} overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl outline-none sm:p-6`}
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
