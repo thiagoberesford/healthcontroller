@@ -270,7 +270,9 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
             {label}
           </button>
         ))}
-        <span className="flex-1" />
+      </div>
+      {/* ações numa linha própria: nunca ficam cortadas à direita */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button className={lx.btnGhost} onClick={() => setBulk(true)}>
           Adicionar vários
         </button>
@@ -366,17 +368,17 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
       )}
 
       {novo && (
-        <LModal title="Novo artigo" onClose={() => setNovo(false)}>
+        <LModal maxW="max-w-2xl" title="Novo artigo" onClose={() => setNovo(false)}>
           <ArticleForm initial={emptyArticle()} onSave={saveArticle} onClose={() => setNovo(false)} />
         </LModal>
       )}
       {edit && (
-        <LModal title="Editar artigo" onClose={() => setEdit(null)}>
+        <LModal maxW="max-w-2xl" title="Editar artigo" onClose={() => setEdit(null)}>
           <ArticleForm initial={edit} onSave={saveArticle} onClose={() => setEdit(null)} />
         </LModal>
       )}
       {bulk && (
-        <LModal title="Adicionar vários artigos" onClose={() => setBulk(false)}>
+        <LModal maxW="max-w-2xl" title="Adicionar vários artigos" onClose={() => setBulk(false)}>
           <BulkArticles
             onAdd={(list) => update((s) => ({ ...s, articles: [...s.articles, ...list] }))}
             onClose={() => setBulk(false)}

@@ -275,7 +275,9 @@ export default function BooksView({ state, update }) {
             {label}
           </button>
         ))}
-        <span className="flex-1" />
+      </div>
+      {/* ações numa linha própria: nunca ficam cortadas à direita */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button className={lx.btnGhost} onClick={() => setBulk(true)}>
           Adicionar vários
         </button>
@@ -297,17 +299,17 @@ export default function BooksView({ state, update }) {
       )}
 
       {novo && (
-        <LModal title="Novo livro" onClose={() => setNovo(false)}>
+        <LModal maxW="max-w-2xl" title="Novo livro" onClose={() => setNovo(false)}>
           <BookForm initial={emptyBook()} onSave={saveBook} onClose={() => setNovo(false)} />
         </LModal>
       )}
       {edit && (
-        <LModal title="Editar livro" onClose={() => setEdit(null)}>
+        <LModal maxW="max-w-2xl" title="Editar livro" onClose={() => setEdit(null)}>
           <BookForm initial={edit} onSave={saveBook} onClose={() => setEdit(null)} />
         </LModal>
       )}
       {bulk && (
-        <LModal title="Adicionar vários livros" onClose={() => setBulk(false)}>
+        <LModal maxW="max-w-2xl" title="Adicionar vários livros" onClose={() => setBulk(false)}>
           <BulkAdd onAdd={addBulk} onClose={() => setBulk(false)} />
         </LModal>
       )}

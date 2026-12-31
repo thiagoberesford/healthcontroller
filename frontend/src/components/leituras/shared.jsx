@@ -82,7 +82,7 @@ export function LModal({ onClose, title, children, maxW = "max-w-lg" }) {
   }, []);
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 p-4 sm:p-8"
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 p-2 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -92,7 +92,7 @@ export function LModal({ onClose, title, children, maxW = "max-w-lg" }) {
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`mx-auto max-h-[calc(100vh-2rem)] w-full ${maxW} overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl outline-none sm:p-6`}
+        className={`mx-auto flex max-h-[calc(100vh-1rem)] w-full ${maxW} flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl outline-none sm:p-6`}
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
