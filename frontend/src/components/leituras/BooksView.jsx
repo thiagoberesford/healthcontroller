@@ -3,8 +3,8 @@ import { MESES, makeId, todayIso } from "../../lib/leituras.js";
 import { BookCover, LCard, LChip, LEmpty, LModal, LProgress, Stars, lx } from "./shared.jsx";
 
 const STATUS_META = {
-  todo: { label: "A ler", tone: "warn" },
-  reading: { label: "A ler agora", tone: "info" },
+  todo: { label: "na Fila", tone: "warn" },
+  reading: { label: "Lendo", tone: "info" },
   done: { label: "Lido", tone: "ok" },
 };
 const SOURCE_META = {
@@ -63,8 +63,8 @@ function BookForm({ initial, onSave, onClose }) {
           <option value="outro">Outro</option>
         </select>
         <select className={lx.input} value={f.status} onChange={set("status")} title="Estado">
-          <option value="todo">A ler</option>
-          <option value="reading">A ler agora</option>
+          <option value="todo">na Fila</option>
+          <option value="reading">Lendo</option>
           <option value="done">Lido</option>
         </select>
         <select
@@ -163,10 +163,10 @@ function BookCard({ book, onAction, onEdit, onDelete }) {
     <LCard className="flex flex-col gap-2.5 p-3">
       <BookCover title={book.title} author={book.author} className="h-28 w-full" />
       <div>
-        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900" title={book.title}>
+        <p className="break-words text-[13px] font-semibold leading-snug text-slate-900">
           {book.title}
         </p>
-        {book.author && <p className="mt-0.5 truncate text-[11px] text-slate-500">{book.author}</p>}
+        {book.author && <p className="mt-0.5 break-words text-[11px] text-slate-500">{book.author}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-1">
         <LChip tone={st.tone}>{st.label}</LChip>
@@ -261,8 +261,8 @@ export default function BooksView({ state, update }) {
         />
         {[
           ["todos", "Todos"],
-          ["todo", "A ler"],
-          ["reading", "A ler agora"],
+          ["todo", "na Fila"],
+          ["reading", "Lendo"],
           ["done", "Lidos"],
         ].map(([id, label]) => (
           <button

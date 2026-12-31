@@ -17,8 +17,8 @@ const PRIORITY_META = {
   baixa: { label: "baixa", tone: "neutral" },
 };
 const STATUS_OPTS = [
-  ["todo", "A ler"],
-  ["reading", "A ler agora"],
+  ["todo", "na Fila"],
+  ["reading", "Lendo"],
   ["done", "Lido"],
 ];
 
@@ -258,8 +258,8 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
         {[
           ["pendentes", "Pendentes"],
           ["todos", "Todos"],
-          ["todo", "A ler"],
-          ["reading", "A ler agora"],
+          ["todo", "na Fila"],
+          ["reading", "Lendo"],
           ["done", "Lidos"],
         ].map(([id, label]) => (
           <button
@@ -321,7 +321,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
             return (
               <LCard key={a.id} className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1 basis-64">
-                  <p className="truncate text-[13px] font-semibold text-slate-900" title={a.title}>
+                  <p className="break-words text-[13px] font-semibold text-slate-900">
                     {a.link ? (
                       <a className="hover:underline" href={a.link} target="_blank" rel="noreferrer">
                         {a.title}
@@ -330,7 +330,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
                       a.title
                     )}
                   </p>
-                  <p className="truncate text-[11px] text-slate-500">
+                  <p className="break-words text-[11px] text-slate-500">
                     {a.authors}
                     {a.authors && a.source ? " · " : ""}
                     {a.source} · prazo {fmtDatePt(a.deadline)}

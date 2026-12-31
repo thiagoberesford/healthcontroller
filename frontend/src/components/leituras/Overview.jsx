@@ -77,11 +77,11 @@ export default function Overview({ state, onMarkArticleRead }) {
     statusCount[b.status] = (statusCount[b.status] || 0) + 1;
   });
   const pieData = [
-    { name: "A ler", value: statusCount.todo || 0, key: "todo" },
-    { name: "A reading", value: statusCount.reading || 0, key: "reading" },
+    { name: "na Fila", value: statusCount.todo || 0, key: "todo" },
+    { name: "Lendo", value: statusCount.reading || 0, key: "reading" },
     { name: "Lidos", value: statusCount.done || 0, key: "done" },
   ].filter((d) => d.value > 0);
-  const STATUS_LABEL = { todo: "A ler", reading: "A ler agora", done: "Lidos" };
+  const STATUS_LABEL = { todo: "na Fila", reading: "Lendo", done: "Lidos" };
 
   const aLerAgora = books.filter((b) => b.status === "reading");
   const proximos = [...pendentes].sort((a, b) => (a.deadline || "").localeCompare(b.deadline || "")).slice(0, 5);
@@ -177,9 +177,9 @@ export default function Overview({ state, onMarkArticleRead }) {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        {/* A ler agora */}
+        {/* Lendo */}
         <LCard className="p-4">
-          <LSectionTitle>A ler agora</LSectionTitle>
+          <LSectionTitle>Lendo</LSectionTitle>
           {aLerAgora.length === 0 ? (
             <LEmpty>Sem livros a meio — começa um na aba Livros.</LEmpty>
           ) : (
@@ -189,7 +189,7 @@ export default function Overview({ state, onMarkArticleRead }) {
                 return (
                   <div key={b.id}>
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-[13px] font-semibold text-slate-900">{b.title}</p>
+                      <p className="break-words text-[13px] font-semibold text-slate-900">{b.title}</p>
                       <span className="shrink-0 text-[11px] text-slate-500">
                         {b.pagesRead}/{b.pages} p · {Math.round(pct)}%
                       </span>
@@ -211,25 +211,19 @@ export default function Overview({ state, onMarkArticleRead }) {
             <LEmpty>Sem prazos pendentes — tudo em dia.</LEmpty>
           ) : (
             <ul className="space-y-2">
-              {proximos.map((a) => {
-                const chip = daysChip(daysUntil(a.deadline));
-                return (
-                  <li key={a.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium text-slate-900" title={a.title}>
-                        {a.title}
-                      </p>
-                      <p className="truncate text-[11px] text-slate-500">
-                        {a.source} · prazo {fmtDatePt(a.deadline)}
-                      </p>
-                    </div>
-                    <LChip tone={chip.tone}>{chip.label}</LChip>
-                    <button className={lx.btnGhost} onClick={() => onMarkArticleRead(a, "done")}>
-                      Marcar como lido
-                    </button>
-                  </li>
-                );
-              })}
+              {proximos.map((a) => (
+                <li key={a.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-[13px] font-medium text-slate-900">{a.title}</p>
+                    <p className="break-words text-[11px] text-slate-500">
+                      {a.source} · prazo {fmtDatePt(a.deadline)}
+                    </p>
+                  </div>
+                  <button className={lx.btnGhost} onClick={() => onMarkArticleRead(a, "done")}>
+                    Marcar como lido
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </LCard>

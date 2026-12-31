@@ -98,12 +98,12 @@ export default function CronogramaView({ state, update }) {
             {(mes.livros.length > 0 || mes.prazos.length > 0) && (
               <ul className="mt-2 space-y-1">
                 {mes.livros.slice(0, 3).map((b) => (
-                  <li key={b.id} className="truncate text-[11px] text-slate-600" title={b.title}>
+                  <li key={b.id} className="break-words text-[11px] text-slate-600">
                     · {b.title}
                   </li>
                 ))}
                 {mes.prazos.slice(0, 3).map((a) => (
-                  <li key={a.id} className="truncate text-[11px] text-slate-600" title={a.title}>
+                  <li key={a.id} className="break-words text-[11px] text-slate-600">
                     · prazo: {a.title}
                   </li>
                 ))}
@@ -138,7 +138,7 @@ export default function CronogramaView({ state, update }) {
                     <span className="w-24 shrink-0 font-mono text-[11px] text-slate-500">{fmtDatePt(it.date)}</span>
                     <LChip tone={meta.tone}>{meta.label}</LChip>
                     {chip && <LChip tone={chip.tone}>{chip.label}</LChip>}
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-900" title={it.title}>
+                    <span className="min-w-0 flex-1 break-words text-[13px] font-medium text-slate-900">
                       {it.title}
                     </span>
                     {it.evento && (
