@@ -16,7 +16,31 @@ _LOCK = threading.Lock()
 def _load() -> dict:
     if DB_PATH.exists():
         return json.loads(DB_PATH.read_text())
-    return {"meals": [], "body": []}
+    return {"meals": [], "body": [], "leituras": empty_leituras()}
+
+
+# ---------------- Leituras 2027 ----------------
+
+def empty_leituras() -> dict:
+    return {"version": 1, "updatedAt": "", "books": [], "articles": [], "goals": [], "timeline": []}
+
+
+def load_leituras() -> dict:
+    """Estado das leituras; faz merge com os defaults para dados antigos."""
+    st = _load().get("leituras") or {}
+    out = empty_leituras()
+    for k in out:
+        if st.get(k) is not None:
+            out[k] = st[k]
+    return out
+
+
+def save_leituras(state: dict) -> dict:
+    with _LOCK:
+        db = _load()
+        db["leituras"] = state
+        _save(db)
+    return state
 
 
 def _save(db: dict) -> None:

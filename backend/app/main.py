@@ -2,11 +2,13 @@
 import logging
 from datetime import date, datetime
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
+from app.deps import AUTH
 from app.models import BodyMeasurement, MealParseRequest, MealParseResponse
+from app.routers import leituras, zotero
 from app.services import food_db, garmin_service, storage, suunto_service
 
 log = logging.getLogger("healthcontroller")
@@ -15,19 +17,13 @@ app = FastAPI(title="HealthTracker API", version="0.1.0", docs_url=None, redoc_u
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=config.ALLOWED_ORIGINS,  # nunca "*": senblemaqualquer site lia os dados
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_origins=config.ALLOWED_ORIGINS,  # nunca "*": senão qualquer site lia os dados
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["authorization", "content-type"],
 )
 
-
-def require_token(authorization: str | None = Header(default=None)):
-    """Bearer token partilhado com o frontend. Sem token configurado, recusa tudo."""
-    if not config.API_TOKEN or authorization != f"Bearer {config.API_TOKEN}":
-        raise HTTPException(401, "não autorizado")
-
-
-AUTH = Depends(require_token)
+app.include_router(leituras.router)
+app.include_router(zotero.router)
 
 
 # ---------------- nutrição ----------------
