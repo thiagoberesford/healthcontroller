@@ -7,3 +7,9 @@ verify_jwt = true
 
 [functions.parse-meal]
 verify_jwt = true
+
+[functions.leituras]
+verify_jwt = true
+
+[functions.zotero]
+verify_jwt = true

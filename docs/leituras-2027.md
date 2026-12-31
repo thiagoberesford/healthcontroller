@@ -118,13 +118,31 @@ Nada do nome do projeto está hardcoded no código novo:
 
 ## Correr
 
+**Dev local** (backend FastAPI + proxy do Vite):
+
 ```bash
-# backend (com .env preenchido) — serve /api/leituras e /api/zotero
-cd backend && .venv/bin/uvicorn app.main:app --reload   # ou uvicorn app.main:app
+cd backend && .venv/bin/uvicorn app.main:app --reload   # serve /api/leituras e /api/zotero
+cd frontend && npm run dev                              # proxy /api -> localhost:8000
+```
 
-# frontend (proxy /api -> localhost:8000 em dev)
-cd frontend && npm run dev
+**Produção (GitHub Pages) — Supabase, sem VPS**: com sessão iniciada, o frontend fala
+com as Edge Functions (`supabase.functions.invoke`) e a CSP já permite `*.supabase.co`:
 
-# build de produção (Pages) — depois confirmar que não há secrets do Zotero no dist:
+1. `supabase db push` — aplica `migrations/20270101000000_leituras.sql`
+   (tabela `leituras_state`, RLS owner-only via `is_allowed()`);
+2. secrets (dashboard → Edge Functions → Secrets, ou CLI):
+   `supabase secrets set ZOTERO_API_KEY=... ZOTERO_USER_ID=6715096 [ZOTERO_LIBRARY_TYPE=users] [ZOTERO_COLLECTION_KEY=...]`;
+   opcional: `ALLOWED_ORIGINS` (vírgulas) para o CORS das functions — default já inclui o Pages;
+3. `supabase functions deploy leituras zotero` (`verify_jwt = true` em `config.toml`);
+4. `git push origin main` → workflow publica o frontend no Pages.
+
+- `functions/leituras`: `POST {action:"get"}` devolve o estado; `POST {action:"put", state}` faz upsert.
+- `functions/zotero`: `POST {action:"test"|"items"|"read", key, read}` — mesma lógica do
+  backend local (paginação 100 até 3000, filtro de itemTypes, etiqueta "lido", 403/412/429/502);
+  a key nunca vai para logs.
+- Sem sessão Supabase e sem `VITE_API_BASE`, a secção funciona só em localStorage (modo local).
+
+```bash
+# build de produção — depois confirmar que não há secrets do Zotero no dist:
 cd frontend && npm run build && grep -r "Zotero-API-Key" dist/   # não deve dar resultados
 ```

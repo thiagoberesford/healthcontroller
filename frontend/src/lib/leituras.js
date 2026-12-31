@@ -14,7 +14,7 @@
    Goal    {id, kind books_week|books_year|articles|articles_pace|custom, title, target, current}
    TimelineEvent {id, title, date AAAA-MM-DD, kind prazo|meta|evento}
 */
-import { api, backendFetch } from "./api.js";
+import { api, backendFetch, sbReady } from "./api.js";
 
 export const LS_KEY = "leituras-2027-v1";
 export const TZ = "Europe/Lisbon";
@@ -186,29 +186,42 @@ export function loadLocalLeituras() {
   return seed;
 }
 
-const backendOn = () => api.mode === "backend";
+/* ---- camada remota: Supabase (Edge Functions, produção/Pages) > backend local (dev) ----
+   Com sessão Supabase usamos functions.invoke("leituras"/"zotero"); sem sessão,
+   cai no backend local via VITE_API_BASE (proxy /api em dev). A CSP já permite
+   https://*.supabase.co, por isso não há URLs novas no frontend. */
 
-/** Carrega o estado: backend (se tiver updatedAt mais recente) ou local; grava sempre em local. */
-export async function fetchLeituras() {
-  let state = loadLocalLeituras();
-  if (backendOn()) {
-    try {
-      const r = await backendFetch("/api/leituras", { signal: AbortSignal.timeout(15000) });
-      if (r?.ok) {
-        const remote = migrateLeituras(await r.json());
-        if ((remote.updatedAt || "") > (state.updatedAt || "")) state = remote;
-      }
-    } catch (e) {}
+async function sbInvoke(fn, body) {
+  const sb = await sbReady();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.functions.invoke(fn, { body });
+    if (error) {
+      const status = error?.context?.status ?? 0;
+      return { ok: false, status, detail: data?.detail || error.message || `erro ${status}` };
+    }
+    return { ok: true, status: 200, data };
+  } catch (e) {
+    return { ok: false, status: 0, detail: String(e?.message || e) };
   }
-  saveLocal(state);
-  return state;
 }
 
-/** Persiste nos dois lados: localStorage sempre, PUT no backend quando disponível. */
-export async function persistLeituras(state) {
-  state.updatedAt = new Date().toISOString();
-  saveLocal(state);
-  if (backendOn()) {
+async function remoteGetLeituras() {
+  const r = await sbInvoke("leituras", { action: "get" });
+  if (r) return r.ok && r.data ? migrateLeituras(r.data) : null;
+  if (api.mode === "backend") {
+    try {
+      const resp = await backendFetch("/api/leituras", { signal: AbortSignal.timeout(15000) });
+      if (resp?.ok) return migrateLeituras(await resp.json());
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function remotePutLeituras(state) {
+  const r = await sbInvoke("leituras", { action: "put", state });
+  if (r) return; // Supabase tratou (ok ou erro) — não há backend local em produção
+  if (api.mode === "backend") {
     try {
       await backendFetch("/api/leituras", {
         method: "PUT",
@@ -218,6 +231,22 @@ export async function persistLeituras(state) {
       });
     } catch (e) {}
   }
+}
+
+/** Carrega o estado: remoto (Supabase/backend, se tiver updatedAt mais recente) ou local. */
+export async function fetchLeituras() {
+  let state = loadLocalLeituras();
+  const remote = await remoteGetLeituras();
+  if (remote && (remote.updatedAt || "") > (state.updatedAt || "")) state = remote;
+  saveLocal(state);
+  return state;
+}
+
+/** Persiste nos dois lados: localStorage sempre, remoto (Supabase ou backend local) quando disponível. */
+export async function persistLeituras(state) {
+  state.updatedAt = new Date().toISOString();
+  saveLocal(state);
+  await remotePutLeituras(state);
   return state;
 }
 
@@ -230,12 +259,17 @@ export function resetLeiturasSeed() {
 // ---------- Zotero (tudo passa pelo backend; nenhuma key no frontend) ----------
 
 export async function zoteroTest() {
+  const r = await sbInvoke("zotero", { action: "test" });
+  if (r) {
+    if (r.ok && r.data?.ok) return { ok: true, msg: `ligação OK (biblioteca ${r.data.library_type}/${r.data.user_id})` };
+    return { ok: false, msg: r.data?.detail || r.detail || `falhou (${r.status})` };
+  }
   try {
-    const r = await backendFetch("/api/zotero/test", { signal: AbortSignal.timeout(15000) });
-    if (!r) return { ok: false, msg: "backend indisponível" };
-    const body = await r.json().catch(() => ({}));
-    if (r.ok && body.ok) return { ok: true, msg: `ligação OK (biblioteca ${body.library_type}/${body.user_id})` };
-    return { ok: false, msg: body.detail || `falhou (${r.status})` };
+    const resp = await backendFetch("/api/zotero/test", { signal: AbortSignal.timeout(15000) });
+    if (!resp) return { ok: false, msg: "backend indisponível" };
+    const body = await resp.json().catch(() => ({}));
+    if (resp.ok && body.ok) return { ok: true, msg: `ligação OK (biblioteca ${body.library_type}/${body.user_id})` };
+    return { ok: false, msg: body.detail || `falhou (${resp.status})` };
   } catch (e) {
     return { ok: false, msg: "falhou a contactar o backend" };
   }
@@ -250,14 +284,26 @@ const normTitle = (t) =>
  * etiqueta (e tendo sido marcado pelo app) volta a "todo".
  * Devolve {state, msg} com o estado novo.
  */
-export async function zoteroPull(state) {
-  const r = await backendFetch("/api/zotero/items", { signal: AbortSignal.timeout(30000) });
-  if (!r) return { state, msg: "backend indisponível", ok: false };
-  if (!r.ok) {
-    const body = await r.json().catch(() => ({}));
-    return { state, msg: body.detail || `falhou (${r.status})`, ok: false };
+/* vai buscar os itens ao Zotero (Supabase function ou backend local) */
+async function zoteroItems() {
+  const r = await sbInvoke("zotero", { action: "items" });
+  if (r) {
+    if (!r.ok) return { error: r.data?.detail || r.detail || `falhou (${r.status})` };
+    return { items: r.data?.items || [], lib: r.data?.lib || "zotero" };
   }
-  const { items, lib } = await r.json();
+  const resp = await backendFetch("/api/zotero/items", { signal: AbortSignal.timeout(30000) });
+  if (!resp) return { error: "backend indisponível" };
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    return { error: body.detail || `falhou (${resp.status})` };
+  }
+  return await resp.json();
+}
+
+export async function zoteroPull(state) {
+  const res = await zoteroItems();
+  if (res.error) return { state, msg: res.error, ok: false };
+  const { items, lib } = res;
   const articles = [...state.articles];
   let criados = 0;
   let atualizados = 0;
@@ -320,18 +366,20 @@ export async function zoteroPull(state) {
  */
 export async function zoteroPushRead(article, read) {
   if (!article.zotero?.key) return { ok: true, skipped: true };
+  const r = await sbInvoke("zotero", { action: "read", key: article.zotero.key, read });
+  if (r) return r.ok ? { ok: true, version: r.data?.version } : { ok: false, status: r.status };
   try {
-    const r = await backendFetch(`/api/zotero/items/${encodeURIComponent(article.zotero.key)}/read`, {
+    const resp = await backendFetch(`/api/zotero/items/${encodeURIComponent(article.zotero.key)}/read`, {
       method: "PATCH",
       signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ read }),
     });
-    if (r?.ok) {
-      const body = await r.json().catch(() => ({}));
+    if (resp?.ok) {
+      const body = await resp.json().catch(() => ({}));
       return { ok: true, version: body.version, article };
     }
-    return { ok: false, status: r?.status };
+    return { ok: false, status: resp?.status };
   } catch (e) {
     return { ok: false };
   }

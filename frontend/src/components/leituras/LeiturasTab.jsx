@@ -6,6 +6,7 @@ import {
   zoteroPushRead,
   todayIso,
 } from "../../lib/leituras.js";
+import { sbReady } from "../../lib/api.js";
 import { LChip, lx } from "./shared.jsx";
 import Overview from "./Overview.jsx";
 import BooksView from "./BooksView.jsx";
@@ -28,6 +29,13 @@ export default function LeiturasTab({ mode }) {
   const [view, setView] = useState("overview");
   const [sub, setSub] = useState("livros"); // dentro de "leituras": livros | artigos
   const [msg, setMsg] = useState(null);
+  const [sbOn, setSbOn] = useState(false); // sessão Supabase ativa (Edge Functions em produção)
+
+  useEffect(() => {
+    sbReady().then((sb) => setSbOn(!!sb));
+  }, []);
+
+  const sincronizado = sbOn || mode === "backend";
 
   useEffect(() => {
     let alive = true;
@@ -136,8 +144,8 @@ export default function LeiturasTab({ mode }) {
           })}
         </nav>
         <span className="flex-1" />
-        <LChip tone={mode === "backend" ? "ok" : "neutral"}>
-          {mode === "backend" ? "sincronizado" : "local"}
+        <LChip tone={sincronizado ? "ok" : "neutral"}>
+          {sincronizado ? "sincronizado" : "local"}
         </LChip>
       </div>
 

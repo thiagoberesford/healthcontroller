@@ -10,7 +10,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || null;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || null;
 
 let sbClient = null;
-const supabase = () => {
+export const supabase = () => {
   if (!sbClient && SUPABASE_URL && SUPABASE_ANON_KEY) {
     sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
@@ -25,6 +25,19 @@ const supabase = () => {
 };
 
 export const SUPABASE_ENABLED = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+/* cliente Supabase com sessão ativa (ou null) — usado pelas Leituras 2027 para
+   decidir se fala com as Edge Functions (produção/Pages) ou com o backend local */
+export async function sbReady() {
+  const sb = supabase();
+  if (!sb) return null;
+  try {
+    const { data } = await sb.auth.getSession();
+    return data.session ? sb : null;
+  } catch {
+    return null;
+  }
+}
 
 /* só aceitamos backend local em http://localhost/127.0.0.1 ou https (nunca outro host) */
 function apiBaseOk() {
