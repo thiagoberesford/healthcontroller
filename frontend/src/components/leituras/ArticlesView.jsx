@@ -4,6 +4,7 @@ import {
   daysUntil,
   fmtDatePt,
   makeId,
+  tipoLabel,
   todayIso,
   zoteroPull,
   zoteroTest,
@@ -202,10 +203,22 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState("pendentes"); // pendentes | todos | todo | reading | done
   const [prio, setPrio] = useState("todas");
+  const [pasta, setPasta] = useState("todas"); // subdivisões (pastas/collections do Zotero)
   const [novo, setNovo] = useState(false);
   const [bulk, setBulk] = useState(false);
   const [edit, setEdit] = useState(null);
   const [apagar, setApagar] = useState(null);
+
+  /* pastas existentes nos artigos — novas pastas criadas no Zotero aparecem
+     aqui automaticamente depois do próximo sync (campo pasta = 1.ª collection) */
+  const pastas = useMemo(() => {
+    const set = new Set();
+    for (const a of state.articles) {
+      const p = a.pasta || a.zotero?.collections?.[0];
+      if (p) set.add(p);
+    }
+    return [...set].sort((x, y) => x.localeCompare(y, "pt"));
+  }, [state.articles]);
 
   const artigos = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -216,9 +229,14 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
         return a.status === filtro;
       })
       .filter((a) => (prio === "todas" ? true : a.priority === prio))
+      .filter((a) => {
+        if (pasta === "todas") return true;
+        if (pasta === "(sem pasta)") return !(a.pasta || a.zotero?.collections?.[0]);
+        return (a.pasta || a.zotero?.collections?.[0]) === pasta;
+      })
       .filter((a) => !needle || `${a.title} ${a.authors} ${a.source}`.toLowerCase().includes(needle))
       .sort((a, b) => (a.deadline || "").localeCompare(b.deadline || ""));
-  }, [state.articles, q, filtro, prio]);
+  }, [state.articles, q, filtro, prio, pasta]);
 
   const saveArticle = (a) =>
     update((s) => ({
@@ -271,6 +289,29 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
         </button>
       </div>
 
+      {/* subdivisões por pasta (collections do Zotero) — geradas a partir dos artigos */}
+      {pastas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Filtrar por pasta">
+          <span className="text-[11px] font-medium text-slate-500">Pastas:</span>
+          {["todas", ...pastas, "(sem pasta)"].map((p) => {
+            const label = p === "todas" ? "Todas" : p === "(sem pasta)" ? "Sem pasta" : p;
+            const on = pasta === p;
+            return (
+              <button
+                key={p}
+                onClick={() => setPasta(p)}
+                aria-pressed={on}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                  on ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {artigos.length === 0 ? (
         <LCard className="p-4">
           <LEmpty>Nenhum artigo neste filtro.</LEmpty>
@@ -300,6 +341,12 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
                 </div>
                 <LChip tone={pr.tone}>{pr.label}</LChip>
                 <LChip tone={chip.tone}>{chip.label}</LChip>
+                {(a.pasta || a.zotero?.collections?.[0]) && (
+                  <LChip tone="purple" title="Pasta no Zotero">
+                    {a.pasta || a.zotero.collections[0]}
+                  </LChip>
+                )}
+                {a.type && a.type !== "artigo" && <LChip tone="info">{tipoLabel(a.type)}</LChip>}
                 <select
                   className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700"
                   value={a.status}
