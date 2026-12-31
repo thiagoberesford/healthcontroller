@@ -268,7 +268,7 @@ export default function BooksView({ state, update }) {
           <button
             key={id}
             onClick={() => setFiltro(id)}
-            className={`rounded-lg px-3 py-2 text-[13px] font-semibold leading-5 ${
+            className={`${lx.pill} ${
               filtro === id ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
@@ -321,7 +321,7 @@ export default function BooksView({ state, update }) {
               Cancelar
             </button>
             <button
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-rose-700"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-3.5 text-[13px] font-semibold text-white hover:bg-rose-700"
               onClick={() => {
                 update((s) => ({ ...s, books: s.books.filter((b) => b.id !== apagar.id) }));
                 setApagar(null);

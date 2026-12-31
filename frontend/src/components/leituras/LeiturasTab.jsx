@@ -132,7 +132,7 @@ export default function LeiturasTab({ mode }) {
                 key={v.id}
                 onClick={() => setView(v.id)}
                 aria-current={on ? "page" : undefined}
-                className={`rounded-full border px-3.5 py-1.5 text-[13px] transition-colors ${
+                className={`inline-flex h-9 items-center rounded-full border px-3.5 text-[13px] transition-colors ${
                   on
                     ? "border-slate-900 bg-slate-900 font-semibold text-white"
                     : "border-slate-300 bg-white font-medium text-slate-600 hover:bg-slate-50"
@@ -160,7 +160,7 @@ export default function LeiturasTab({ mode }) {
               role="tab"
               aria-selected={sub === t.id}
               onClick={() => setSub(t.id)}
-              className={`rounded-lg px-3 py-1 text-[12px] font-semibold ${
+              className={`inline-flex h-9 items-center rounded-lg px-3 text-[13px] font-semibold ${
                 sub === t.id ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >

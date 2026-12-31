@@ -13,15 +13,18 @@ export const lx = {
   text: "text-slate-900",
   muted: "text-slate-500",
   faint: "text-slate-400",
+  /* altura fixa (h-9 = 36px) partilhada por TODOS os controlos da secção —
+     botões, pills de filtro, selects e inputs ficam exatamente iguais */
   input:
-    "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#c2410c]",
-  /* todos os botões da secção com a mesma altura (py-2 + leading-5 = 28px de
-     texto/caixa, como os inputs text-sm) — primary, ghost e danger alinhados */
-  btnPrimary: "rounded-lg bg-[#c2410c] px-3.5 py-2 text-[13px] font-semibold leading-5 text-white hover:bg-[#9a3412]",
+    "h-9 rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#c2410c]",
+  btnPrimary:
+    "inline-flex h-9 items-center justify-center rounded-lg bg-[#c2410c] px-3.5 text-[13px] font-semibold text-white hover:bg-[#9a3412]",
   btnGhost:
-    "rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-[13px] font-semibold leading-5 text-slate-700 hover:bg-slate-50",
+    "inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50",
   btnDanger:
-    "rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-[13px] font-semibold leading-5 text-rose-700 hover:bg-rose-50",
+    "inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-3.5 text-[13px] font-semibold text-rose-700 hover:bg-rose-50",
+  /* pill de filtro (estado/pasta): mesma altura dos botões */
+  pill: "inline-flex h-9 items-center justify-center rounded-lg px-3 text-[13px] font-semibold",
 };
 
 const CHIP_TONES = {
