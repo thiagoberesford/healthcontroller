@@ -49,25 +49,23 @@ export default function Overview({ state, onMarkArticleRead }) {
   const paceLivros = pace(dias, done2027.length);
   const paceArtigos = pace(dias, arts2027.length);
 
-  // gráfico mensal 2027: apenas leituras Efetivas — livros/artigos lidos (mês do
-  // finishedAt) + os que estão a ser lidos agora (contam no mês corrente); sem
-  // previsões nem prazos planejados
+  // gráfico mensal 2027: duas colunas por mês, sem acumular — "Lidos" (livros +
+  // artigos terminados nesse mês, segundo finishedAt) e "Lendo" (os que estão a
+  // ser lidos agora, contados no mês corrente). Sem previsões nem prazos.
   const mesAtual = Number(todayIso().slice(5, 7));
   const ym = (m) => `2027-${String(m).padStart(2, "0")}`;
   const monthly = MESES.map((nome, i) => {
     const m = i + 1;
     return {
       mes: nome.slice(0, 3),
-      livros: books.filter(
-        (b) =>
-          (b.status === "done" && (b.finishedAt || "").startsWith(ym(m))) ||
-          (b.status === "reading" && m === mesAtual),
-      ).length,
-      artigos: articles.filter(
-        (a) =>
-          (a.status === "done" && (a.finishedAt || "").startsWith(ym(m))) ||
-          (a.status === "reading" && m === mesAtual),
-      ).length,
+      lidos:
+        books.filter((b) => b.status === "done" && (b.finishedAt || "").startsWith(ym(m))).length +
+        articles.filter((a) => a.status === "done" && (a.finishedAt || "").startsWith(ym(m))).length,
+      lendo:
+        m === mesAtual
+          ? books.filter((b) => b.status === "reading").length +
+            articles.filter((a) => a.status === "reading").length
+          : 0,
     };
   });
 
@@ -136,8 +134,8 @@ export default function Overview({ state, onMarkArticleRead }) {
                 <YAxis tick={CHART.tick} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip {...CHART.tooltip} cursor={{ fill: C.glassStrong }} />
                 <Legend wrapperStyle={{ color: C.muted, fontSize: 12 }} />
-                <Bar dataKey="livros" name="Livros lidos ou a ler" fill={BAR_COLORS.livros} radius={[4, 4, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="artigos" name="Artigos lidos ou a ler" fill={BAR_COLORS.prazos} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="lidos" name="Lidos" fill={BAR_COLORS.livros} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="lendo" name="Lendo" fill={BAR_COLORS.prazos} radius={[4, 4, 0, 0]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
           </div>
