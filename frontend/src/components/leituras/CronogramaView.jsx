@@ -174,7 +174,7 @@ export default function CronogramaView({ state, update }) {
               Cancelar
             </button>
             <button
-              className="rounded-lg bg-red-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-red-700"
+              className="rounded-lg bg-rose-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-rose-700"
               onClick={() => {
                 update((s) => ({ ...s, timeline: s.timeline.filter((e) => e.id !== apagar.id) }));
                 setApagar(null);

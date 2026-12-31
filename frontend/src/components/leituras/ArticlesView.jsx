@@ -114,7 +114,7 @@ function BulkArticles({ onAdd, onClose }) {
         autoFocus
       />
       <p className="text-[11px] text-slate-500">Só o título é obrigatório. Prazo vazio = hoje + 3 dias.</p>
-      {erro && <p className="text-xs font-medium text-red-700">{erro}</p>}
+      {erro && <p className="text-xs font-medium text-rose-700">{erro}</p>}
       <div className="flex justify-end gap-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
@@ -250,7 +250,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
             key={id}
             onClick={() => setFiltro(id)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              filtro === id ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              filtro === id ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
             {label}
@@ -358,7 +358,7 @@ export default function ArticlesView({ state, update, onSetStatus, flash }) {
               Cancelar
             </button>
             <button
-              className="rounded-lg bg-red-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-red-700"
+              className="rounded-lg bg-rose-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-rose-700"
               onClick={() => {
                 update((s) => ({ ...s, articles: s.articles.filter((a) => a.id !== apagar.id) }));
                 setApagar(null);

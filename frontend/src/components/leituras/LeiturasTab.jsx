@@ -153,7 +153,7 @@ export default function LeiturasTab({ mode }) {
               aria-selected={sub === t.id}
               onClick={() => setSub(t.id)}
               className={`rounded-lg px-3 py-1 text-[12px] font-semibold ${
-                sub === t.id ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                sub === t.id ? "bg-[#ffedd5] text-[#9a3412]" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
               {t.label}
