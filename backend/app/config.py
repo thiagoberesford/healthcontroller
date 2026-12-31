@@ -8,10 +8,9 @@ load_dotenv()
 GARMIN_EMAIL = os.getenv("GARMIN_EMAIL", "")
 GARMIN_PASSWORD = os.getenv("GARMIN_PASSWORD", "")
 GARMIN_DOMAIN = os.getenv("GARMIN_DOMAIN", "garmin.com")
-
-GARMIN_TOKEN_DIR = Path.home() / ".garminconnect"
-GARMIN_TOKEN_DIR.mkdir(exist_ok=True)
-os.chmod(GARMIN_TOKEN_DIR, 0o700)  # tokens OAuth do Garmin cá dentro
+# NOTA: o token OAuth do Garmin (~/.garminconnect) foi removido de propósito —
+# arquivo congelado em 04/10/2026 e a biblioteca garminconnect foi retirada
+# (GHSA-wjhr-76vg-2hvc: token gravado com 0644; fix exige Python >=3.12).
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DATA_DIR.mkdir(exist_ok=True)

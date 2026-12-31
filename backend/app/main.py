@@ -98,6 +98,8 @@ def garmin_sync(full: bool = False, days: int = Query(7, ge=1, le=90)):
         if full:
             return garmin_service.sync_full_history(daily_days=days)
         return garmin_service.login_and_sync(days=days)
+    except garmin_service.GarminFrozenError as e:
+        raise HTTPException(410, str(e))  # arquivo congelado: sync desativado
     except Exception:
         log.exception("falha na sincronização Garmin")  # detalhes só no log local
         raise HTTPException(502, "Falha na sincronização Garmin.")

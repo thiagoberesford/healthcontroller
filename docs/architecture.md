@@ -34,6 +34,6 @@ O frontend continua idêntico — só o backend muda.
 
 ## Fase 3 — Dispositivos
 
-- Garmin: `garminconnect` (login 1x, token em `~/.garminconnect`), cache diário em `backend/data/garmin_cache.json`. Alternativas MCP: garmin_mcp (Taxuspt), garmin-connect-mcp (eddmann).
+- Garmin: **arquivo congelado em 04/10/2026** — só leitura do snapshot (`backend/data/garmin_export/*`) e cache (`garmin_cache.json`). A biblioteca `garminconnect` e o token OAuth (`~/.garminconnect`) foram **removidos** (GHSA-wjhr-76vg-2hvc: token gravado com 0644; o fix exige Python ≥3.12); `POST /api/garmin/sync` devolve 410 e o LaunchAgent `com.healthcontroller.garmin` foi desativado. A fonte diária em direto é o Suunto.
 - Suunto: stub pronto; integrar via export do Suunto app ou suuntool.
 - Balança Xiaomi: xiaomi-scale-mcp.

@@ -8,7 +8,8 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pydantic>=2.9",
     "python-dotenv>=1.0",
-    "garminconnect==0.3.2",
+    # garminconnect removido: arquivo Garmin congelado (04/10/2026) e a lib é
+    # vulnerável em 0.3.2 (GHSA-wjhr-76vg-2hvc; o fix exige Python >=3.12)
     "psycopg[binary]>=3.2",
     "bleak>=0.21",
 ]

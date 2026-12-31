@@ -15,7 +15,8 @@ no fundo e modais como bottom sheets), login obrigatório.
   definições (conta, tema, export/import, atualizar) no botão de engrenagem; fundo
   animado com pista laranja e avatar a correr (tema dark cinza-preto por defeito)
 - **Duas fontes unificadas**: arquivo completo do Garmin Connect (**1.437 atividades desde
-  2019**, métricas diárias de 2.656 dias) + **Suunto em direto** (treinos, passos, kcal
+  2019**, métricas diárias de 2.656 dias — **congelado em 04/10/2026: só leitura do snapshot
+  local, sync e token OAuth desativados**) + **Suunto em direto** (treinos, passos, kcal
   ativas, sono — com sonecas contadas no total diário, HRV — sync a cada 30 min via
   `suuntool`); merge por campo, sem buracos
 - Filtros por período: hoje / 7d / 30d / 90d / 1 ano / tudo / **intervalo personalizado**;
@@ -246,6 +247,11 @@ cd backend && .venv/bin/python scripts/suunto_sync.py
 - Credenciais (Suunto, Treinus, `SUPABASE_DB_URL`, `MISTRAL_API_KEY`, FatSecret,
   `ZOTERO_API_KEY`) apenas em `.env` local / secrets — nunca no repo; a key do Zotero
   nunca aparece nos logs do backend nem no bundle do frontend
+- Garmin: arquivo congelado (04/10/2026) — a dependência `garminconnect` foi **removida**
+  (GHSA-wjhr-76vg-2hvc: token OAuth gravado com 0644; o fix exige Python ≥3.12, indisponível
+  neste ambiente) e o token apagado; `POST /api/garmin/sync` devolve 410, a leitura dos
+  dados continua só a partir do snapshot/cache local, e o LaunchAgent
+  `com.healthcontroller.garmin` foi desativado
 - `frontend/.env.production` contém só a publishable key do Supabase (pública por design)
 - CORS do backend vem de `ALLOWED_ORIGINS` no `backend/.env` (default: só localhost);
   se o repositório for renomeado e o Pages mudar de URL, atualizar essa variável, o

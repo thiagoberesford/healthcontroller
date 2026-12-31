@@ -1,15 +1,21 @@
-"""Integração Garmin Connect (biblioteca garminconnect).
+"""Garmin Connect — ARQUIVO CONGELADO (04/10/2026).
 
-Fluxo:
-1. `uvicorn app.main:app` e sincronizar uma vez (salva token em ~/.garminconnect)
-2. GET /api/garmin devolve dados recentes (cache em backend/data/garmin_cache.json)
+O sync em direto foi desativado (a fonte diária é o Suunto): a biblioteca
+`garminconnect` foi removida (GHSA-wjhr-76vg-2hvc — token OAuth gravado com
+0644; as versões corrigidas exigem Python >=3.12) e o token apagado. Os dados
+históricos continuent a ser servidos só a partir do snapshot/cache em disco
+(backend/data/garmin_export/*, garmin_cache.json) — ver read_cache/list_*.
 """
 from __future__ import annotations
 
 import json
 from datetime import date, datetime, timedelta
 
-from app.config import DATA_DIR, GARMIN_DOMAIN, GARMIN_EMAIL, GARMIN_PASSWORD, GARMIN_TOKEN_DIR
+from app.config import DATA_DIR
+
+
+class GarminFrozenError(RuntimeError):
+    """Sync do Garmin desativado: arquivo congelado em 04/10/2026."""
 
 CACHE_PATH = DATA_DIR / "garmin_cache.json"
 EXPORT_ACTIVITIES_PATH = DATA_DIR / "garmin_export" / "activities.json"
@@ -90,20 +96,12 @@ def write_cache(payload: dict) -> None:
 
 
 def _login():
-    from garminconnect import Garmin
-
-    client = Garmin(
-        GARMIN_EMAIL,
-        GARMIN_PASSWORD,
-        is_cn=GARMIN_DOMAIN.endswith(".cn"),
+    """Desativado: o arquivo Garmin está congelado (04/10/2026) e o token OAuth
+    foi removido (GHSA-wjhr-76vg-2hvc). Fica aqui para os scripts darem erro claro."""
+    raise GarminFrozenError(
+        "Sync do Garmin desativado — arquivo congelado em 04/10/2026. "
+        "Os dados são servidos do snapshot/cache local (backend/data/garmin_export)."
     )
-    needs_mfa, _ = client.login(str(GARMIN_TOKEN_DIR))
-    if needs_mfa:
-        raise RuntimeError(
-            "Garmin pediu MFA (2FA). Execute o login interativo uma vez para "
-            f"gerar o token em {GARMIN_TOKEN_DIR}."
-        )
-    return client
 
 
 def _summarize(a: dict) -> dict:
@@ -120,7 +118,7 @@ def _summarize(a: dict) -> dict:
 
 
 def login_and_sync(days: int = 7) -> dict:
-    client = _login()  # estava em falta: NameError em todas as chamadas
+    _login()  # levanta GarminFrozenError: arquivo congelado, sem token
 
     start = date.today() - timedelta(days=days)
     daily = []
@@ -145,7 +143,7 @@ def login_and_sync(days: int = 7) -> dict:
 
 def sync_full_history(daily_days: int = 7) -> dict:
     """Busca TODAS as atividades da conta (paginação) + stats diários recentes."""
-    client = _login()
+    client = _login()  # levanta GarminFrozenError
 
     start = date.today() - timedelta(days=daily_days)
     daily = []
