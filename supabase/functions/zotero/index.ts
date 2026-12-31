@@ -125,11 +125,15 @@ function authorsOf(data: Record<string, unknown>): string {
   return out.join("; ");
 }
 
-function mapItem(it: Record<string, unknown>) {
+function mapItem(it: Record<string, unknown>, collections: Record<string, string>) {
   const d = (it.data ?? {}) as Record<string, unknown>;
   const tags = (((d.tags as Array<Record<string, unknown>>) ?? [])
     .map((t) => t?.tag)
     .filter(Boolean) as string[]);
+  // pastas (collections) do item → nomes, para subdivisão no dashboard
+  const cols = ((d.collections as string[]) ?? [])
+    .filter(Boolean)
+    .map((k) => collections[k] ?? k);
   return {
     key: it.key ?? "",
     version: it.version ?? 0,
@@ -140,8 +144,27 @@ function mapItem(it: Record<string, unknown>) {
       d.publicationTitle ?? d.university ?? d.publisher ?? d.websiteTitle ?? d.repository ?? "",
     link: d.url ?? "",
     tags,
+    collections: cols,
     extra: d.extra ?? "",
   };
+}
+
+/* key -> nome de todas as collections (pastas), paginado */
+async function collectionsMap(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  let start = 0;
+  while (start < MAX_ITEMS) {
+    const page = (await zreq(
+      "GET",
+      `/collections?start=${start}&limit=${PAGE_SIZE}`,
+      "collections",
+    )) as Array<Record<string, unknown>>;
+    if (!Array.isArray(page)) break;
+    for (const c of page) out[String(c.key ?? "")] = String((c.data as Record<string, unknown>)?.name ?? "");
+    if (page.length < PAGE_SIZE) break;
+    start += PAGE_SIZE;
+  }
+  return out;
 }
 
 async function zoteroTest() {
@@ -156,6 +179,7 @@ async function zoteroTest() {
 
 async function zoteroItems() {
   const path = ZOTERO_COLLECTION_KEY ? `/collections/${ZOTERO_COLLECTION_KEY}/items` : "/items";
+  const cmap = await collectionsMap();
   const items: unknown[] = [];
   let start = 0;
   while (start < MAX_ITEMS) {
@@ -163,7 +187,7 @@ async function zoteroItems() {
     if (!Array.isArray(page)) break;
     for (const it of page) {
       if (ALLOWED_ITEM_TYPES.has(String((it.data as Record<string, unknown>)?.itemType ?? ""))) {
-        items.push(mapItem(it));
+        items.push(mapItem(it, cmap));
       }
     }
     if (page.length < PAGE_SIZE) break;

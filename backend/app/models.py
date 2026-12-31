@@ -50,6 +50,8 @@ class ZoteroRef(BaseModel):
     key: str = ""
     version: int = 0
     tags: list[str] = []
+    itemType: str = ""  # journalArticle | book | …
+    collections: list[str] = []  # nomes das pastas (collections) do item
     pushed: bool = False  # false = há um push pendente (falhou o PATCH)
 
 
@@ -79,6 +81,8 @@ class Article(BaseModel):
     status: str = "todo"  # todo | reading | done
     finishedAt: str | None = None
     notes: str = ""
+    type: str = "artigo"  # itemType do Zotero ou "artigo" (manuais)
+    pasta: str = ""  # subdivision (collection/pasta do Zotero); vazio = sem pasta
     zotero: ZoteroRef | None = None
 
 

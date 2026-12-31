@@ -13,7 +13,7 @@ BASE = "https://api.zotero.org/users/12345"
 KEY = "chave-zotero-de-teste-secreta"
 
 
-def _item(key, version, item_type, title, tags):
+def _item(key, version, item_type, title, tags, collections=None):
     return {
         "key": key,
         "version": version,
@@ -24,9 +24,18 @@ def _item(key, version, item_type, title, tags):
             "publicationTitle": "Revista X",
             "url": "https://exemplo.pt/a",
             "tags": [{"tag": t} for t in tags],
+            "collections": collections or [],
             "extra": "",
         },
     }
+
+
+def _mock_collections(mapping=None, response=None):
+    """Mock do GET /collections (pastas) — o serviço consulta isto antes dos items."""
+    if response is not None:
+        return respx.get(f"{BASE}/collections").mock(return_value=response)
+    cols = [{"key": k, "data": {"name": v}} for k, v in (mapping or {}).items()]
+    return respx.get(f"{BASE}/collections").mock(return_value=httpx.Response(200, json=cols))
 
 
 def test_sem_token_recusa(client):
@@ -52,7 +61,7 @@ def test_items_paginacao_e_filtro(client, auth):
         start = int(request.url.params.get("start", "0"))
         if start == 0:
             page = [
-                _item("K1", 3, "journalArticle", "Artigo Um", ["lido"]),
+                _item("K1", 3, "journalArticle", "Artigo Um", ["lido"], collections=["C1", "CMAP"]),  # C1 mapeada, CMAP fica com a key
                 _item("K2", 1, "attachment", "Anexo PDF", []),  # excluído
                 _item("K3", 2, "note", "Nota", []),  # excluído
                 _item("K4", 9, "book", "Livro Zotero", []),
@@ -62,6 +71,7 @@ def test_items_paginacao_e_filtro(client, auth):
             return httpx.Response(200, json=page)
         return httpx.Response(200, json=[_item("K5", 4, "thesis", "Tese", [])])
 
+    _mock_collections({"C1": "Treino"})
     respx.get(f"{BASE}/items").mock(side_effect=handler)
     r = client.get("/api/zotero/items", headers=auth)
     assert r.status_code == 200
@@ -76,11 +86,14 @@ def test_items_paginacao_e_filtro(client, auth):
     assert k1["link"] == "https://exemplo.pt/a"
     assert k1["tags"] == ["lido"]
     assert k1["version"] == 3
+    assert k1["itemType"] == "journalArticle"
+    assert k1["collections"] == ["Treino", "CMAP"]  # nomes das pastas para a subdivisão no dashboard
     assert KEY not in r.text
 
 
 @respx.mock
 def test_items_403(client, auth):
+    _mock_collections()
     respx.get(f"{BASE}/items").mock(return_value=httpx.Response(403))
     r = client.get("/api/zotero/items", headers=auth)
     assert r.status_code == 403
@@ -88,6 +101,7 @@ def test_items_403(client, auth):
 
 @respx.mock
 def test_items_429(client, auth):
+    _mock_collections()
     respx.get(f"{BASE}/items").mock(return_value=httpx.Response(429))
     r = client.get("/api/zotero/items", headers=auth)
     assert r.status_code == 429
@@ -150,12 +164,21 @@ def test_read_429_rate_limit(client, auth):
 
 @respx.mock
 def test_items_erro_de_rede_devolve_502_com_mensagem(client, auth):
+    _mock_collections(response=httpx.Response(200, json=[]))
     respx.get(f"{BASE}/items").mock(side_effect=httpx.ConnectError("ligação recusada"))
     r = client.get("/api/zotero/items", headers=auth)
     assert r.status_code == 502
     assert "Falha de rede" in r.json()["detail"]
     # a key não aparece na resposta de erro
     assert KEY not in r.text
+
+
+@respx.mock
+def test_collections_erro_tambem_devolve_502(client, auth):
+    _mock_collections(response=httpx.Response(500))
+    respx.get(f"{BASE}/items").mock(return_value=httpx.Response(200, json=[]))
+    r = client.get("/api/zotero/items", headers=auth)
+    assert r.status_code == 502
 
 
 @respx.mock
@@ -167,6 +190,7 @@ def test_read_404_item_inexistente(client, auth):
 
 @respx.mock
 def test_key_nunca_nos_logs(client, auth, caplog):
+    _mock_collections(response=httpx.Response(200, json=[]))
     respx.get(f"{BASE}/items").mock(return_value=httpx.Response(500))
     with caplog.at_level(logging.WARNING, logger="healthcontroller"):
         r = client.get("/api/zotero/items", headers=auth)

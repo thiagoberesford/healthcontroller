@@ -94,13 +94,15 @@ def _authors_of(data: dict) -> str:
     return "; ".join(out)
 
 
-def _map_item(item: dict) -> dict:
+def _map_item(item: dict, collections: dict) -> dict:
     d = item.get("data") or {}
     tags = [
         t.get("tag")
         for t in (d.get("tags") or [])
         if isinstance(t, dict) and t.get("tag")
     ]
+    # pastas (collections) do item → nomes, para subdivisão no dashboard
+    cols = [collections.get(k, k) for k in (d.get("collections") or []) if k]
     return {
         "key": item.get("key", ""),
         "version": item.get("version", 0),
@@ -117,8 +119,27 @@ def _map_item(item: dict) -> dict:
         ),
         "link": d.get("url") or "",
         "tags": tags,
+        "collections": cols,
         "extra": d.get("extra") or "",
     }
+
+
+async def _collections_map(client: httpx.AsyncClient) -> dict:
+    """key -> nome de todas as collections (pastas), paginado."""
+    out: dict[str, str] = {}
+    start = 0
+    while start < MAX_ITEMS:
+        r = await _request(client, "GET", "/collections", "collections", params={"start": start, "limit": PAGE_SIZE})
+        _check(r, "collections")
+        page = _json(r, "collections")
+        if not isinstance(page, list):
+            break
+        for c in page:
+            out[c.get("key", "")] = (c.get("data") or {}).get("name", "")
+        if len(page) < PAGE_SIZE:
+            break
+        start += PAGE_SIZE
+    return out
 
 
 async def test_connection() -> dict:
@@ -139,6 +160,7 @@ async def list_items() -> list[dict]:
     items: list[dict] = []
     path = f"/collections/{config.ZOTERO_COLLECTION_KEY}/items" if config.ZOTERO_COLLECTION_KEY else "/items"
     async with _client() as client:
+        cmap = await _collections_map(client)
         start = 0
         while start < MAX_ITEMS:
             r = await _request(client, "GET", path, "items", params={"start": start, "limit": PAGE_SIZE})
@@ -148,7 +170,7 @@ async def list_items() -> list[dict]:
                 break
             for it in page:
                 if (it.get("data") or {}).get("itemType") in ALLOWED_ITEM_TYPES:
-                    items.append(_map_item(it))
+                    items.append(_map_item(it, cmap))
             if len(page) < PAGE_SIZE:
                 break
             start += PAGE_SIZE
