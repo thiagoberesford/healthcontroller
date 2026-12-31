@@ -1,10 +1,11 @@
 import React from "react";
+import { C } from "../../theme.js";
 
-/* Secção "Leituras 2027" — regra visual própria: fundos claros (branco/slate-100)
-   com texto escuro, sempre, independentemente do tema da app (dark por defeito).
-   Por isso usamos classes Tailwind explícitas (slate) em vez dos tokens C.*
-   (que no tema escuro dariam texto claro sobre cartão escuro). Nos gráficos,
-   ticks/grelha/tooltip também são cores explícitas escuras sobre claro. */
+/* Secção "Leituras 2027" — regra visual: no tema claro, fundos claros
+   (branco/slate-100) com texto escuro; no tema escuro a secção segue os tokens
+   da app (via .leituras-scope em index.css), nunca texto escuro sobre fundo
+   escuro. Os gráficos usam os tokens C.* (lidos em cada render) para contraste
+   alto em ambos os temas. */
 
 export const lx = {
   card: "rounded-xl border border-slate-200 bg-white shadow-sm",
@@ -165,26 +166,37 @@ export function LProgress({ pct, color = "#ea580c", height = 5, label }) {
   );
 }
 
-/* tokens dos gráficos (Recharts) — texto escuro sobre fundo claro, sempre */
+/* tokens dos gráficos (Recharts) — lidos via C.* em cada render: contraste alto
+   nos dois temas (eixos, grelha, tooltip, legendas) */
 export const CHART = {
-  tick: { fill: "#475569", fontSize: 11 },
-  grid: "#e2e8f0",
-  tooltip: {
-    contentStyle: {
-      backgroundColor: "#ffffff",
-      border: "1px solid #e2e8f0",
-      borderRadius: 8,
-      color: "#0f172a",
-      fontSize: 12,
-      boxShadow: "0 8px 24px -12px rgba(15,23,42,.35)",
-    },
-    labelStyle: { color: "#0f172a", fontWeight: 600 },
-    itemStyle: { color: "#334155" },
+  get tick() { return { fill: C.muted, fontSize: 11 }; },
+  get grid() { return C.gridLine; },
+  get tooltip() {
+    return {
+      contentStyle: {
+        get backgroundColor() { return C.pop; },
+        get border() { return `1px solid ${C.glassBorder}`; },
+        borderRadius: 8,
+        get color() { return C.text; },
+        fontSize: 12,
+        get boxShadow() { return "var(--shadow-lift)"; },
+      },
+      get labelStyle() { return { color: C.text, fontWeight: 600 }; },
+      get itemStyle() { return { color: C.text }; },
+      cursor: { get fill() { return C.glassStrong; } },
+    };
   },
 };
 
-export const BAR_COLORS = { livros: "#0d9488", prazos: "#ea580c" };
-export const PIE_COLORS = { reading: "#0d9488", todo: "#f59e0b", done: "#64748b" };
+export const BAR_COLORS = {
+  get livros() { return C.teal; },
+  get prazos() { return C.cyan; },
+};
+export const PIE_COLORS = {
+  get reading() { return C.teal; },
+  get todo() { return C.orange; },
+  get done() { return C.muted; },
+};
 
 export function LEmpty({ children }) {
   return <p className="py-3 text-xs text-slate-500">{children}</p>;

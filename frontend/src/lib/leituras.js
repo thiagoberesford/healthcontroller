@@ -87,6 +87,28 @@ export function fmtDatePt(iso) {
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
+/** dias corridos de 2027 (de 2027-01-01 até hoje, Europe/Lisbon); 25/02/2027 → 55 */
+export function diasCorridos2027() {
+  return Math.max(0, Math.round((parseIso(todayIso()) - parseIso("2027-01-01")) / 86400000));
+}
+
+/** ritmo em dias por item (dias corridos / nº lido); null se ainda não há dados */
+export function pace(dias, count) {
+  if (!dias || !count) return null;
+  return dias / count;
+}
+
+export const TIPO_LABEL = {
+  journalArticle: "artigo de revista",
+  book: "livro",
+  bookSection: "capítulo de livro",
+  conferencePaper: "comunicação em conferência",
+  report: "relatório",
+  thesis: "tese",
+  artigo: "artigo",
+};
+export const tipoLabel = (t) => TIPO_LABEL[t] || t || "artigo";
+
 export const MESES = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
@@ -111,19 +133,8 @@ export function seedLeituras() {
       { id: makeId(), title: "Deep Work — Regras para o Sucesso numa Era de Distração", author: "Cal Newport", year: 2016, source: "kobo", status: "todo", pages: 304, pagesRead: 0, plannedMonth: 4, rating: 0, finishedAt: null, notes: "" },
       { id: makeId(), title: "Ensaio sobre a Cegueira", author: "José Saramago", year: 1995, source: "papel", status: "todo", pages: 368, pagesRead: 0, plannedMonth: 7, rating: 0, finishedAt: null, notes: "" },
     ],
-    articles: [
-      { id: makeId(), title: "The Quantified Self is dead, long live the quantified self", authors: "R. Swan", source: "Nature Biomedical Engineering", link: "https://doi.org/10.1038/example1", deadline: "2027-01-12", priority: "alta", status: "todo", finishedAt: null, notes: "", zotero: { lib: "users/12345", key: "ZQXWVUTS", version: 12, tags: [], pushed: true } },
-      { id: makeId(), title: "Sleep regularity and mortality risk: a prospective cohort study", authors: "A. K. M. et al.", source: "Sleep Medicine", link: "https://doi.org/10.1016/example2", deadline: "2027-01-25", priority: "alta", status: "reading", finishedAt: null, notes: "", zotero: { lib: "users/12345", key: "ABC12DEF", version: 31, tags: [], pushed: true } },
-      { id: makeId(), title: "Zone 2 training: what the evidence actually says", authors: "I. San Millán; G. Brooks", source: "Sports Medicine", link: "https://doi.org/10.1007/example3", deadline: "2027-02-08", priority: "media", status: "todo", finishedAt: null, notes: "", zotero: null },
-      { id: makeId(), title: "HRV-guided training in amateur athletes: systematic review", authors: "M. Plews et al.", source: "Journal of Sports Sciences", link: "https://doi.org/10.1080/example4", deadline: "2027-02-20", priority: "media", status: "todo", finishedAt: null, notes: "", zotero: { lib: "users/12345", key: "GHI78JKL", version: 5, tags: ["lido"], pushed: true } },
-      { id: makeId(), title: "Protein timing and muscle protein synthesis: an umbrella review", authors: "Schoenfeld BJ; Aragon AA", source: "Journal of the International Society of Sports Nutrition", link: "https://doi.org/10.1186/example5", deadline: "2027-03-15", priority: "baixa", status: "todo", finishedAt: null, notes: "", zotero: null },
-      { id: makeId(), title: "Micronutrients and cognitive performance under sleep restriction", authors: "Killgore WD et al.", source: "Nutritional Neuroscience", link: "https://doi.org/10.1080/example6", deadline: "2027-04-10", priority: "media", status: "done", finishedAt: "2026-12-20", notes: "", zotero: { lib: "users/12345", key: "MNO34PQR", version: 9, tags: ["lido"], pushed: true } },
-      { id: makeId(), title: "Ultra-processed food and cardiometabolic health: a review of reviews", authors: "Lane MM et al.", source: "BMJ", link: "https://doi.org/10.1136/example7", deadline: "2027-05-05", priority: "baixa", status: "todo", finishedAt: null, notes: "", zotero: null },
-    ],
-    goals: [
-      { id: makeId(), kind: "custom", title: "Ler 1 livro por semana", target: 1, current: 0 },
-      { id: makeId(), kind: "custom", title: "Ler 1 artigo a cada 3 dias", target: 1, current: 0 },
-    ],
+    articles: [], // sem dummies: os artigos vêm do sync Zotero (ou de novo manual)
+    goals: [], // as metas de ritmo (livros/artigos) são automáticas, por pace — ver GoalsView
     timeline: [
       { id: makeId(), title: "Feira do Livro de Lisboa 2027", date: "2027-05-28", kind: "evento" },
       { id: makeId(), title: "Rever plano de leitura do meio do ano", date: "2027-06-30", kind: "meta" },
@@ -160,6 +171,8 @@ export function migrateLeituras(raw) {
     finishedAt: null,
     notes: "",
     zotero: null,
+    type: "artigo", // itemType do Zotero (journalArticle, book, …) ou "artigo" p/ manuais
+    pasta: "", // subdivision (pasta/collection do Zotero); vazio = sem pasta
     ...a,
   }));
   s.goals = (s.goals || []).map((g) => ({ kind: "custom", current: 0, ...g }));
@@ -317,6 +330,8 @@ export async function zoteroPull(state) {
       key: it.key,
       version: it.version || 0,
       tags: it.tags || [],
+      itemType: it.itemType || "",
+      collections: it.collections || [],
       pushed: true,
     };
     if (art) {
@@ -324,6 +339,8 @@ export async function zoteroPull(state) {
       art.authors = it.authors || art.authors;
       art.source = it.source || art.source;
       art.link = it.link || art.link;
+      if (it.itemType) art.type = it.itemType;
+      if (it.collections?.length) art.pasta = it.collections[0];
       art.zotero = { ...(art.zotero || {}), ...zref };
       if (lido) {
         if (art.status !== "done") art.status = "done";
@@ -346,6 +363,8 @@ export async function zoteroPull(state) {
         status: lido ? "done" : "todo",
         finishedAt: lido ? todayIso() : null,
         notes: it.extra || "",
+        type: it.itemType || "artigo",
+        pasta: it.collections?.[0] || "",
         zotero: zref,
       });
       criados += 1;
