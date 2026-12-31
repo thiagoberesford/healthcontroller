@@ -5,7 +5,7 @@
      Sem rede, cai no cache (modo offline básico).
    - Assets same-origin (hash no nome = imutáveis): cache-first.
    - Resto (Supabase, wger, …): pass-through. */
-const CACHE = "hc-v2";
+const CACHE = "hc-v3";
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   /* navegação: network-first, fallback para a shell em cache */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
