@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { C } from "../../theme.js";
 
 /* Secção "Leituras 2027" — regra visual: no tema claro, fundos claros
@@ -80,7 +81,10 @@ export function LModal({ onClose, title, children, maxW = "max-w-lg" }) {
       if (prev instanceof HTMLElement) prev.focus();
     };
   }, []);
-  return (
+  /* portal para o body: o modal nunca fica dentro de um contentor com
+     overflow/transform da secção (o que partia o sticky do rodapé e cortava o
+     painel) — fica sempre fixed ao viewport inteiro */
+  return createPortal(
     <div
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 p-2 sm:p-4"
       onClick={onClose}
@@ -102,7 +106,8 @@ export function LModal({ onClose, title, children, maxW = "max-w-lg" }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

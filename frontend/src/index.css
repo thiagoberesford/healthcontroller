@@ -421,7 +421,8 @@ body {
 
 /* a secção Leituras nunca pode sobressair horizontalmente (nada cortado);
    o modal é fixed e não é afetado por este clip */
+/* min-width: 0 deixa a grelha/flex pai encolher a secção; o clip horizontal
+   fica no body (já existente) para não partir o sticky de modais filhos */
 .leituras-scope {
   min-width: 0;
-  overflow-x: clip;
 }

@@ -50,47 +50,41 @@ function BookForm({ initial, onSave, onClose }) {
     onClose();
   };
   return (
-    <div className="space-y-2.5">
-      <input className={`${lx.input} w-full`} placeholder="Título *" value={f.title} onChange={set("title")} autoFocus />
-      <div className="grid grid-cols-2 gap-2">
-        <input className={lx.input} placeholder="Autor" value={f.author} onChange={set("author")} />
-        <input className={lx.input} type="number" placeholder="Ano" value={f.year ?? ""} onChange={num("year")} />
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        <select className={lx.input} value={f.source} onChange={set("source")} title="Origem">
-          <option value="kobo">Kobo</option>
-          <option value="papel">Papel</option>
-          <option value="outro">Outro</option>
-        </select>
-        <select className={lx.input} value={f.status} onChange={set("status")} title="Estado">
-          <option value="todo">na Fila</option>
-          <option value="reading">Lendo</option>
-          <option value="done">Lido</option>
-        </select>
-        <select
-          className={lx.input}
-          value={f.plannedMonth ?? ""}
-          onChange={(e) => setF((p) => ({ ...p, plannedMonth: e.target.value === "" ? null : Number(e.target.value) }))}
-          title="Mês planejado (2027)"
-        >
-          <option value="">Sem mês</option>
-          {MESES.map((m, i) => (
-            <option key={m} value={i + 1}>
-              {m}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <input className={lx.input} type="number" min="0" placeholder="Páginas" value={f.pages ?? 0} onChange={num("pages")} />
-        <input className={lx.input} type="number" min="0" placeholder="Páginas lidas" value={f.pagesRead ?? 0} onChange={num("pagesRead")} />
-      </div>
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <input className={`${lx.input} w-full sm:col-span-2`} placeholder="Título *" value={f.title} onChange={set("title")} autoFocus />
+      <input className={lx.input} placeholder="Autor" value={f.author} onChange={set("author")} />
+      <input className={lx.input} type="number" placeholder="Ano" value={f.year ?? ""} onChange={num("year")} />
+      <select className={lx.input} value={f.source} onChange={set("source")} title="Origem">
+        <option value="kobo">Kobo</option>
+        <option value="papel">Papel</option>
+        <option value="outro">Outro</option>
+      </select>
+      <select className={lx.input} value={f.status} onChange={set("status")} title="Estado">
+        <option value="todo">na Fila</option>
+        <option value="reading">Lendo</option>
+        <option value="done">Lido</option>
+      </select>
+      <select
+        className={lx.input}
+        value={f.plannedMonth ?? ""}
+        onChange={(e) => setF((p) => ({ ...p, plannedMonth: e.target.value === "" ? null : Number(e.target.value) }))}
+        title="Mês planejado (2027)"
+      >
+        <option value="">Sem mês</option>
+        {MESES.map((m, i) => (
+          <option key={m} value={i + 1}>
+            {m}
+          </option>
+        ))}
+      </select>
+      <input className={lx.input} type="number" min="0" placeholder="Páginas" value={f.pages ?? 0} onChange={num("pages")} />
+      <input className={lx.input} type="number" min="0" placeholder="Páginas lidas" value={f.pagesRead ?? 0} onChange={num("pagesRead")} />
       <div className="flex items-center gap-2">
         <span className="text-xs text-slate-500">Classificação</span>
         <Stars value={Number(f.rating) || 0} onChange={(v) => setF((p) => ({ ...p, rating: v }))} />
       </div>
-      <textarea className={`${lx.input} w-full`} rows={2} placeholder="Notas" value={f.notes} onChange={set("notes")} />
-      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2">
+      <textarea className={`${lx.input} w-full sm:col-span-2`} rows={2} placeholder="Notas" value={f.notes} onChange={set("notes")} />
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2 sm:col-span-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
         </button>

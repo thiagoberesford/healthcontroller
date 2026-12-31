@@ -45,23 +45,19 @@ function ArticleForm({ initial, onSave, onClose }) {
     onClose();
   };
   return (
-    <div className="space-y-2.5">
-      <input className={`${lx.input} w-full`} placeholder="Título *" value={f.title} onChange={set("title")} autoFocus />
-      <input className={lx.input} placeholder="Autores" value={f.authors} onChange={set("authors")} />
-      <div className="grid grid-cols-2 gap-2">
-        <input className={lx.input} placeholder="Fonte (revista/site)" value={f.source} onChange={set("source")} />
-        <input className={lx.input} placeholder="Link" value={f.link} onChange={set("link")} />
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <input className={lx.input} type="date" value={f.deadline || ""} onChange={set("deadline")} title="Prazo (AAAA-MM-DD)" />
-        <select className={lx.input} value={f.priority} onChange={set("priority")} title="Prioridade">
-          <option value="alta">alta</option>
-          <option value="media">média</option>
-          <option value="baixa">baixa</option>
-        </select>
-      </div>
-      <textarea className={`${lx.input} w-full`} rows={2} placeholder="Notas" value={f.notes} onChange={set("notes")} />
-      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2">
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <input className={`${lx.input} w-full sm:col-span-2`} placeholder="Título *" value={f.title} onChange={set("title")} autoFocus />
+      <input className={`${lx.input} w-full sm:col-span-2`} placeholder="Autores" value={f.authors} onChange={set("authors")} />
+      <input className={lx.input} placeholder="Fonte (revista/site)" value={f.source} onChange={set("source")} />
+      <input className={lx.input} placeholder="Link" value={f.link} onChange={set("link")} />
+      <input className={lx.input} type="date" value={f.deadline || ""} onChange={set("deadline")} title="Prazo (AAAA-MM-DD)" />
+      <select className={lx.input} value={f.priority} onChange={set("priority")} title="Prioridade">
+        <option value="alta">alta</option>
+        <option value="media">média</option>
+        <option value="baixa">baixa</option>
+      </select>
+      <textarea className={`${lx.input} w-full sm:col-span-2`} rows={2} placeholder="Notas" value={f.notes} onChange={set("notes")} />
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-white pb-1 pt-2 sm:col-span-2">
         <button className={lx.btnGhost} onClick={onClose}>
           Cancelar
         </button>
