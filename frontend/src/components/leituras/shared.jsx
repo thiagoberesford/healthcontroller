@@ -138,7 +138,7 @@ export function Stars({ value = 0, onChange, size = 15 }) {
    Procura a capa por título+autor na API pública da Open Library e guarda o
    resultado em localStorage (chave por título) para não repetir pedidos.
    useBookCoverUrl devolve: undefined = a procurar, null = sem capa, string = URL. */
-const COVER_CACHE_KEY = "hc-book-covers-v1";
+const COVER_CACHE_KEY = "hc-book-covers-v2";
 function coverCacheGet(title) {
   try {
     const c = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || "{}");
@@ -161,14 +161,26 @@ export function useBookCoverUrl(title, author) {
     if (url !== undefined) return;
     let alive = true;
     const ctrl = new AbortController();
-    fetch(
-      `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author || "")}&limit=1&fields=cover_i`,
-      { signal: ctrl.signal },
-    )
+    const pick = (j) => {
+      /* primeiro resultado COM capa (nem todos os resultados têm cover_i) */
+      const doc = (j?.docs || []).find((d) => d.cover_i) || null;
+      return doc ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : null;
+    };
+    const q = (withAuthor) =>
+      `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}${
+        withAuthor && author ? `&author=${encodeURIComponent(author)}` : ""
+      }&limit=10&fields=cover_i,title,author_name`;
+    fetch(q(true), { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        const ci = j?.docs?.[0]?.cover_i;
-        const u = ci ? `https://covers.openlibrary.org/b/id/${ci}-M.jpg` : null;
+        let u = pick(j);
+        if (u) return u;
+        /* fallback: só por título, sem autor */
+        return fetch(q(false), { signal: ctrl.signal })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j2) => pick(j2));
+      })
+      .then((u) => {
         coverCacheSet(title, u);
         if (alive) setUrl(u);
       })

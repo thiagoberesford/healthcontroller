@@ -77,9 +77,8 @@ function BookForm({ initial, onSave, onClose }) {
           </option>
         ))}
       </select>
-      <input className={lx.input} type="number" min="0" placeholder="Páginas" value={f.pages ?? 0} onChange={num("pages")} />
-      <input className={lx.input} type="number" min="0" placeholder="Páginas lidas" value={f.pagesRead ?? 0} onChange={num("pagesRead")} />
-      <div className="flex items-center gap-2">
+      <input className={lx.input} type="number" min="0" placeholder="Número de páginas" value={f.pages || ""} onChange={num("pages")} />
+      <div className="flex items-center gap-2 sm:col-span-2">
         <span className="text-xs text-slate-500">Classificação</span>
         <Stars value={Number(f.rating) || 0} onChange={(v) => setF((p) => ({ ...p, rating: v }))} />
       </div>
@@ -228,7 +227,13 @@ export default function BooksView({ state, update }) {
       ...s,
       books: s.books.map((b) =>
         b.id === book.id
-          ? { ...b, status, finishedAt: status === "done" ? todayIso() : b.status === "done" ? null : b.finishedAt }
+          ? {
+              ...b,
+              status,
+              finishedAt: status === "done" ? todayIso() : b.status === "done" ? null : b.finishedAt,
+              /* ao marcar como lido, o progresso passa a 100% */
+              pagesRead: status === "done" && b.pages > 0 ? b.pages : b.pagesRead,
+            }
           : b,
       ),
     }));
