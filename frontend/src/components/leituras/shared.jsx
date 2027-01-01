@@ -138,7 +138,9 @@ export function Stars({ value = 0, onChange, size = 15 }) {
    Procura a capa por título+autor na API pública da Open Library e guarda o
    resultado em localStorage (chave por título) para não repetir pedidos.
    useBookCoverUrl devolve: undefined = a procurar, null = sem capa, string = URL. */
-const COVER_CACHE_KEY = "hc-book-covers-v2";
+/* v3: a v2 guardava null em cache por falhas de rede/rate-limit, o que bloqueava
+   capas para sempre nesse browser — com a v3 esses nulls antigos são ignorados */
+const COVER_CACHE_KEY = "hc-book-covers-v3";
 function coverCacheGet(title) {
   try {
     const c = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || "{}");
@@ -170,22 +172,22 @@ export function useBookCoverUrl(title, author) {
       `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}${
         withAuthor && author ? `&author=${encodeURIComponent(author)}` : ""
       }&limit=10&fields=cover_i,title,author_name`;
-    fetch(q(true), { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        let u = pick(j);
-        if (u) return u;
-        /* fallback: só por título, sem autor */
-        return fetch(q(false), { signal: ctrl.signal })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((j2) => pick(j2));
-      })
+    /* só①: lança em erro HTTP para o catch (não gravar "sem capa" em cache por
+       falha de rede/rate-limit — isso era permanente); só②: devolve null quando
+       a API respondeu OK mas não há capa (esse sim é definitivo) */
+    const getJson = (url) =>
+      fetch(url, { signal: ctrl.signal }).then((r) => {
+        if (!r.ok) throw new Error(`http ${r.status}`);
+        return r.json();
+      });
+    getJson(q(true))
+      .then((j) => pick(j) || getJson(q(false)).then((j2) => pick(j2)))
       .then((u) => {
-        coverCacheSet(title, u);
+        coverCacheSet(title, u); // u = url ou null definitivo (API OK, sem capa)
         if (alive) setUrl(u);
       })
       .catch(() => {
-        coverCacheSet(title, null);
+        /* rede/rate-limit: mostra gradiente agora, mas NÃO cacheia — tenta outra vez no próximo mount */
         if (alive) setUrl(null);
       });
     return () => {

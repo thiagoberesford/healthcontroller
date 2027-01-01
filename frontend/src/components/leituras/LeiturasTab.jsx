@@ -26,8 +26,15 @@ export default function LeiturasTab({ mode }) {
   /* ref com o estado atual: permite aplicar updates sequenciais sem depender do
      setState updater (que o StrictMode invoca 2x e onde não deve haver efeitos) */
   const stateRef = useRef(null);
-  const [view, setView] = useState("overview");
-  const [sub, setSub] = useState("livros"); // dentro de "leituras": livros | artigos
+  /* deep-link da sub-vista: ?lview=leituras&lsub=livros (ou artigos) */
+  const [view, setView] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get("lview");
+    return ["overview", "leituras", "metas", "cronograma"].includes(v) ? v : "overview";
+  });
+  const [sub, setSub] = useState(() => {
+    const s = new URLSearchParams(window.location.search).get("lsub");
+    return s === "artigos" ? "artigos" : "livros";
+  }); // dentro de "leituras": livros | artigos
   const [msg, setMsg] = useState(null);
   const [sbOn, setSbOn] = useState(false); // sessão Supabase ativa (Edge Functions em produção)
 
